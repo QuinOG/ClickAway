@@ -50,7 +50,7 @@ test("simulation rejects unknown drills and drills outside easy mode", () => {
   assert.equal(simulateRound([], "normal", { drillId: TRAINING_DRILLS[0].id }).valid, false)
 })
 
-const source = readFileSync("server/index.js", "utf8")
+const source = readFileSync("server/app.js", "utf8")
 function route(method, path, extra = {}) {
   const start = source.indexOf(`app.${method}("${path}"`)
   const end = source.indexOf('\napp.', start + 1)

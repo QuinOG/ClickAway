@@ -1,0 +1,106 @@
+// R3 and R5: coins move only through server rules, exactly once per purchase.
+import { after, before, test } from "node:test"
+import assert from "node:assert/strict"
+
+import { startTestServer } from "./helpers/testServer.js"
+
+const SKIN = "skin_neon" // costs 100
+const PROFILE = "profile_racoon" // costs 100
+
+let ctx
+before(async () => { ctx = await startTestServer() })
+after(async () => { await ctx?.close() })
+
+async function coinsOf(user) {
+  const [row] = await ctx.sql("SELECT coins FROM users WHERE id = ?", [user.id])
+  return Number(row.coins)
+}
+
+async function ownedCount(user, itemId) {
+  const [row] = await ctx.sql(
+    "SELECT count(*) AS n FROM user_collection WHERE user_id = ? AND item_id = ?",
+    [user.id, itemId.replace(/^skin_|^profile_|^theme_/, "")],
+  )
+  return Number(row.n)
+}
+
+async function owns(user, itemId) {
+  const state = await ctx.request("GET", "/api/player/state", { cookie: user.cookie })
+  assert.equal(state.status, 200)
+  return JSON.stringify(state.body).includes(`"${itemId}"`)
+}
+
+for (const [startCoins, expectedStatus, expectedCoins] of [[99, 400, 99], [100, 200, 0], [101, 200, 1]]) {
+  test(`buying a 100-coin skin with ${startCoins} coins`, async () => {
+    const player = await ctx.createPlayer({ coins: startCoins })
+    const response = await ctx.request("POST", "/api/shop/purchase", { cookie: player.cookie, body: { itemId: SKIN } })
+    assert.equal(response.status, expectedStatus, JSON.stringify(response.body))
+    assert.equal(await coinsOf(player), expectedCoins)
+    assert.equal(await owns(player, SKIN), expectedStatus === 200)
+  })
+}
+
+test("buying an owned, built-in or unknown item is rejected and costs nothing", async () => {
+  const player = await ctx.createPlayer({ coins: 300 })
+  assert.equal((await ctx.request("POST", "/api/shop/purchase", { cookie: player.cookie, body: { itemId: SKIN } })).status, 200)
+  const cases = [[SKIN, 409], ["skin_button", 400], ["skin_does_not_exist", 400], [undefined, 400]]
+  for (const [itemId, status] of cases) {
+    const response = await ctx.request("POST", "/api/shop/purchase", { cookie: player.cookie, body: { itemId } })
+    assert.equal(response.status, status, `${itemId}: ${JSON.stringify(response.body)}`)
+    assert.equal(await coinsOf(player), 200, `${itemId} changed coins`)
+  }
+})
+
+test("two purchases of the same item at once charge once", async () => {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const player = await ctx.createPlayer({ coins: 500 })
+    const results = await Promise.all([1, 2].map(() =>
+      ctx.request("POST", "/api/shop/purchase", { cookie: player.cookie, body: { itemId: SKIN } })))
+    assert.deepEqual(results.map((r) => r.status).sort(), [200, 409], `attempt ${attempt}`)
+    assert.equal(await coinsOf(player), 400, `attempt ${attempt}`)
+  }
+})
+
+test("two different purchases at once can't spend the same coins twice", async () => {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const player = await ctx.createPlayer({ coins: 100 })
+    const results = await Promise.all([SKIN, PROFILE].map((itemId) =>
+      ctx.request("POST", "/api/shop/purchase", { cookie: player.cookie, body: { itemId } })))
+    assert.deepEqual(results.map((r) => r.status).sort(), [200, 400], `attempt ${attempt}`)
+    assert.equal(await coinsOf(player), 0, `attempt ${attempt}`)
+  }
+})
+
+test("a player can equip only items they own", async () => {
+  const buyer = await ctx.createPlayer({ coins: 100 })
+  const other = await ctx.createPlayer({ coins: 0 })
+  assert.equal((await ctx.request("POST", "/api/shop/purchase", { cookie: buyer.cookie, body: { itemId: SKIN } })).status, 200)
+
+  assert.equal((await ctx.request("POST", "/api/shop/equip", { cookie: other.cookie, body: { itemId: SKIN } })).status, 403)
+  assert.equal((await ctx.request("POST", "/api/shop/equip", { cookie: buyer.cookie, body: { itemId: SKIN } })).status, 200)
+  assert.equal((await ctx.request("POST", "/api/shop/equip", { cookie: other.cookie, body: { itemId: "skin_button" } })).status, 200)
+})
+
+test("a progress save can't set coins, XP, rank, items or history", async () => {
+  const player = await ctx.createPlayer({ coins: 50 })
+  const [beforeRow] = await ctx.sql("SELECT coins, xp, mmr FROM users WHERE id = ?", [player.id])
+  const response = await ctx.request("PUT", "/api/progress", {
+    cookie: player.cookie,
+    body: {
+      coins: 999999,
+      levelXp: 999999,
+      xp: 999999,
+      rankMmr: 99999,
+      ownedItemIds: [SKIN, PROFILE, "theme_forest"],
+      roundHistory: [{ score: 9999, modeId: "hard" }],
+      unlockedAchievementIds: ["everything"],
+      equippedButtonSkinId: SKIN,
+    },
+  })
+  assert.ok(response.status < 500, JSON.stringify(response.body))
+  const [afterRow] = await ctx.sql("SELECT coins, xp, mmr FROM users WHERE id = ?", [player.id])
+  assert.deepEqual(afterRow, beforeRow)
+  assert.equal(await owns(player, PROFILE), false)
+  const [{ n }] = await ctx.sql("SELECT count(*) AS n FROM round_history WHERE user_id = ?", [player.id])
+  assert.equal(Number(n), 0)
+})

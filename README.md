@@ -235,7 +235,7 @@ At a high level, the app works like this:
 3. `src/app/useAuthSession.js` restores and verifies the current session.
 4. `src/app/useAppPlayerState.js` stores the local in-memory player state used across pages.
 5. `src/services/clickAwayHttpApiClient.js` wraps the backend API calls.
-6. The backend in `server/index.js` handles auth, shop, and progress routes.
+6. The backend in `server/app.js` handles auth, shop, and progress routes.
 7. `server/playerMysqlDatabase.js` reads from and writes to Supabase Postgres.
 
 A common path looks like this:
@@ -253,7 +253,7 @@ If you are changing a specific part of the app, these are the main entry points:
 - Game mode tuning: `src/constants/gameModesConfig.js`
 - Shop catalog and cosmetic metadata: `src/constants/shopCatalog.js`
 - Help page content: `src/features/help/helpPageStructuredContent.js`
-- Backend routes: `server/index.js`
+- Backend routes: `server/app.js`
 - Database reads/writes: `server/playerMysqlDatabase.js`
 - Frontend/backend cosmetic ID mapping: `server/serverShopCatalogIdMappings.js`
 
@@ -298,5 +298,5 @@ If you only want the shortest path to understanding the repo:
 
 1. Read `src/App.jsx` to see the routes and the top-level state wiring.
 2. Read `src/pages/GamePage.jsx` and `src/features/game/` to understand the core gameplay loop.
-3. Read `server/index.js` to see the API surface.
+3. Read `server/app.js` to see the API surface.
 4. Read `server/playerMysqlDatabase.js` to see what data is persisted and how the schema self-migrates on boot.
