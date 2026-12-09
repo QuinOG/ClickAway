@@ -383,6 +383,8 @@ export async function initializeSchema() {
     CONSTRAINT fk_consumed_round_tokens_user
       FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
   )`)
+  // Matches migration 012: indexes the foreign key so deleting a user stays fast.
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_consumed_round_tokens_user ON consumed_round_tokens (user_id)`)
   await pool.query(`DELETE FROM consumed_round_tokens WHERE consumed_at < now() - interval '2 days'`)
 
   await pool.query(`CREATE TABLE IF NOT EXISTS challenges (

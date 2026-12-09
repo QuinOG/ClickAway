@@ -74,3 +74,14 @@ columns; verifySchema requires them.
 - `users.last_round_ends_at`: the latest end a counted timed round could have had. A
   timed round whose token was issued before that end (1 second slack) is rejected.
 
+
+## Migration 015: case-insensitive unique usernames
+
+Apply `015_add_username_lower_unique_index.sql` before deploying with DB_AUTO_MIGRATE=false.
+Pending; not applied to any remote database. initializeSchema already creates this index
+(since the case-insensitive signup change), but no migration did, so a migrated database
+relied on the signup lookup alone and two signups arriving together could both succeed.
+The file's header has a query that finds existing names that differ only by case.
+
+`initializeSchema` now also creates `idx_consumed_round_tokens_user`, which migration 012
+already had. `tests/integration/schema.test.js` compares the two schemas.

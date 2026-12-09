@@ -216,7 +216,9 @@ test("Armory install and factory reset persist their visible build state", async
   await expect(page.getByRole("heading", { name: "Armory" })).toBeVisible()
 
   const overdrive = page.locator('[data-part-id="tempo_overdrive"]')
+  // Clicking a part previews it; the featured panel's button installs it.
   await overdrive.click()
+  await page.getByRole("button", { name: "Install Overdrive" }).click()
   await expect(overdrive).toHaveAttribute("aria-pressed", "true")
   await expect(overdrive).toHaveAttribute("data-armory-state", "installed")
 
@@ -263,7 +265,7 @@ for (const dataState of ["sparse", "empty", "error"]) {
     await expect(scenarioPage.getByRole("heading", { name: "Duel command" })).toBeVisible()
     if (dataState === "error") {
       await expect(scenarioPage.getByRole("alert")).toContainText("offline")
-      await expect(scenarioPage.getByRole("button", { name: /retry/i })).toBeVisible()
+      await expect(scenarioPage.getByRole("button", { name: "Reload duels" })).toBeVisible()
     } else if (dataState === "empty") {
       await expect(scenarioPage.getByText(/No duels|radar is clear|No challenges/i).first()).toBeVisible()
     }
