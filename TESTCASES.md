@@ -31,15 +31,15 @@
 
 | ID | Test Case | Steps | Expected Result |
 |----|-----------|-------|-----------------|
-| F-A01 | Successful signup | POST `/api/auth/signup` with a unique username (≥3 chars) and password (≥8 chars) | Returns `201` with the user object and initial progress, plus a `Set-Cookie` containing the session JWT |
+| F-A01 | Successful signup | POST `/api/auth/signup` with a unique username (3 to 24 characters) and a password outside the common password list (at least 8 characters including a symbol, up to 72 UTF-8 bytes) | Returns `201` with the user object and initial progress, plus a `Set-Cookie` containing the session JWT |
 | F-A02 | Duplicate username rejected | Sign up with a username that already exists | Returns `409` with `"That username is already taken."` |
 | F-A03 | Short username rejected | Submit username `"ab"` (2 chars) | Returns `400` with `"Username must be at least 3 characters."` |
-| F-A04 | Short password rejected | Submit password `"pass"` (4 chars) | Returns `400` with `"Password must be at least 8 characters."` |
+| F-A04 | Short password rejected | Submit password `"pass"` (4 chars) | Returns `400` with `"Use at least 8 characters and a symbol like ! or #."` |
 | F-A05 | Successful login | POST `/api/auth/login` with valid credentials | Returns `200` with the user object and synced progress, plus a `Set-Cookie` containing the session JWT |
 | F-A06 | Wrong password rejected | POST `/api/auth/login` with correct username, wrong password | Returns `401` with `"Invalid username or password."` |
 | F-A07 | Unknown username rejected | POST `/api/auth/login` with a username that does not exist | Returns `401` (same generic error — no username enumeration) |
 | F-A08 | Session restore (`/me`) | GET `/api/auth/me` with a valid session cookie | Returns current user object and latest progress |
-| F-A09 | Frontend redirect on logout | Log out from the UI | Server clears the session cookie; UI redirects to `/login`, protected routes become inaccessible |
+| F-A09 | Frontend redirect on logout | Use "Log out" beside "Open full profile" in the profile preview | The server clears the session cookie. The app redirects to `/login` and blocks protected routes. |
 | F-A10 | Empty body handled | POST `/api/auth/login` with `{}` | Returns `400` — does not crash server |
 
 ---
@@ -222,7 +222,7 @@
 | ID | Test Case | Steps | Expected Result |
 |----|-----------|-------|-----------------|
 | S-PW01 | Passwords are hashed in the database | Inspect the `users` table after signup | `passwordHash` is a bcrypt hash (starts with `$2b$`), never plaintext |
-| S-PW02 | Wrong password cannot be derived | Attempt login with every common password against a test account | bcrypt work factor (12) makes brute force computationally infeasible |
+| S-PW02 | Common passwords are rejected | Try `Password123456!` on the signup form and directly through the signup API | The form explains that the password is too common. The API returns `400` without creating an account. |
 | S-PW03 | Error message is generic for login failures | Attempt login with a valid username and wrong password | Error says `"Invalid username or password."` — does not reveal whether username exists |
 
 #### Frontend / Client-Side

@@ -37,6 +37,14 @@ function renderLobby(overrides = {}) {
 }
 
 describe("Arena lobby", () => {
+  test("leaves an open profile preview focused when the lobby finishes loading", () => {
+    render(<button aria-haspopup="dialog" aria-expanded="true">Preview</button>)
+    const preview = screen.getByRole("button", { name: "Preview" })
+    preview.focus()
+    renderLobby()
+    expect(document.activeElement).toBe(preview)
+  })
+
   test("wraps Shift+Tab from the initial lobby focus", () => {
     renderLobby()
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Enter the arena" }).closest("section"))

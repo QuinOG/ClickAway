@@ -4,6 +4,7 @@ function getHintToneClassName(hintTone = "neutral") {
   if (hintTone === "error") return "authHint-error"
   if (hintTone === "success") return "authHint-success"
   if (hintTone === "warning") return "authHint-warning"
+  if (hintTone === "guide") return "authHint-guide"
   return "authHint-neutral"
 }
 

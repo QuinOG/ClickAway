@@ -25,5 +25,5 @@ test("Help base mode rules agree with the rules used by live rounds", () => {
 
 test("Help account creation states the supported username limit", () => {
   assert.equal(ACCOUNT_ROWS.find(([label]) => label === "Create Account")[1],
-    "Sign up with a 3-24 character username and an 8+ character password.")
+    "Choose a 3-24 character username. Use at least 8 characters and a symbol for your password. Avoid common passwords.")
 })

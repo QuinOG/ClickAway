@@ -17,7 +17,7 @@ for (const [length, status] of [[24, 201], [25, 400]]) {
       handleRouteError: error => { throw error }, console }
     vm.runInNewContext(source.slice(source.indexOf('app.post("/api/auth/signup"'), source.indexOf('app.post("/api/auth/login"')), context)
     const response = { code: 200, status(code) { this.code = code; return this }, json(body) { this.body = body } }
-    await handler({ body: { username: 'x'.repeat(length), password: 'password123' } }, response)
+    await handler({ body: { username: 'x'.repeat(length), password: 'Bridge7!Harbor42' } }, response)
     assert.equal(response.code, status)
     assert.equal(created, status === 201)
     if (status === 400) assert.match(response.body.error, /24 characters/)

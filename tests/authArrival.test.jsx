@@ -31,15 +31,16 @@ describe("Branded auth arrival", () => {
     )
 
     await user.type(screen.getByLabelText("Username"), "deadeye")
-    await user.type(screen.getByLabelText("Password"), "precision123")
+    const password = mode === "signup" ? "Bridge7!Harbor42" : "precision123"
+    await user.type(screen.getByLabelText("Password"), password)
     if (mode === "signup") {
-      await user.type(screen.getByLabelText("Confirm Password"), "precision123")
+      await user.type(screen.getByLabelText("Confirm Password"), password)
     }
     const buttonName = mode === "login" ? "Enter arena" : "Create account"
     await user.click(screen.getByRole("button", { name: buttonName }))
 
     expect((await screen.findByRole("alert")).textContent).toBe(expectedMessage)
-    expect(onSubmit).toHaveBeenCalledWith("deadeye", "precision123")
+    expect(onSubmit).toHaveBeenCalledWith("deadeye", password)
     expect(screen.getByRole("button", { name: buttonName }).disabled).toBe(false)
     expect(screen.getByLabelText("Username").disabled).toBe(false)
     expect(screen.getByLabelText("Password").disabled).toBe(false)
@@ -81,7 +82,29 @@ describe("Branded auth arrival", () => {
 
     expect(onSignup).not.toHaveBeenCalled()
     expect(screen.getByText("Username must be at least 3 characters.")).not.toBeNull()
-    expect(screen.getByText("Password must be at least 8 characters.")).not.toBeNull()
+    expect(screen.getByText(/Use at least 8 characters and a symbol/)).not.toBeNull()
+  })
+
+  test("signup feedback follows the policy and never silently truncates pasted passwords", async () => {
+    const user = userEvent.setup()
+    const onSignup = vi.fn()
+    renderPage(<SignupPage onSignup={onSignup} />)
+    const password = screen.getByLabelText("Password")
+    expect(screen.getByText(/Use at least 8 characters and a symbol/)).not.toBeNull()
+    await user.type(screen.getByLabelText("Username"), "DeadEye")
+    await user.type(password, "Password123456!")
+    expect(screen.getByText(/too common/)).not.toBeNull()
+    await user.type(screen.getByLabelText("Confirm Password"), "Password123456!")
+    await user.click(screen.getByRole("button", { name: "Create account" }))
+    expect(onSignup).not.toHaveBeenCalled()
+
+    await user.clear(password)
+    await user.paste("Bridge7!Harbor42")
+    expect(screen.getByText("Password meets the requirements.")).not.toBeNull()
+    await user.paste("x".repeat(57))
+    expect(password.value.length).toBe(73)
+    expect(screen.getByText(/72 bytes/)).not.toBeNull()
+    expect(screen.queryByText("Password meets the requirements.")).toBeNull()
   })
 
   test("preserves password visibility and announced API errors", async () => {

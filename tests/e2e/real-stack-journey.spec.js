@@ -56,6 +56,49 @@ test.describe("Real browser-to-Express journey", () => {
     }
   })
 
+  for (const width of [320, 1440]) {
+    test(`signup rejects weak passwords and profile preview logs out at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 320 ? 700 : 900 })
+      await page.goto(`${appUrl}/signup`)
+      const guidance = page.getByText(/Use at least 8 characters and a symbol/)
+      await expect(guidance).toBeVisible()
+      expect((await guidance.boundingBox()).width).toBeGreaterThan(100)
+      await page.getByLabel("Username", { exact: true }).fill(`signup_${width}_${process.pid}`)
+      const password = page.getByLabel("Password", { exact: true })
+      const confirm = page.getByLabel("Confirm Password", { exact: true })
+      const submit = page.getByRole("button", { name: "Create account" })
+      await password.fill("12345678")
+      await confirm.fill("12345678")
+      await submit.click()
+      await expect(password).toHaveAttribute("aria-invalid", "true")
+      await password.fill("Password123456!")
+      await expect(page.getByText(/too common/)).toBeVisible()
+      await password.fill("tinrail!")
+      await confirm.fill("tinrail!")
+      await expect(page.getByText("Password meets the requirements.")).toBeVisible()
+      await submit.click()
+      await expect(page).toHaveURL(/\/game$/)
+      await page.locator(".shellIdentityButton").click()
+      const profile = page.getByRole("link", { name: "Open full profile" })
+      const logout = page.getByRole("button", { name: "Log out" })
+      await expect(page.locator("button.a2Start")).toBeVisible()
+      expect((await page.locator(".shellIdentityPopover .idPassRankText").boundingBox()).width).toBeGreaterThan(150)
+      await expect(profile).toBeInViewport({ ratio: 1 })
+      await expect(logout).toBeInViewport({ ratio: 1 })
+      // Read both positions in one frame while the preview animates into place.
+      const [left, right] = await page.locator(".idPassActions > *").evaluateAll(
+        actions => actions.map(action => action.getBoundingClientRect().toJSON())
+      )
+      expect(left.x + left.width).toBeLessThanOrEqual(right.x)
+      expect(left.y).toBeCloseTo(right.y, 0)
+      const loggedOut = page.waitForResponse(response => response.url().endsWith("/api/auth/logout"), { timeout: 15000 })
+      await logout.click({ timeout: 10000 })
+      expect((await loggedOut).status()).toBe(204)
+      await expect(page).toHaveURL(/\/login$/)
+      expect((await page.request.get(`${appUrl}/api/auth/me`)).status()).toBe(401)
+    })
+  }
+
   for (const dropResponse of [false, true]) {
     test(`wide desktop round persists once after reload (drop confirmation: ${dropResponse})`, async ({ page }) => {
       const username = (dropResponse ? "lost_" : "wide_") + process.pid

@@ -79,6 +79,7 @@ export default function Layout({
   showArmoryUnlockBadge = false,
   isIdentityLoading = false,
   isOffline = false,
+  onLogout,
   onOpenSettings,
 }) {
   const location = useLocation()
@@ -176,6 +177,7 @@ export default function Layout({
         showArmoryUnlockBadge={showArmoryUnlockBadge}
         isIdentityLoading={isIdentityLoading}
         isOffline={isOffline}
+        onLogout={onLogout}
         onOpenSettings={handleOpenSettings}
       />
 

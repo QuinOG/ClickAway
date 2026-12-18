@@ -532,6 +532,8 @@ export function ReadyOverlay({
   }, [selectedModeId])
 
   useEffect(() => {
+    // The player may have opened a dialog while the game route was loading.
+    if (document.activeElement?.closest('[role="dialog"], [aria-haspopup="dialog"][aria-expanded="true"]')) return
     previousFocusRef.current = document.activeElement
     lobbyRef.current?.focus()
     return () => {

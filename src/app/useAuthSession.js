@@ -202,7 +202,7 @@ export function useAuthSession({
   }, [applyAuthenticatedSession, setIsAuthed])
 
   const handleSignup = useCallback(async (username = "", password = "") => {
-    const normalizedUsername = normalizeUsername(username) || "Player"
+    const normalizedUsername = normalizeUsername(username)
 
     try {
       const attempt = await runAuthAttempt(() => signupUser({

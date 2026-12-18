@@ -24,8 +24,8 @@ import Layout from "./components/Layout.jsx"
 import ProtectedRoute from "./components/routing/ProtectedRoute.jsx"
 
 import LoginPage from "./pages/LoginPage.jsx"
-import SignupPage from "./pages/SignupPage.jsx"
 
+const SignupPage = lazy(() => import("./pages/SignupPage.jsx"))
 const GamePage = lazy(() => loadRouteModule(APP_ROUTE.PLAY))
 const HelpPage = lazy(() => loadRouteModule(APP_ROUTE.HELP))
 const HistoryPage = lazy(() => loadRouteModule(APP_ROUTE.HISTORY))
@@ -224,6 +224,7 @@ export default function App() {
         element={
           <Layout
             isAuthed={isAuthed}
+            onLogout={handleLogout}
             coins={coins}
             level={levelProgress.level}
             accuracyPercent={playerLeaderboardStats.accuracyPercent}

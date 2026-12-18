@@ -4,19 +4,13 @@ import { Link, useNavigate } from "react-router-dom"
 import AuthInputField from "../components/auth/AuthInputField.jsx"
 import AuthArenaArrival from "../components/auth/AuthArenaArrival.jsx"
 import { ActionButton } from "../components/ui/index.js"
+import { PASSWORD_GUIDANCE, PASSWORD_MIN_LENGTH, validatePassword } from "../utils/passwordPolicy.js"
 
 function getUsernameError(username = "") {
   const trimmedUsername = username.trim()
   if (!trimmedUsername) return "Choose a username."
   if (trimmedUsername.length < 3) return "Username must be at least 3 characters."
   if (trimmedUsername.length > 24) return "Username must be 24 characters or less."
-  return ""
-}
-
-function getPasswordError(password = "") {
-  if (!password) return "Create a password."
-  if (password.length < 8) return "Password must be at least 8 characters."
-  if (new TextEncoder().encode(password).length > 72) return "Password must be 72 characters or less."
   return ""
 }
 
@@ -48,28 +42,6 @@ function getUsernameHint(username = "", shouldShowValidation = false) {
   }
 
   return { text: `Looking good: "${trimmedUsername}" `, tone: "success" }
-}
-
-function getPasswordHint(password = "", shouldShowValidation = false) {
-  if (shouldShowValidation && !password) {
-    return { text: getPasswordError(password), tone: "error" }
-  }
-
-  if (!password) {
-    return {
-      text: "Use at least 8 characters for a stronger password.",
-      tone: "neutral",
-    }
-  }
-
-  if (password.length < 8) {
-    return {
-      text: "Password must be at least 8 characters.",
-      tone: "warning",
-    }
-  }
-
-  return { text: "Password strength looks solid.", tone: "success" }
 }
 
 function getConfirmPasswordHint(password = "", confirmPassword = "", shouldShowValidation = false) {
@@ -109,12 +81,17 @@ export default function SignupPage({ onSignup }) {
   const shouldShowPasswordValidation = touchedFields.password || hasSubmitted
   const shouldShowConfirmValidation = touchedFields.confirmPassword || hasSubmitted
   const usernameError = shouldShowUsernameValidation ? getUsernameError(username) : ""
-  const passwordError = shouldShowPasswordValidation ? getPasswordError(password) : ""
+  const passwordIssue = validatePassword(password)
+  const passwordError = shouldShowPasswordValidation ? passwordIssue : ""
   const confirmPasswordError = shouldShowConfirmValidation
     ? getConfirmPasswordError(password, confirmPassword)
     : ""
   const usernameHint = getUsernameHint(username, shouldShowUsernameValidation)
-  const passwordHint = getPasswordHint(password, shouldShowPasswordValidation)
+  const passwordHint = !password
+    ? { text: PASSWORD_GUIDANCE, tone: "guide" }
+    : passwordIssue
+      ? { text: passwordIssue, tone: "warning" }
+      : { text: "Password meets the requirements.", tone: "success" }
   const confirmPasswordHint = getConfirmPasswordHint(
     password,
     confirmPassword,
@@ -136,7 +113,7 @@ export default function SignupPage({ onSignup }) {
     if (
       isSubmitting ||
       getUsernameError(username) ||
-      getPasswordError(password) ||
+      passwordIssue ||
       getConfirmPasswordError(password, confirmPassword)
     ) {
       return
@@ -197,13 +174,12 @@ export default function SignupPage({ onSignup }) {
           }}
           onBlur={() => markFieldTouched("password")}
           autoComplete="new-password"
-          placeholder="8+ characters"
+          placeholder="Create a password"
           error={passwordError}
           hint={passwordHint.text}
           hintTone={passwordHint.tone}
           required
-          minLength={8}
-          maxLength={72}
+          minLength={PASSWORD_MIN_LENGTH}
           disabled={isSubmitting}
         />
 
@@ -223,8 +199,7 @@ export default function SignupPage({ onSignup }) {
           hint={confirmPasswordHint.text}
           hintTone={confirmPasswordHint.tone}
           required
-          minLength={8}
-          maxLength={72}
+          minLength={PASSWORD_MIN_LENGTH}
           disabled={isSubmitting}
         />
 

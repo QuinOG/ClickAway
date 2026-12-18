@@ -3,6 +3,7 @@
 // one name differing only by case can't both win.
 import { after, before, test } from "node:test"
 import assert from "node:assert/strict"
+import bcrypt from "bcryptjs"
 
 import { ARENA, backdateRoundToken, buildHitEvents, startTestServer } from "./helpers/testServer.js"
 
@@ -160,6 +161,20 @@ test("an abandoned race counts as a loss after 65 minutes, seen from either play
   await ctx.sql("UPDATE challenges SET racing_started_at = now() - interval '66 minutes' WHERE id = ?", [duelId])
   await ctx.request("GET", "/api/challenges", { cookie: challenger.cookie })
   assert.deepEqual(await duelRow(duelId), { status: "completed", challenger_won: true })
+})
+
+test("signup enforces the password policy without locking out existing players", async () => {
+  const username = "LegacyPilot"
+  for (const password of ["12345678", "Password123456!", "letmein!", "tinrai!", "Bridge7 Harbor42"]) {
+    const result = await ctx.request("POST", "/api/auth/signup", { body: { username, password } })
+    assert.equal(result.status, 400)
+    assert.match(result.body.error, /characters|too common|symbol/)
+  }
+  const password = "12345678"
+  await ctx.db.createUser({ username, passwordHash: await bcrypt.hash(password, 4), role: "player" })
+  const login = await ctx.request("POST", "/api/auth/login", { body: { username, password } })
+  assert.equal(login.status, 200)
+  assert.equal(login.body.user.username, username)
 })
 
 test("two signups for one name in different case can't both succeed", async () => {

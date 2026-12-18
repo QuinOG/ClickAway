@@ -272,6 +272,7 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+.authStub .authStubForm .authHint-guide { color: #4d385d; }
 .authStub .authStubForm .authHint-success { color: #1d6b44; }
 .authStub .authStubForm .authHint-warning { color: #8a4b00; }
 .authStub .authStubForm .authHint-error { color: #b3123f; }

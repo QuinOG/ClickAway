@@ -27,7 +27,7 @@ function getRankMetaText(rankProgress, rankLabel, rankMmr) {
     : `${displayMmr.toLocaleString()} RR`
 }
 
-export default function ShellIdentityPass({ id, className = "", role, username = "Player", profileImage = null, profileHref, onNavigate, rankProgress = null, rankLabel = "Unranked", rankMmr = 0, accuracyPercent = 0, bestScore = 0, bestStreak = 0, ladder = false, coins, level, rankedRounds }) {
+export default function ShellIdentityPass({ id, className = "", role, username = "Player", profileImage = null, profileHref, onNavigate, onLogout, rankProgress = null, rankLabel = "Unranked", rankMmr = 0, accuracyPercent = 0, bestScore = 0, bestStreak = 0, ladder = false, coins, level, rankedRounds }) {
   const label = rankProgress?.tierLabel || rankLabel || "Unranked"
   const crest = getRankImageSrc(rankProgress ?? label)
   const hasImage = Boolean(profileImage?.imageSrc)
@@ -49,6 +49,22 @@ export default function ShellIdentityPass({ id, className = "", role, username =
       <div className="idPassRankText"><span className="idPassLabel">Ranked</span><strong>{label}</strong><span className="idPassMeta">{getRankMetaText(rankProgress, label, rankMmr)}</span>{showTrack && <div className="idPassTrack" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>}</div>
     </section>
     <dl className="idPassStats" aria-label="Player quick stats">{stats.map(([name, value]) => <div className="idPassStat" key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-    {profileHref && <Link className="idPassLink" to={profileHref} onClick={onNavigate}>Open full profile</Link>}
+    {profileHref && (
+      <div className="idPassActions">
+        <Link className="idPassLink" to={profileHref} onClick={onNavigate}>Open full profile</Link>
+        {onLogout && (
+          <button
+            className="idPassLink idPassLogout"
+            type="button"
+            onClick={() => {
+              onNavigate?.()
+              onLogout()
+            }}
+          >
+            Log out
+          </button>
+        )}
+      </div>
+    )}
   </div>
 }

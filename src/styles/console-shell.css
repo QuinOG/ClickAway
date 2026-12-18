@@ -504,6 +504,8 @@ body {
     background: var(--cs-well);
 }
 
+.idPassRankText:only-child { grid-column: 1 / -1; }
+
 .idPassCrest {
     width: 44px;
     height: 44px;
@@ -577,8 +579,15 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
+.idPassActions {
+    display: flex;
+    gap: 8px;
+}
+
+.idPassActions a { flex: 1; }
+
 .idPassLink {
-    min-height: 42px;
+    min-height: 44px;
     display: grid;
     place-items: center;
     border-radius: 9px;
@@ -590,7 +599,22 @@ body {
     transition: filter var(--cs-dur) ease;
 }
 
+.idPassLogout {
+    padding: 0 14px;
+    border: 1px solid var(--cs-line-strong);
+    color: var(--cs-ivory);
+    background: rgb(255 255 255 / 7%);
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.idPassLink:focus-visible {
+    outline: 2px solid var(--cs-ivory);
+    outline-offset: 2px;
+}
+
 @media (hover: hover) {
+    .idPassLogout:hover { border-color: var(--cs-line-hover); }
     .idPassLink:hover { filter: brightness(1.08); }
 }
 

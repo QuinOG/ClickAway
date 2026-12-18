@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, useNavigate } from "react-router-dom"
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 
 import Navbar from "../src/components/Navbar.jsx"
 
@@ -22,7 +22,7 @@ function renderShell(pathname = "/game", props = {}) {
 describe("Application shell navigation", () => {
   test("closes the keyboard identity popover when focus leaves its scope", async () => {
     const user = userEvent.setup()
-    renderShell()
+    renderShell("/game", { onLogout: vi.fn() })
 
     const identityTrigger = document.querySelector(".shellIdentityButton")
     await user.click(identityTrigger)
@@ -34,9 +34,21 @@ describe("Application shell navigation", () => {
       name: "Open full profile",
     }))
     await user.tab()
+    expect(document.activeElement).toBe(within(playerDialog).getByRole("button", { name: "Log out" }))
+    await user.tab()
     await waitFor(() => expect(screen.queryByRole("dialog", {
       name: "Player player details",
     })).toBeNull())
+  })
+
+  test("logs out from the identity preview and closes it", async () => {
+    const user = userEvent.setup()
+    const onLogout = vi.fn()
+    renderShell("/game", { onLogout })
+    await user.click(document.querySelector(".shellIdentityButton"))
+    await user.click(screen.getByRole("button", { name: "Log out" }))
+    expect(onLogout).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole("dialog")).toBeNull()
   })
 
   test("keeps a More-only deep link named and current inside the mobile sheet", async () => {

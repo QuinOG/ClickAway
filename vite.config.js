@@ -18,6 +18,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined
+          if (id.includes('@zxcvbn-ts')) return 'password-check'
           if (id.includes('@phosphor-icons')) return 'vendor-icons'
           if (id.includes('node_modules/motion') || id.includes('node_modules\\motion')) return 'vendor-motion'
           if (

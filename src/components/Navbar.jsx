@@ -155,6 +155,7 @@ export default function Navbar({
   showArmoryUnlockBadge = false,
   isIdentityLoading = false,
   isOffline = false,
+  onLogout,
   onOpenSettings,
 }) {
   const location = useLocation()
@@ -349,6 +350,7 @@ export default function Navbar({
                   profileImage={equippedProfileImage}
                   profileHref={APP_ROUTE.PROFILE}
                   onNavigate={closeIdentity}
+                  onLogout={onLogout}
                   rankProgress={rankProgress}
                   rankLabel={rankLabel}
                   rankMmr={rankMmr}
