@@ -1038,6 +1038,10 @@ app.put("/api/progress", requireAuth, async (request, response) => {
   }
 })
 
+app.use("/api", (_request, response) => {
+  response.status(404).json({ error: "Unknown API route." })
+})
+
 const distPath = join(__dirname, "../dist")
 
 if (existsSync(distPath)) {

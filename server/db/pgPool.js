@@ -62,6 +62,7 @@ if (!["postgres:", "postgresql:"].includes(parsedConnectionUrl.protocol)) {
 const supabaseCaCert = String(process.env.SUPABASE_CA_CERT || "").trim()
 const pool = new Pool({
   connectionString,
+  ...(process.env.VERCEL ? { max: 3, idleTimeoutMillis: 5000, connectionTimeoutMillis: 8000 } : {}),
   ssl: supabaseCaCert
     ? { ca: supabaseCaCert.replace(/\\n/g, "\n") }
     : { rejectUnauthorized: false },
