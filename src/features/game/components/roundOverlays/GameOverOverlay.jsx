@@ -79,8 +79,8 @@ function getPerformanceStats({ accuracy, bestStreak, avgReactionMs, bestReaction
     { label: "Streak", value: bestStreak, rating: clampRating(bestStreak / 2) },
     { label: "Avg reaction", value: formatReactionTime(avgReactionMs), rating: avgMs > 0 ? clampRating((650 - avgMs) / 45) : 0 },
     { label: "Best reaction", value: formatReactionTime(bestReactionMs), rating: bestMs > 0 ? clampRating((520 - bestMs) / 35) : 0 },
-    { label: "Vs best", value: normalizedBest ? `${Math.round((score / normalizedBest) * 100)}%` : "New", rating: normalizedBest ? clampRating((score / normalizedBest) * 10) : 10 },
   ]
+  if (normalizedBest) stats.push({ label: "Vs best", value: `${Math.round((score / normalizedBest) * 100)}%`, rating: clampRating((score / normalizedBest) * 10) })
   return stats
 }
 
@@ -150,6 +150,11 @@ export function GameOverOverlay({
   rankEventLabel = null,
   placementLabel = null,
   recordingDuel = false,
+  isDuel,
+  verified = true,
+  completedChallenge,
+  drillGoal,
+  atInputLimit,
   roundSaveStatus = "idle",
   roundSaveError = "",
   roundSaveNote = "",
@@ -167,7 +172,12 @@ export function GameOverOverlay({
   const isPracticeMode = !allowsCoinRewards && !allowsLevelProgression && !allowsRankProgression
   const isRoundSaved = roundSaveStatus === "saved"
   const showRoundRewards = isRoundSaved || roundSaveStatus === "saving"
-  const isNewBestScore = score > bestScore
+  const isNewBestScore = isRoundSaved && verified && !drillGoal && score > bestScore
+  const rivalScore = Number(completedChallenge?.replayScore)
+  const hasVerdict = isRoundSaved && completedChallenge?.status === "completed" && completedChallenge.replayScore != null
+    && typeof completedChallenge.challengerWon === "boolean" && Number.isFinite(rivalScore)
+  const verdict = hasVerdict ? (completedChallenge.challengerWon ? "You lost" : "You won!") : null
+  const drillOutcome = drillGoal?.isComplete ? "Goal met!" : drillGoal?.isBaseline && drillGoal.hasMetric ? "Baseline" : "Drill complete"
   const resolvedLoadoutPresentation = useMemo(
     () => loadoutPresentation ?? (
       loadoutSnapshot
@@ -222,12 +232,17 @@ export function GameOverOverlay({
   const stats = getPerformanceStats({ accuracy, bestStreak, avgReactionMs, bestReactionMs, score, bestScore })
   const grade = getRoundGrade(stats.reduce((sum, stat) => sum + stat.rating, 0) / stats.length)
   const reachedLevel = getLevelAfterRound(playerLevel, playerXpIntoLevel, roundXpEarned).reachedLevel
-  const unlockedPart = allowsLevelProgression ? [...UNLOCK_WALL_PARTS]
+  const unlockedParts = allowsLevelProgression ? [...UNLOCK_WALL_PARTS]
     .filter((part) => part.unlockLevel > playerLevel && part.unlockLevel <= reachedLevel)
-    .sort((a, b) => b.unlockLevel - a.unlockLevel)[0] : null
+    .sort((a, b) => b.unlockLevel - a.unlockLevel) : []
+  const unlockedPart = unlockedParts[0]
   const events = []
+  if (atInputLimit) events.push(<span key="limit">Round complete. Input limit reached.</span>)
   if (isRoundSaved && !isPracticeMode) {
     if (allowsRankProgression && (placementLabel || rankEventLabel)) events.push(<span key="rank">{placementLabel || rankEventLabel}</span>)
+    if (allowsRankProgression && hits < (placementLabel ? 10 : 14)) {
+      events.push(<span key="participation">{placementLabel ? "Placement points scale up to 10 hits." : "Low hit count reduced your rating change."}</span>)
+    }
     for (const goal of roundDailyGoals?.goals ?? []) {
       events.push(<span key={`goal-${goal.id}`}>Daily goal done: {goal.label} · +{formatNumber(goal.reward?.coins || 0)} coins</span>)
     }
@@ -256,17 +271,21 @@ export function GameOverOverlay({
         <div className="hsrResultFlash" />
       </div>
       <div className="hsrPanel">
-        <p className="hsrTag gameOverEyebrow"><ModeEmblem tone={MODE_EMBLEM_TONES[selectedModeId]} size={28} />{modeTag}</p>
+        <p className="hsrTag gameOverEyebrow"><ModeEmblem tone={MODE_EMBLEM_TONES[selectedModeId]} size={28} />{drillGoal?.label ?? modeTag}</p>
         <div className="hsrRace">
           <div className="hsrHeadline">
-            <h2 id="game-over-title" className="hsrTitle" aria-label="Round Complete">
-              <span aria-hidden="true">{isNewBestScore ? "New best!" : "Round complete"}</span>
+            <h2 id="game-over-title" className="hsrTitle" aria-label={verdict ?? (drillGoal ? drillOutcome : "Round Complete")}>
+              <span aria-hidden="true">{verdict ?? (drillGoal ? drillOutcome : isNewBestScore ? "New best!" : "Round complete")}</span>
             </h2>
             <div className="hsrScore gameOverScorePanel" aria-label={`Final score ${score}`}>
               <p className="hsrScoreValue gameOverScoreValue" aria-hidden="true" style={{ "--hs-chars": formatNumber(score).length }}>{formatNumber(animatedScore)}</p>
             </div>
             <p className="hsrGain resultBest">
-              {isNewBestScore ? (
+              {isDuel ? (
+                <span role="status">{hasVerdict
+                  ? `${score} vs ${rivalScore}. ${score === rivalScore ? "You win ties." : `Margin ${Math.abs(score - rivalScore)}`}`
+                  : isRoundSaved ? "Check Duels for the final verdict." : "Duel result pending"}</span>
+              ) : drillGoal ? <span>{drillGoal.progressLabel}</span> : isNewBestScore ? (
                 <>
                   <span className="hsrSrOnly">New personal best. </span>
                   <span className="hsrSrOnly">+{formatNumber(score - bestScore)} over your previous best</span>
@@ -293,12 +312,13 @@ export function GameOverOverlay({
         {isRoundSaved && unlockedPart ? (
           <div className="hsrUnlock resultUnlock">
             {unlockedPart.kind === "power" ? <PowerEmblem powerupId={unlockedPart.id} size={56} /> : <PartEmblem partId={unlockedPart.id} slotId={unlockedPart.slotId} size={56} />}
-            <div><p className="resultUnlockLabel">New Armory part</p><strong>{unlockedPart.label}</strong></div>
+            <div><p className="resultUnlockLabel">{unlockedParts.length > 1 ? `${unlockedParts.length} new parts` : "New Armory part"}</p><strong>{unlockedPart.label}</strong></div>
             <Link className="resultEquip" to={unlockedPart.kind === "power" ? `/armory?step=hotbar&powerSlot=1&part=${encodeURIComponent(unlockedPart.id)}` : `/armory?step=passives&lane=${encodeURIComponent(unlockedPart.slotId)}&part=${encodeURIComponent(unlockedPart.id)}`} aria-label={`Unlocked ${unlockedPart.label}. Open Armory`}>Open Armory <span aria-hidden="true">›</span></Link>
           </div>
         ) : null}
-        {isPracticeMode ? <p className="hsrNote gameOverPracticeNote">{isRoundSaved ? "Practice result recorded." : "Practice round complete."} No coins, XP, or RR earned.</p> : null}
+        {isRoundSaved && !verified ? <p className="hsrNote gameOverPracticeNote">Saved to History only. Records and rewards are unchanged.</p> : isPracticeMode ? <p className="hsrNote gameOverPracticeNote">{isRoundSaved ? "Practice result recorded." : "Practice round complete."} No coins, XP, or RR earned.</p> : null}
         {(isRoundSaved || roundSaveStatus === "idle") && roundSaveNote ? <p className="hsrNote gameOverPracticeNote" role={isRoundSaved ? "status" : undefined}>{roundSaveNote}</p> : null}
+        {roundSaveStatus === "unconfirmed" ? <p className="hsrNote gameOverSaveStatus" role="status">{roundSaveError} <Link to="/history">View History</Link></p> : null}
         {roundSaveStatus === "failed" ? <p className="hsrNote gameOverSaveStatus isFailed" role="alert">This round couldn't be saved, so its rewards weren't added.{roundSaveError ? ` ${roundSaveError}` : ""}</p> : null}
         <div className="hsrActions gameOverActions">
           <div className={`hsrButtons ${hasSecondaryAction ? "hasSecondary" : ""}`}>
@@ -306,7 +326,7 @@ export function GameOverOverlay({
             <button ref={primaryActionRef} className="hsrButton hsrButtonPrimary" type="button" onClick={onPrimaryAction}><span className="hsrPlayGlyph" aria-hidden="true">▶</span>{primaryActionLabel}</button>
           </div>
           <div className="hsrMeta resultFooter">
-            {recordingDuel && isRoundSaved ? (
+            {drillGoal ? <p className="gameOverNextGoal">{drillGoal.isComplete ? "Try to beat your result" : "Retry to improve your drill result"}</p> : isDuel ? <p className="gameOverNextGoal">Solo rounds do not repeat this duel.</p> : recordingDuel && isRoundSaved && verified && hits + misses > 0 && selectedModeId !== "easy" ? (
               <Link className="resultDuelReturn" to="/challenges?resumeDuel=1">Back to duel draft</Link>
             ) : (
               <p className="gameOverNextGoal" data-goal={nextRoundGoal?.kind}>Next round · {nextRoundGoal?.text || `Push for ${formatNumber(Math.max(score, bestScore) + 1)} points`}</p>
@@ -317,6 +337,7 @@ export function GameOverOverlay({
                 <p>{formatCount(hits, "hit", "hits")} · {formatCount(misses, "miss", "misses")} · {formatCount(bullseyes, "bullseye", "bullseyes")} · {formatNumber(goldHits)} gold</p>
                 {loadoutSnapshot?.loadoutName ? <p>{loadoutSnapshot.loadoutName}{resolvedLoadoutPresentation?.titleLine ? ` · ${resolvedLoadoutPresentation.titleLine}` : ""}</p> : null}
                 <OutcomeInstruments stats={stats} />
+                {isRoundSaved && unlockedParts.length > 1 ? <p>Unlocked {unlockedParts.map((part) => <Link key={part.id} className="resultHistoryLink" to={`/armory?part=${encodeURIComponent(part.id)}`}>{part.label} </Link>)}</p> : null}
                 {isRoundSaved ? <Link className="resultHistoryLink" to="/history">View match history</Link> : null}
               </div>
             </details>

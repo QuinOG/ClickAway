@@ -36,6 +36,7 @@ import {
   findUserByUsernameForChallenge,
   findUserProgressByUserId,
   findRoundCompletionContext,
+  findRoundReceipt,
   findUserById,
   findUserByUsername,
   findUserByUsernameIgnoreCase,
@@ -232,6 +233,23 @@ async function seedAdminAccount() {
   }
   console.log(`Admin password refreshed for username "${existingAdmin.username}".`)
 }
+
+app.post("/api/round/receipt", requireAuth, roundRateLimiter, async (request, response) => {
+  const { modeId, roundToken } = request.body ?? {}
+  const userId = request.auth.userId
+  const token = verifyRoundToken(roundToken, { userId, modeId }, JWT_SECRET)
+  if (!token.valid) return response.status(400).json({ error: token.reason })
+  const receipt = await findRoundReceipt(userId, token.roundId)
+  if (!receipt) return response.status(202).json({ pending: true })
+  const challenge = token.challengeId ? await findChallengeById(token.challengeId) : null
+  response.json({
+    ...receipt,
+    verified: true,
+    progress: await findUserProgressByUserId(userId),
+    completedChallenge: challenge?.status === "completed" ? challenge : null,
+    followUpError: "Save confirmed after reconnecting.",
+  })
+})
 
 app.get("/api/health", (_request, response) => {
   response.json({ ok: true })
@@ -438,7 +456,7 @@ app.get("/api/replays/:replayId", requireAuth, async (request, response) => {
     }
 
     if (!isRaceableReplay(replay)) {
-      response.status(410).json({ error: "This run was recorded before Bullseye and Gold targets, so it can't be raced." })
+      response.status(410).json({ error: "Choose a recent Casual or Ranked run to race." })
       return
     }
 
@@ -458,7 +476,7 @@ app.get("/api/replays", requireAuth, async (request, response) => {
   try {
     const limit = Number(request.query?.limit) || 10
     response.json({
-      replays: await findUserReplays(user.id, { limit }),
+      replays: (await findUserReplays(user.id, { limit })).filter(isRaceableReplay),
     })
   } catch (error) {
     handleRouteError(error, response)
@@ -530,7 +548,7 @@ app.post("/api/challenges", requireAuth, roundRateLimiter, async (request, respo
     }
 
     if (!isRaceableReplay(replay)) {
-      response.status(400).json({ error: "This run was recorded before Bullseye and Gold targets. Choose a newer run." })
+      response.status(400).json({ error: "Choose a recent Casual or Ranked run that can be replayed." })
       return
     }
 
@@ -913,7 +931,7 @@ app.post("/api/round/complete", requireAuth, roundRateLimiter, async (request, r
           seed: roundSeed,
           events: submittedEvents,
           // Retain replay geometry in the existing JSON snapshot, without a schema change.
-          loadoutSnapshot: { ...simulation.loadoutSnapshot, arenaWidth, arenaHeight },
+          loadoutSnapshot: { ...simulation.loadoutSnapshot, arenaWidth, arenaHeight, drillId: normalizedDrillId, rulesVersion: 2 },
           score,
           hits,
           misses,
@@ -930,9 +948,8 @@ app.post("/api/round/complete", requireAuth, roundRateLimiter, async (request, r
           userId: user.id,
           opponentReplayId: replay.id,
         })
-        if (completion.ok) {
-          completedChallenge = completion.challenge
-        }
+        if (!completion.ok) throw new Error(completion.reason || "Unable to settle duel.")
+        completedChallenge = completion.challenge
       }
     } catch (error) {
       console.error("Round saved, but a follow-up write failed:", error)
@@ -985,6 +1002,7 @@ app.post("/api/round/complete", requireAuth, roundRateLimiter, async (request, r
 
     response.json({
       progress,
+      verified: Boolean(roundTokenId),
       // Totals include the daily bonus and daily goal rewards, also reported alone.
       bullseyes,
       goldHits,

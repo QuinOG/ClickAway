@@ -235,8 +235,20 @@ export async function submitRound({
     return response.data
   } catch (error) {
     // No response means a timeout or lost connection, so the server may have saved the round.
-    if (!error.response) {
-      throw new Error("We couldn't confirm the save. Your round may have been saved. Reload to check.")
+    if (!error.response || error.response.status >= 500) {
+      // Only read the original transaction. Never replay a reward mutation.
+      if (roundToken) {
+        for (const delay of [200, 1000, 2500]) {
+          await new Promise((resolve) => setTimeout(resolve, delay))
+          try {
+            const receipt = await apiClient.post("/round/receipt", { modeId, roundToken }, { timeout: 3000 })
+            if (receipt.status === 200 && receipt.data?.rankProgress) return receipt.data
+          } catch {
+            // The connection may still be down.
+          }
+        }
+      }
+      throw Object.assign(new Error("Save unconfirmed. Check History after reconnecting."), { unconfirmed: true })
     }
     throw new Error(getErrorMessage(error, "Unable to submit round."))
   }

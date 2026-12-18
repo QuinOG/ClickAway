@@ -43,6 +43,46 @@ test("a finished casual round pays coins and XP once", async () => {
   assert.deepEqual(await progressOf(player), paid)
 })
 
+test("only the token owner can recover a committed payout without paying it twice", async () => {
+  const player = await ctx.createPlayer()
+  const other = await ctx.createPlayer()
+  const start = await startRound(player)
+  const body = roundBody({ ...start, roundToken: backdateRoundToken(start.roundToken, 35) })
+  const receipt = ({ cookie }) => ctx.request("POST", "/api/round/receipt", {
+    cookie, body: { modeId: CASUAL, roundToken: body.roundToken },
+  })
+  assert.equal((await receipt(player)).status, 202)
+  const saved = await ctx.request("POST", "/api/round/complete", { cookie: player.cookie, body })
+  assert.equal(saved.status, 200)
+  const paid = await progressOf(player)
+  assert.equal((await receipt(other)).status, 400)
+  const recovered = await receipt(player)
+  assert.equal(recovered.status, 200)
+  assert.equal(recovered.body.earnedCoins, saved.body.earnedCoins)
+  assert.deepEqual(recovered.body.rankProgress, saved.body.rankProgress)
+  const { lifetimeStats, roundHistory } = recovered.body.progress
+  assert.deepEqual(lifetimeStats.modeBests, { normal: roundHistory[0].score, easy: 0, hard: 0 })
+  assert.deepEqual(await progressOf(player), paid)
+})
+
+test("a blank sprint does not prevent a later record or create a Practice or duel score", async () => {
+  const player = await ctx.createPlayer()
+  for (const hits of [0, 1]) {
+    const start = await startRound(player, "easy")
+    const body = roundBody({ ...start, roundToken: backdateRoundToken(start.roundToken, hits ? 35 : 70) }, { modeId: "easy", hits })
+    const result = await ctx.request("POST", "/api/round/complete", {
+      cookie: player.cookie, body: { ...body, drillId: "reaction_sprint", avgReactionMs: 350 },
+    })
+    assert.equal(result.status, 200, JSON.stringify(result.body))
+    const { lifetimeStats, roundHistory } = result.body.progress
+    assert.equal(lifetimeStats.drillStats.reaction_sprint.bestMetric, hits ? 350 : null)
+    assert.equal(lifetimeStats.modeBests.easy, 0)
+    assert.equal(roundHistory[0].drillId, "reaction_sprint")
+  }
+  const picker = await ctx.request("GET", "/api/replays", { cookie: player.cookie })
+  assert.deepEqual(picker.body.replays, [])
+})
+
 test("the same token submitted twice at once pays once", async () => {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const player = await ctx.createPlayer()

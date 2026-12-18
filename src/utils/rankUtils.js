@@ -706,7 +706,9 @@ export function calculatePlacementMatchScore(options = {}) {
     resolvePointsFromMaximumBands(normalizedMisses, PLACEMENT_MISS_POINT_BANDS)
   )
 
-  return clampInteger(placementScore, 0, PLACEMENT_MATCH_SCORE_MAX)
+  // A tiny sample cannot establish perfect accuracy or miss control.
+  const participation = Math.min(1, normalizedHits / 10)
+  return clampInteger(Math.floor(placementScore * participation), 0, PLACEMENT_MATCH_SCORE_MAX)
 }
 
 export function calculateRoundRankDelta(options = {}) {
@@ -748,7 +750,8 @@ export function calculateRoundRankDelta(options = {}) {
   else delta -= 10
 
   if (normalizedMisses >= 18) delta -= 10
-  if (normalizedHits <= 8) delta -= 12
+  // Phase out the low activity penalty one point per hit.
+  delta -= Math.max(0, 14 - normalizedHits)
 
   return Math.max(-25, Math.min(35, Math.floor(delta)))
 }

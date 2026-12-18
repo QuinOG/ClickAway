@@ -31,7 +31,7 @@ describe("Competitive game HUD", () => {
     expect(screen.getByRole("banner", { name: "Round status" })).not.toBeNull()
     expect(screen.getByLabelText("Score 1,240")).not.toBeNull()
     expect(screen.getByLabelText("18 seconds remaining")).not.toBeNull()
-    expect(screen.getByLabelText("Ahead of PB pace +34")).not.toBeNull()
+    expect(screen.getByLabelText("At or above personal best +34")).not.toBeNull()
     expect(screen.getByLabelText("Casual, Silver II, Tempo Control")).not.toBeNull()
     expect(screen.getByLabelText("Streak 7, combo times 2, best streak 12")).not.toBeNull()
   })

@@ -63,6 +63,7 @@ export function normalizeLifetimeStats(stats = {}) {
     bestReactionMs,
     roundsThisWeek: toNonNegativeNumber(stats.roundsThisWeek) ?? 0,
     drillStats: normalizeDrillStats(stats.drillStats),
+    modeBests: stats.modeBests ?? {},
   }
 }
 

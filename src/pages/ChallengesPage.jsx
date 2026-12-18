@@ -81,24 +81,25 @@ function describeDuel(challenge, currentUserId) {
     const mine = Number((isIncoming ? challenge.opponentReplayScore : challenge.replayScore) || 0)
     const theirs = Number((isIncoming ? challenge.replayScore : challenge.opponentReplayScore) || 0)
     const margin = Math.abs(mine - theirs)
+    const abandoned = challenge.opponentReplayScore == null && challenge.challengerWon === true
     return {
       ...base,
       state: won ? "Won" : "Lost",
       score: `${formatScore(mine)} : ${formatScore(theirs)}`,
       scoreLabel: "Final",
-      note: margin === 0
-        ? "Level on points."
+      note: abandoned ? "The responding player did not finish." : margin === 0
+        ? "Tie. The responding player wins."
         : `You ${won ? "won" : "lost"} by ${margin.toLocaleString()} point${margin === 1 ? "" : "s"}.`,
     }
   }
   if (status === "pending") {
     return isIncoming
-      ? { ...base, state: "Incoming", isLive: true, note: challenge.message ? `“${challenge.message}”` : `${rival} wants you to beat this run.` }
+      ? { ...base, state: "Incoming", isLive: true, note: [challenge.message ? `“${challenge.message}”` : `${rival} wants you to beat this run.`, challenge.modeId === "hard" ? "Racing affects placements or RR. You win ties." : ""].filter(Boolean).join(" ") }
       : { ...base, state: "Sent", note: `Waiting for ${rival} to race your run.` }
   }
   if (status === "accepted") {
     return isIncoming
-      ? { ...base, state: "Ready", isLive: true, note: "You get one race. Leaving counts as a loss." }
+      ? { ...base, state: "Ready", isLive: true, note: `${challenge.modeId === "hard" ? "Ranked affects placements or RR. " : ""}You get one race. Leaving counts as a loss. You win ties.` }
       : { ...base, state: "Accepted", note: `${rival} accepted. Waiting for their race.` }
   }
   if (status === "racing") return { ...base, state: "Racing", note: "Race in progress." }
@@ -301,7 +302,7 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
       setChallenges(challengeResponse.status === "fulfilled" && Array.isArray(challengeResponse.value?.challenges)
         ? challengeResponse.value.challenges : [])
       setReplays(replayResponse.status === "fulfilled" && Array.isArray(replayResponse.value?.replays)
-        ? replayResponse.value.replays.filter((replay) => replay.visibility !== "private") : [])
+        ? replayResponse.value.replays.filter((replay) => replay.visibility !== "private" && ["normal", "hard"].includes(replay.modeId)) : [])
       if (challengeResponse.status === "rejected") {
         setLoadError(challengeResponse.reason?.message || "Unable to load challenges.")
       }
@@ -703,7 +704,7 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
             ) : (
               <button type="button" className="duelNoReplay" onClick={handleRecordRun}>
                 <Play weight="fill" aria-hidden="true" />
-                <span><strong>Record a run</strong><small>Finish a round to create a challenge replay.</small></span>
+                <span><strong>Record a run</strong><small>Finish Casual or Ranked to create a challenge replay.</small></span>
                 <ArrowRight weight="bold" aria-hidden="true" />
               </button>
             )}

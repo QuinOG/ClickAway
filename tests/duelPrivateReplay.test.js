@@ -16,7 +16,7 @@ function harness(visibility, loadoutSnapshot = { arenaWidth: 600, arenaHeight: 4
     roundRateLimiter: {}, hasOpenChallengeBetween: async () => hasOpenDuel,
     requireAuth: {}, findUserById: async id => ({ id, username: "Player" }),
     findUserByUsernameForChallenge: async () => ({ id: 2, username: "Rival" }),
-    findReplayById: async () => ({ id: 7, userId: 1, modeId: "normal", visibility, loadoutSnapshot }),
+    findReplayById: async () => ({ id: 7, userId: 1, modeId: "normal", seed: 0, events: [], score: 0, visibility, loadoutSnapshot }),
     isRaceableReplay,
     createChallenge: async () => { writes += 1; return { id: 9 } },
     handleRouteError: error => { throw error },
@@ -52,7 +52,7 @@ test("ghosts saved before Bullseye and Gold can't be raced or used for a new due
   h.response.statusCode = 200
   await h.routes.get("/api/challenges")({ auth: { userId: 1 }, body: { opponentUsername: "Rival", replayId: 7 } }, h.response)
   assert.equal(h.response.statusCode, 400)
-  assert.match(h.response.body.error, /before Bullseye and Gold/)
+  assert.match(h.response.body.error, /Casual or Ranked/)
   assert.equal(h.writes(), 0)
 })
 

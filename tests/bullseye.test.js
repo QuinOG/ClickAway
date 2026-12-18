@@ -90,7 +90,7 @@ test("tokenless rounds score Bullseye and Gold from the client seed only when se
 })
 
 test("replays saved before Bullseye and Gold (no arena size) can't be raced", () => {
-  assert.equal(isRaceableReplay({ loadoutSnapshot: { arenaWidth: 600, arenaHeight: 400 } }), true)
+  assert.equal(isRaceableReplay({ modeId: "normal", seed: 0, events: [], score: 0, loadoutSnapshot: { arenaWidth: 600, arenaHeight: 400 } }), true)
   for (const replay of [null, {}, { loadoutSnapshot: null }, { loadoutSnapshot: { equippedPowerups: [] } }, { loadoutSnapshot: { arenaWidth: 600 } }]) {
     assert.equal(isRaceableReplay(replay), false)
   }

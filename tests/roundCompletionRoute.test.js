@@ -20,6 +20,7 @@ async function run({ pruneFails = false, token = true, duplicate = false, invali
   const connection = {
     beginTransaction: async () => trace.push("begin"),
     execute: async (sql, params) => {
+      if (sql.includes("SET receipt")) return [{ affectedRows: 1 }]
       if (sql.includes("consumed_round_tokens")) { trace.push("claim"); return [{ affectedRows: duplicate ? 0 : 1 }] }
       writes.push({ sql, params }); return [{ affectedRows: 1 }]
     },

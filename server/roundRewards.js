@@ -6,6 +6,7 @@ import {
 import { getDifficultyById } from "../src/constants/gameModesConfig.js"
 import { getMaxClickEvents, MIN_CLICK_INTERVAL_MS, replayRoundEvents, ROUND_EVENT_TYPES } from "../src/game/engine/roundEngine.js"
 import { normalizeArenaDimensions } from "../src/game/engine/roundGeometry.js"
+import { buildRoundRulesFromReplay } from "../src/utils/replayUtils.js"
 import { calculateRoundCoins } from "../src/utils/roundRewards.js"
 import { calculateRoundXp } from "../src/utils/progressionUtils.js"
 import { calculatePlacementMatchScore, calculateRoundRankDelta } from "../src/utils/rankUtils.js"
@@ -104,7 +105,8 @@ function validateRoundDeadline(roundRules, mode, events) {
   }
 
   // When the timer actually ran out, counting every Time Boost used.
-  return { valid: true, roundEndMs: deadlineMs }
+  const atLimit = events.filter(isClickEvent).length === getMaxClickEvents(mode.id)
+  return { valid: true, roundEndMs: atLimit ? Math.min(deadlineMs, Math.max(...events.map((event) => event.t))) : deadlineMs }
 }
 
 /**
@@ -126,7 +128,12 @@ function validateRoundDeadline(roundRules, mode, events) {
 // stay in History but can't be raced or used for duels.
 export function isRaceableReplay(replay) {
   const snapshot = replay?.loadoutSnapshot
-  return Boolean(normalizeArenaDimensions(snapshot?.arenaWidth, snapshot?.arenaHeight))
+  if (!["normal", "hard"].includes(replay?.modeId) || replay.drillId || snapshot?.drillId) return false
+  if (![1, 2].includes(snapshot?.rulesVersion ?? 1) || !Array.isArray(replay.events)) return false
+  const arena = normalizeArenaDimensions(snapshot?.arenaWidth, snapshot?.arenaHeight)
+  if (!arena || !Number.isInteger(replay.seed) || !replay.events.every((event) => event && Number.isFinite(event.t))) return false
+  const result = replayRoundEvents(buildRoundRulesFromReplay(replay), replay.events, { seed: replay.seed, ...arena })
+  return result.valid && result.score === replay.score
 }
 
 export function getTokenlessGeometrySeed(seed, arenaWidth, arenaHeight) {

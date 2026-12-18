@@ -1,6 +1,6 @@
 ﻿import { AnimatePresence, motion } from "motion/react"
 import { useEffect, useLayoutEffect, useState } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 
 import { ROUND_PHASE } from "../constants/gameConstants.js"
 import { useFeedbackPreferences } from "../app/useFeedbackPreferences.js"
@@ -27,6 +27,7 @@ export default function GamePage({ onPhaseChange, ...props }) {
     emitFeedback,
     stopFeedback,
   } = useFeedbackPreferences()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const challengeId = Number(searchParams.get("challengeId")) || null
   const replayId = Number(searchParams.get("replayId")) || null
@@ -122,7 +123,7 @@ export default function GamePage({ onPhaseChange, ...props }) {
       />
     )
   } else if (game.phase === ROUND_PHASE.GAME_OVER) {
-    activeOverlay = <GameOverFlow key="game-over-flow" {...game.gameOverOverlayProps} recordingDuel={recordingDuel} />
+    activeOverlay = <GameOverFlow onBackToDuels={() => navigate("/challenges")} key="game-over-flow" {...game.gameOverOverlayProps} recordingDuel={recordingDuel} />
   }
 
   return (

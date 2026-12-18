@@ -130,6 +130,12 @@ export async function verifySchema() {
         OR (table_name = 'users' AND column_name = 'last_round_ends_at'))`)
   if (raceColumns.length < 2) throw new Error("Supabase schema is incomplete. Missing challenges.racing_started_at or users.last_round_ends_at; apply migration 014.")
 
+  const [recordColumns] = await pool.query(`SELECT column_name
+    FROM information_schema.columns WHERE table_schema = 'public'
+      AND ((table_name = 'round_history' AND column_name IN ('drill_id', 'verified'))
+        OR (table_name = 'consumed_round_tokens' AND column_name = 'receipt'))`)
+  if (recordColumns.length < 3) throw new Error("Missing round record fields. Apply migration 017.")
+
   console.log("Supabase schema verified.")
 }
 
@@ -258,6 +264,8 @@ export async function initializeSchema() {
   await addColumnIfMissing("users", "build_walkthrough_status", "varchar(60) NOT NULL DEFAULT 'not_started'")
   await addColumnIfMissing("users", "seen_unlock_part_ids_json", "jsonb DEFAULT NULL")
   await addColumnIfMissing("round_history", "rank_result_kind", "varchar(10) DEFAULT NULL CHECK (rank_result_kind IN ('rr', 'placement'))")
+  await addColumnIfMissing("round_history", "drill_id", "text")
+  await addColumnIfMissing("round_history", "verified", "boolean")
   await addColumnIfMissing("round_history", "avg_reaction_ms", "int DEFAULT NULL")
   await addColumnIfMissing("round_history", "best_reaction_ms", "int DEFAULT NULL")
   await addColumnIfMissing("round_history", "loadout_name", "varchar(100) DEFAULT NULL")
@@ -383,6 +391,7 @@ export async function initializeSchema() {
     CONSTRAINT fk_consumed_round_tokens_user
       FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
   )`)
+  await addColumnIfMissing("consumed_round_tokens", "receipt", "jsonb")
   // Matches migration 012: indexes the foreign key so deleting a user stays fast.
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_consumed_round_tokens_user ON consumed_round_tokens (user_id)`)
   await pool.query(`DELETE FROM consumed_round_tokens WHERE consumed_at < now() - interval '2 days'`)
@@ -653,6 +662,7 @@ function buildHistoryEntry(row) {
 
   return {
     id: `r-${row.id}`,
+    drillId: row.drillId ?? null,
     playedAtIso: playedAtDate.toISOString(),
     score: toNonNegativeNumber(row.score, 0),
     hits,
@@ -850,6 +860,10 @@ async function getRoundCounts(executor, userId) {
   const [[row]] = await executor.query(
     `SELECT
        COUNT(*) AS totalCount,
+       MAX(score) FILTER (WHERE mode = 'normal' AND COALESCE(verified, xp_earned > 0)) AS casualBest,
+       MAX(score) FILTER (WHERE mode = 'hard' AND COALESCE(verified, xp_earned > 0)) AS rankedBest,
+       MAX(score) FILTER (WHERE mode = 'easy' AND verified AND drill_id IS NULL) AS practiceBest,
+       MIN(avg_reaction_ms) FILTER (WHERE verified AND drill_id = 'reaction_sprint' AND avg_reaction_ms > 0) AS reactionBest,
        COUNT(*) FILTER (WHERE played_at >= now() - interval '7 days' AND played_at <= now()) AS roundsThisWeek,
        COUNT(*) FILTER (WHERE xp_earned > 0 AND ${TODAY_UTC_WINDOW}) AS xpRoundsToday
      FROM round_history
@@ -857,6 +871,8 @@ async function getRoundCounts(executor, userId) {
     [userId]
   )
   return {
+    modeBests: { normal: Number(row?.casualBest || 0), hard: Number(row?.rankedBest || 0), easy: Number(row?.practiceBest || 0) },
+    reactionBest: Number(row?.reactionBest || 0),
     totalRoundCount: toNonNegativeNumber(row?.totalCount, 0),
     roundsThisWeek: toNonNegativeNumber(row?.roundsThisWeek, 0),
     hasXpRoundToday: toNonNegativeNumber(row?.xpRoundsToday, 0) > 0,
@@ -876,6 +892,7 @@ async function backfillLifetimeStatsFromHistory(executor, userId) {
     `SELECT
        id,
        mode AS modeId,
+       drill_id AS drillId,
        progression_mode AS progressionMode,
        score,
        hits,
@@ -1020,8 +1037,9 @@ async function insertRoundHistoryEntry(executor, userId, entry = {}) {
        powerup_slot_1_id,
        powerup_slot_2_id,
        powerup_slot_3_id,
+       drill_id, verified,
        played_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      RETURNING id`,
     [
       userId,
@@ -1045,6 +1063,7 @@ async function insertRoundHistoryEntry(executor, userId, entry = {}) {
       normalizedEntry.loadoutSnapshot?.powerupIds?.[0] || null,
       normalizedEntry.loadoutSnapshot?.powerupIds?.[1] || null,
       normalizedEntry.loadoutSnapshot?.powerupIds?.[2] || null,
+      entry.drillId ?? null, Boolean(entry.verified),
       normalizedEntry.playedAtDate,
     ]
   )
@@ -1224,6 +1243,7 @@ async function buildProgressRecord(executor, userId) {
     `SELECT
        id,
        mode AS modeId,
+       drill_id AS drillId,
        progression_mode AS progressionMode,
        score,
        hits,
@@ -1292,9 +1312,12 @@ async function buildProgressRecord(executor, userId) {
     userRow.activeLoadoutId
   )
   const normalizedRoundHistory = historyRows.map(buildHistoryEntry)
-  const { totalRoundCount, roundsThisWeek, hasXpRoundToday: xpRoundToday } =
+  const { totalRoundCount, roundsThisWeek, modeBests, reactionBest, hasXpRoundToday: xpRoundToday } =
     await getRoundCounts(executor, userId)
   const lifetimeStats = await backfillLifetimeStatsFromHistory(executor, userId)
+  lifetimeStats.modeBests = modeBests
+  const sprint = lifetimeStats.drillStats?.reaction_sprint
+  if (sprint && reactionBest) sprint.bestMetric = Math.min(sprint.bestMetric || Infinity, reactionBest)
   lifetimeStats.roundsThisWeek = roundsThisWeek
   // From the server, not the 50 loaded rounds, so the lobby never promises a
   // bonus that an older round today already used.
@@ -1492,6 +1515,13 @@ export async function updateUserRole({ id, role }) {
 
 export async function createDefaultUserProgress(userId) {
   return buildProgressRecord(pool, userId)
+}
+
+export async function findRoundReceipt(userId, tokenId) {
+  const [[row]] = await pool.query(
+    "SELECT receipt FROM consumed_round_tokens WHERE user_id = ? AND token_id = ?", [userId, tokenId]
+  )
+  return row?.receipt ?? null
 }
 
 // One statement supplies a coherent snapshot for simulation; legacy accounts
@@ -1856,6 +1886,7 @@ export async function findRoundHistoryPage(userId, { page = 1, limit = HISTORY_P
     `SELECT
        id,
        mode AS modeId,
+       drill_id AS drillId,
        progression_mode AS progressionMode,
        score,
        hits,
@@ -2061,6 +2092,7 @@ export async function completeUserRound({
 
     insertedHistoryEntry = await insertRoundHistoryEntry(connection, userId, {
       ...historyEntry,
+      verified: countsTowardStats,
       playedAtIso: storedPlayedAtIso,
       coinsEarned: (Number(historyEntry?.coinsEarned) || 0) + dailyGoalRewards.coins,
       xpEarned: totalXp,
@@ -2142,6 +2174,20 @@ export async function completeUserRound({
       await addUnlockedAchievements(connection, userId, getUnlockedAchievementIds(evaluatedAchievements))
     }
 
+    if (roundTokenId) {
+      const receipt = {
+        earnedXp: totalXp,
+        earnedCoins: (Number(earnedCoins) || 0) + dailyGoalRewards.coins,
+        dailyBonusXp,
+        dailyGoalRewards,
+        rankDelta: rankOutcome.appliedRankDelta,
+        rankProgress: { previous: rankOutcome.previousRankProgress, next: rankOutcome.nextRankProgress },
+      }
+      await connection.execute(
+        "UPDATE consumed_round_tokens SET receipt = ? WHERE token_id = ? AND user_id = ?",
+        [JSON.stringify(receipt), roundTokenId, userId]
+      )
+    }
     await connection.commit()
   } catch (error) {
     await connection.rollback()
@@ -2444,6 +2490,7 @@ export async function findUserReplays(userId, { limit = 10 } = {}) {
        played_at AS playedAt
      FROM round_replays
      WHERE user_id = ?
+       AND mode_id IN ('normal', 'hard')
        AND loadout_snapshot_json->>'arenaWidth' IS NOT NULL
        AND loadout_snapshot_json->>'arenaHeight' IS NOT NULL
      ORDER BY played_at DESC, id DESC

@@ -448,7 +448,7 @@ function DailyGoalSummary({ dailyGoals, nowMs }) {
 }
 
 function ModeRecord({ mode, recentRounds = [] }) {
-  const rounds = recentRounds.filter((round) => round.modeId === mode.id).slice(0, 10)
+  const rounds = recentRounds.filter((round) => round.modeId === mode.id && !round.drillId).slice(0, 10)
   if (!rounds.length) return null
   const scores = rounds.map((round) => Number(round.score) || 0).reverse()
   const best = Math.max(...scores)
@@ -539,7 +539,10 @@ export function ReadyOverlay({
     }
   }, [])
 
-  const lobbyModes = useMemo(() => orderModes(modes.map(toLobbyMode).filter(Boolean)), [modes])
+  const lobbyModes = useMemo(() => {
+    const ordered = orderModes(modes.map(toLobbyMode).filter(Boolean))
+    return recordingDuel ? ordered.filter((mode) => mode.id !== "easy") : ordered
+  }, [modes, recordingDuel])
   const selectedIndex = Math.max(0, lobbyModes.findIndex((mode) => mode.id === localSelectedModeId))
   const selectedMode = lobbyModes[selectedIndex] ?? lobbyModes[0] ?? null
   const selectedModeRules = selectedMode ? getModeRules(selectedMode) : ""
@@ -621,7 +624,7 @@ export function ReadyOverlay({
     }
   }
 
-  const startButtonLabel = onboardingCoach?.startLabel
+  const startButtonLabel = (recordingDuel ? null : onboardingCoach?.startLabel)
     ?? (selectedMode ? `Start ${selectedMode.label}` : "Start Round")
   const readyTitle = onboardingCoach?.title ?? "Enter the arena"
   const boostLine = isPracticeSelected
@@ -640,8 +643,8 @@ export function ReadyOverlay({
           rankProgress={rankProgress}
           loadoutName={activeLoadoutName}
           loadoutPresentation={activeLoadoutPresentation}
-          warmupSuggestion={warmupSuggestion}
-          onStartWarmup={onStartRankedWarmup}
+          warmupSuggestion={recordingDuel ? null : warmupSuggestion}
+          onStartWarmup={recordingDuel ? null : onStartRankedWarmup}
         />
       )
       : showTrainingSuite
@@ -713,7 +716,7 @@ export function ReadyOverlay({
               {recordingDuel ? (
                 <Link className="a2IntelChip a2DuelDraft" to="/challenges?resumeDuel=1">
                   <span className="a2IntelChipText">
-                    <small>Record a run for Duels</small>
+                    <small>Record Casual or Ranked for Duels</small>
                     <b>Back to duel draft</b>
                   </span>
                   <i aria-hidden="true">›</i>

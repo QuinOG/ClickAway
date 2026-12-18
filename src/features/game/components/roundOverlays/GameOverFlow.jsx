@@ -28,6 +28,15 @@ function getFlowVariants(prefersReducedMotion) {
 
 export function GameOverFlow({
   recordingDuel = false,
+  isDuel = false,
+  verified,
+  completedChallenge,
+  onBackToDuels,
+  drillGoal,
+  guidedPractice,
+  rankedWarmup,
+  onStartCasual,
+  atInputLimit,
   score,
   hits,
   bullseyes = 0,
@@ -100,6 +109,11 @@ export function GameOverFlow({
 
   const summaryProps = {
     recordingDuel,
+    isDuel,
+    verified,
+    completedChallenge,
+    drillGoal,
+    atInputLimit,
     rankEventLabel: isPromotion ? `Rank up: ${projectedRankLabel}` : null,
     score,
     hits,
@@ -142,10 +156,10 @@ export function GameOverFlow({
     playerXpToNextLevel,
     playerCoins: allowsCoinRewards ? playerCoins : null,
     ownedItemIds,
-    secondaryActionLabel: showPromotion ? "Reveal Rank" : onChooseMode ? "Change Mode" : null,
-    onSecondaryAction: showPromotion ? advanceTo("promotion") : onChooseMode ?? null,
-    primaryActionLabel: "Play Again",
-    onPrimaryAction: onRematch ?? onPlayAgain,
+    secondaryActionLabel: showPromotion ? "Reveal Rank" : isDuel ? "Play solo" : guidedPractice || rankedWarmup ? "Retry" : onChooseMode ? "Change Mode" : null,
+    onSecondaryAction: showPromotion ? advanceTo("promotion") : isDuel || guidedPractice || rankedWarmup ? onRematch : onChooseMode,
+    primaryActionLabel: isDuel ? "Back to Duels" : rankedWarmup ? "Return to Ranked" : guidedPractice ? "Try Casual" : drillGoal ? "Retry drill" : "Play Again",
+    onPrimaryAction: isDuel ? onBackToDuels : rankedWarmup ? onChooseMode : guidedPractice ? onStartCasual : onRematch ?? onPlayAgain,
   }
 
   return (
@@ -175,8 +189,8 @@ export function GameOverFlow({
             projectedRankLabel={projectedRankLabel}
             roundRankDelta={roundRankDelta}
             projectedRankProgress={projectedRankProgress}
-            buttonLabel="Play Again"
-            onContinue={onRematch ?? onPlayAgain}
+            buttonLabel={summaryProps.primaryActionLabel}
+            onContinue={summaryProps.onPrimaryAction}
             secondaryLabel={showRewards ? "View Rewards" : null}
             onSecondary={showRewards ? advanceTo("rewards") : null}
           />
@@ -199,7 +213,7 @@ export function GameOverFlow({
             projectedRankProgress={projectedRankProgress}
             projectedRankLabel={projectedRankLabel}
             isPlacementReveal={isPlacementReveal}
-            onContinue={onRematch ?? onPlayAgain}
+            onContinue={summaryProps.onPrimaryAction}
             onChooseMode={onChooseMode ?? onPlayAgain}
           />
         )}

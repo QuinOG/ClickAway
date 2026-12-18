@@ -160,6 +160,7 @@ export default function PowerupTray({
   isPlaying = false,
   isTimedRound = true,
   activatedPowerup = null,
+  activePowers = {},
   onUsePowerup,
   variant = "classic",
 }) {
@@ -180,7 +181,8 @@ export default function PowerupTray({
         || (powerup.effectType === "second_wind" && powerup.isSecondWindActive)
     const canUse = isPlaying && isUsable(powerup) && charges > 0
     const isRecentlyActivated = activatedPowerup?.id === powerup.id
-    const isTimedActive = isRecentlyActivated && activatedPowerup.durationMs > 0
+    const cue = activePowers[powerup.id] ?? (isRecentlyActivated ? activatedPowerup : null)
+    const isTimedActive = cue?.durationMs > 0
     const powerupState = isTimedActive
       ? { label: "Active", tone: "active" }
       : getPowerupState({ ...powerup, isPlaying }, charges, isTimedRound)
@@ -196,7 +198,7 @@ export default function PowerupTray({
       powerupState,
       // The arcade bar reads full while a power is running, as in the mockup.
       filledSegments: isArcade && (isTimedActive || isActive) ? SEGMENT_COUNT : chargeSegments,
-      activatedPowerup,
+      activatedPowerup: cue,
       ariaLabel: `${powerup.label}: ${powerupState.label}${charges > 1 ? `, ${charges} charges` : ""}. Shortcut ${powerup.slotKey}`,
       status: isArcade
         ? getArcadeStatus({ powerupState, charges, streak, awardEvery: powerup.awardEvery, isPlaying })

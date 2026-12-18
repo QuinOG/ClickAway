@@ -37,7 +37,10 @@ project-scoped Supabase MCP connection on `2026-07-13`. The environment classifi
 | `20260713211727` | `bootstrap_clickaway_schema` / `009_supabase_postgres_bootstrap.sql` | Applied |
 | `20260713211800` | `add_clickaway_foreign_key_indexes` / `010_add_clickaway_foreign_key_indexes.sql` | Applied |
 | `20260713212124` | `create_clickaway_app_role` / `011_create_clickaway_app_role.sql` | Applied; login password is stored only in the ignored local `.env` connection string |
-| (pending) | `add_consumed_round_tokens` / `012_add_consumed_round_tokens.sql` | **Not yet applied.** Required before deploying single-use round tokens; the server refuses to start without this table when `DB_AUTO_MIGRATE` is off |
+| Verified 2026-12-18 | `012_add_consumed_round_tokens.sql` | Table present |
+| Verified 2026-12-18 | `013` through `015` | Required columns and username index present |
+| Applied 2026-12-18 | `016_add_pilot_portrait_profile_images.sql` | Five pilot rows verified |
+| Applied 2026-12-18 | `017_round_receipts_and_records.sql` | Verified with the application role |
 
 ## Notes
 
@@ -49,7 +52,7 @@ project-scoped Supabase MCP connection on `2026-07-13`. The environment classifi
 ## Migration 013 and seasons
 
 Apply `013_add_rank_result_kind.sql` before deploying with DB_AUTO_MIGRATE=false.
-Pending; not applied to any remote database. initializeSchema adds the same nullable,
+initializeSchema adds the same nullable,
 checked column; verifySchema requires it. No tables or grants are added. NULL rows
 retain legacy History labels. New ranked rounds record placement versus RR.
 
@@ -65,7 +68,7 @@ on the server, independent of pagination. No replay format or validation changes
 ## Migration 014: one duel race and non-overlapping rounds
 
 Apply `014_add_duel_race_and_round_window.sql` before deploying with DB_AUTO_MIGRATE=false.
-Pending; not applied to any remote database. initializeSchema adds the same nullable
+initializeSchema adds the same nullable
 columns; verifySchema requires them.
 
 - `challenges.racing_started_at`: the first race start moves a duel from `accepted` to
@@ -78,7 +81,7 @@ columns; verifySchema requires them.
 ## Migration 015: case-insensitive unique usernames
 
 Apply `015_add_username_lower_unique_index.sql` before deploying with DB_AUTO_MIGRATE=false.
-Pending; not applied to any remote database. initializeSchema already creates this index
+initializeSchema already creates this index
 (since the case-insensitive signup change), but no migration did, so a migrated database
 relied on the signup lookup alone and two signups arriving together could both succeed.
 The file's header has a query that finds existing names that differ only by case.
@@ -89,8 +92,15 @@ already had. `tests/integration/schema.test.js` compares the two schemas.
 ## Migration 016: pilot portrait profile images
 
 Apply `016_add_pilot_portrait_profile_images.sql` before deploying with DB_AUTO_MIGRATE=false.
-Pending; not applied to any remote database. It seeds `profile_images` ids 8 to 12, one
+It seeds `profile_images` ids 8 to 12, one
 per pilot in the free Pilot Portrait (helmet, goggles, hood, knight, headset).
 initializeSchema seeds the same rows. No column changes, and no foreign key reads
 these rows, so equipping works before the migration runs; the rows keep the reference
 table complete.
+
+## Migration 017. Round receipts and records
+
+Apply `017_round_receipts_and_records.sql` before deploying with DB_AUTO_MIGRATE=false.
+The nullable columns identify verified rounds and drills and store the original payout
+on each consumed token. Old XP earning rounds count toward timed records. Earlier
+Practice results stay in History because they cannot be separated from drills.

@@ -36,7 +36,8 @@ export async function startTestServer() {
     port,
     user: "postgres",
     password: "postgres",
-    persistent: false,
+    // Let close() handle removal with retries after Windows releases the files.
+    persistent: true,
     onLog: () => {},
     onError: () => {},
   })
@@ -115,7 +116,8 @@ export async function startTestServer() {
     await new Promise((resolve) => server.close(resolve))
     await pool.end()
     await postgres.stop()
-    rmSync(dataDir, { recursive: true, force: true })
+    // Windows can briefly hold the directory open after Postgres exits.
+    rmSync(dataDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 100 })
   }
 
   return { baseUrl, databaseUrl, postgres, request, sql, db, createPlayer, cookieFor, close }

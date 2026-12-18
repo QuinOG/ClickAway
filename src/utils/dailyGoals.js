@@ -8,8 +8,8 @@ const DAY_MS = 86400000
 // One pool per slot: a "show up" goal, a skill goal and a variety goal.
 const GOAL_POOLS = [
   [
-    { kind: "rounds", target: 3, label: "Play 3 rounds" },
-    { kind: "rounds", target: 4, label: "Play 4 rounds" },
+    { kind: "rounds", target: 3, label: "Play 3 XP-earning rounds" },
+    { kind: "rounds", target: 4, label: "Play 4 XP-earning rounds" },
   ],
   [
     { kind: "streak", target: 15, label: "Hit a 15 streak" },

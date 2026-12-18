@@ -234,6 +234,37 @@ test.each(["saving", "failed"])("a %s recording keeps the draft return out of th
   expect(screen.queryByRole("link", { name: "Back to duel draft" })).toBeNull()
 })
 
+test("a lost confirmation offers History without a failure or a record claim", () => {
+  renderOutcome({ roundSaveStatus: "unconfirmed", roundSaveError: "Save unconfirmed." })
+  expect(screen.getByRole("link", { name: "View History" }).getAttribute("href")).toBe("/history")
+  expect(screen.queryByText("New best!")).toBeNull()
+  expect(screen.queryByRole("alert")).toBeNull()
+})
+
+test("a settled tie names the winner and separates leaving from solo play", async () => {
+  const onBackToDuels = vi.fn()
+  renderOutcome({ isDuel: true, onBackToDuels, completedChallenge: { status: "completed", replayScore: 128, challengerWon: false } })
+  expect(screen.getByRole("heading", { name: "You won!" })).toBeTruthy()
+  expect(screen.getByText(/128 vs 128. You win ties/)).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Play solo" })).toBeTruthy()
+  await userEvent.setup().click(screen.getByRole("button", { name: "Back to Duels" }))
+  expect(onBackToDuels).toHaveBeenCalledOnce()
+})
+
+test("an unsettled duel never declares a win", () => {
+  renderOutcome({ isDuel: true, completedChallenge: null })
+  expect(screen.getByText(/Check Duels for the final verdict/)).toBeTruthy()
+  expect(screen.queryByText("You won!")).toBeNull()
+})
+
+test("guided Practice continues into Casual and keeps Retry available", async () => {
+  const onStartCasual = vi.fn()
+  renderOutcome({ selectedModeId: "easy", guidedPractice: true, onStartCasual })
+  expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy()
+  await userEvent.setup().click(screen.getByRole("button", { name: "Try Casual" }))
+  expect(onStartCasual).toHaveBeenCalledOnce()
+})
+
 function continuityTree(overrides) {
   return <MemoryRouter><FeedbackPreferencesProvider><GameOverFlow {...baseProps} allowsCoinRewards allowsLevelProgression {...overrides} /></FeedbackPreferencesProvider></MemoryRouter>
 }

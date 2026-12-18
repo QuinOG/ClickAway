@@ -46,7 +46,7 @@ export default function GameHud({
     ? score - Number(ghostScore || 0)
     : null
   const ghostLead = ghostDelta === null ? null : ghostDelta >= 0
-  const paceLabel = pbPaceStatus === "ahead" ? "Ahead of PB pace" : "Behind PB pace"
+  const paceLabel = pbPaceStatus === "ahead" ? "At or above personal best" : "Below personal best"
   const paceDeltaLabel = pbPaceDelta === null ? "" : ` ${formatSignedDelta(pbPaceDelta)}`
   const modeIcon = isGhostDuel ? "duels" : modeLabel === "Ranked" ? "ranked" : isTimedRound ? "casual" : "practice"
 
@@ -65,7 +65,7 @@ export default function GameHud({
               <small>Score</small>
               {pbPaceStatus ? (
                 <span className={`pace-${pbPaceStatus}`} aria-label={`${paceLabel}${paceDeltaLabel}`}>
-                  {paceDeltaLabel} PB pace
+                  {paceDeltaLabel} vs PB
                 </span>
               ) : playerBestScore > 0 ? (
                 <span>PB {playerBestScore.toLocaleString()}</span>

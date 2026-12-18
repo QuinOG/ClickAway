@@ -53,6 +53,8 @@ export function usePlayerProgressionUpdates({
           earnedXp: response.earnedXp,
           dailyBonusXp: Number(response.dailyBonusXp) || 0,
           dailyGoalRewards: normalizeDailyGoalRewards(response.dailyGoalRewards),
+          verified: response.verified,
+          completedChallenge: response.completedChallenge,
           rankDelta: response.rankDelta,
           rankProgress: response.rankProgress ?? null,
           followUpError: [
@@ -62,7 +64,7 @@ export function usePlayerProgressionUpdates({
         }
       } catch (error) {
         console.error("Unable to submit round:", error)
-        return { ok: false, error: error?.message || "Couldn't reach the server." }
+        return { ok: false, unconfirmed: error?.unconfirmed, error: error?.message || "Couldn't reach the server." }
       } finally {
         if (mutationSucceeded) settleProgressMutation(ticket, applyProgress)
       }

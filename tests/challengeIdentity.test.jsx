@@ -28,7 +28,7 @@ test("string viewer IDs orient numeric incoming, sent and completed duels", asyn
 
   await user.click(rows()[1])
   expect(within(hero()).getByRole("button", { name: "Race Ghost" })).toBeTruthy()
-  expect(within(hero()).getByText("You get one race. Leaving counts as a loss.")).toBeTruthy()
+  expect(within(hero()).getByText("You get one race. Leaving counts as a loss. You win ties.")).toBeTruthy()
 
   expect(within(rows()[2]).getByText("200 : 100")).toBeTruthy()
   expect(within(rows()[2]).getByText("Won")).toBeTruthy()

@@ -102,7 +102,7 @@ export async function generateDemoSql(plan, { password = process.env.DEMO_PASSWO
       rank_system_version: rank.rankSystemVersion, placement_matches_played: rank.placementMatchesPlayed, demotion_protection_rounds: rank.demotionProtectionRounds,
       ...Object.fromEntries(state.purchases.map(item => [item.currentUserColumn, item.dbItemId])) }) + ";")
     lines.push(`created := array_append(created, ${sqlString(player.username)});`)
-    const stats = Object.fromEntries(Object.entries(state.lifetimeStats).filter(([key]) => key !== "roundsThisWeek").map(([key, value]) => [key === "drillStats" ? "drill_stats_json" : snake(key), value]))
+    const stats = Object.fromEntries(Object.entries(state.lifetimeStats).filter(([key]) => key !== "roundsThisWeek" && key !== "modeBests").map(([key, value]) => [key === "drillStats" ? "drill_stats_json" : snake(key), value]))
     lines.push(insert("user_lifetime_stats", { user_id: userId(player.username), ...stats }) + ";")
     // Replays only for each player's latest rounds (what the duel picker lists):
     // a replay per round made the file ~10 MB, too big for the Supabase editor.

@@ -16,21 +16,21 @@ function duelStart(replay, { raceStarts = true } = {}) {
 }
 
 test('duel start returns the challenge replay identity and seed and binds completion token to challenge', async () => {
-  const handler = duelStart({ id: 42, loadoutSnapshot: { arenaWidth: 600, arenaHeight: 400 } })
+  const handler = duelStart({ id: 42, seed: 0, events: [], score: 0, modeId: 'normal', loadoutSnapshot: { arenaWidth: 600, arenaHeight: 400 } })
   let result
   await handler({ body: { modeId: 'normal', challengeId: 7, replayId: 999 }, auth: { userId: 2 } }, { json: value => { result = value } })
   assert.equal(result.replayId, 42); assert.equal(result.seed, 0); assert.equal(result.roundToken, 'token')
 })
 
 test('an open duel against a replay saved before Bullseye and Gold cannot be raced', async () => {
-  const handler = duelStart({ id: 42, loadoutSnapshot: { equippedPowerups: [] } })
+  const handler = duelStart({ id: 42, seed: 0, events: [], score: 0, modeId: 'normal', loadoutSnapshot: { equippedPowerups: [] } })
   let status, body
   await handler({ body: { modeId: 'normal', challengeId: 7 }, auth: { userId: 2 } }, { status(code) { status = code; return this }, json(value) { body = value } })
   assert.equal(status, 400); assert.match(body.error, /cannot be raced/)
 })
 
 test('a duel race that already started cannot be started again to retry a losing run', async () => {
-  const handler = duelStart({ id: 42, loadoutSnapshot: { arenaWidth: 600, arenaHeight: 400 } }, { raceStarts: false })
+  const handler = duelStart({ id: 42, seed: 0, events: [], score: 0, modeId: 'normal', loadoutSnapshot: { arenaWidth: 600, arenaHeight: 400 } }, { raceStarts: false })
   let status, body
   await handler({ body: { modeId: 'normal', challengeId: 7 }, auth: { userId: 2 } }, { status(code) { status = code; return this }, json(value) { body = value } })
   assert.equal(status, 409); assert.match(body.error, /already started this race/)

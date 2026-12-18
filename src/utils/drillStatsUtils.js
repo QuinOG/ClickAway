@@ -7,14 +7,21 @@ export function normalizeDrillStatsEntry(entry = {}) {
     return null
   }
 
-  const bestMetric = Number(entry.bestMetric)
-  const lastMetric = Number(entry.lastMetric)
+  const normalizeMetric = (value) => {
+    if (value == null || value === "") return null
+    const number = Number(value)
+    if (!Number.isFinite(number) || number < 0) return null
+    if (drillId === "reaction_sprint" && number === 0) return null
+    return number
+  }
+  const lastMetric = normalizeMetric(entry.lastMetric)
+  const bestMetric = normalizeMetric(entry.bestMetric) ?? lastMetric
 
   return {
     drillId,
     rounds: Math.max(0, Number(entry.rounds) || 0),
-    bestMetric: Number.isFinite(bestMetric) ? bestMetric : null,
-    lastMetric: Number.isFinite(lastMetric) ? lastMetric : null,
+    bestMetric,
+    lastMetric,
   }
 }
 
@@ -37,6 +44,7 @@ export function evaluateDrillMetric(drill, round = {}) {
   }
 
   if (drill.metricKey === "accuracyPercent") {
+    if ((Number(round.hits) || 0) + (Number(round.misses) || 0) < drill.minAttempts) return null
     return Math.round(calculateAccuracyPercent(round.hits, round.misses))
   }
 

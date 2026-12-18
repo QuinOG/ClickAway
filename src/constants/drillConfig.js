@@ -10,10 +10,11 @@ export const TRAINING_DRILLS = [
   {
     id: DRILL_IDS.ACCURACY,
     label: "Accuracy Shooter",
-    description: "Small targets on a 60s timer. Chase 80% accuracy.",
+    description: "Small targets on a 60s timer. Aim for 80% accuracy over at least 10 attempts.",
     goalType: "accuracy",
     goalValue: 80,
-    goalLabel: "80% accuracy",
+    goalLabel: "80% accuracy in 10+ attempts",
+    minAttempts: 10,
     modeOverrides: {
       initialButtonSize: 88,
       minButtonSize: 10,

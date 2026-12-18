@@ -89,6 +89,12 @@ export function isPointInsideButton(x, y, position, buttonSize) {
   )
 }
 
+// Rendering and input both scale from this fixed coordinate system.
+export function fitArenaDimensions(width, height) {
+  const fit = (value) => Math.max(MIN_ARENA_DIMENSION, Math.min(MAX_ARENA_DIMENSION, Math.floor(value)))
+  return { arenaWidth: fit(width), arenaHeight: fit(height) }
+}
+
 export function normalizeArenaDimensions(arenaWidth, arenaHeight) {
   const width = Math.floor(Number(arenaWidth))
   const height = Math.floor(Number(arenaHeight))
@@ -119,6 +125,8 @@ export function createGeometrySimulation({
   initialPosition = null,
   goldRng = null,
 } = {}) {
+  const legacy = roundRules.rulesVersion === 1
+  const smallCasual = !legacy && roundRules.id === "normal" && Math.min(arenaWidth, arenaHeight) <= 480
   const initialButtonSize = Number(roundRules.initialButtonSize) || 100
   const powerupsById = Object.fromEntries(
     (Array.isArray(roundRules.equippedPowerups) ? roundRules.equippedPowerups : [])
@@ -163,6 +171,7 @@ export function createGeometrySimulation({
     isGold = goldRng ? goldRng() < GOLD_TARGET_CHANCE : false
     if (eventTimeMs >= sizeLockUntilMs) {
       buttonSize = getNextButtonSize(buttonSize, roundRules)
+      if (smallCasual) buttonSize = Math.max(22, buttonSize)
     }
 
     if (eventTimeMs >= freezeMovementUntilMs) {
@@ -183,10 +192,14 @@ export function createGeometrySimulation({
 
     if (powerup.effectType === "size_boost") {
       buttonSize = Math.min(initialButtonSize, buttonSize + SIZE_BOOST_GROWTH)
+      if (!legacy) position = {
+        x: Math.min(position.x, Math.max(0, arenaWidth - buttonSize)),
+        y: Math.min(position.y, Math.max(0, arenaHeight - buttonSize)),
+      }
     } else if (powerup.effectType === "freeze_movement") {
       freezeMovementUntilMs = eventTimeMs + FREEZE_MOVEMENT_DURATION_MS
     } else if (powerup.effectType === "magnet_center") {
-      freezeMovementUntilMs = eventTimeMs + MAGNET_CENTER_FREEZE_MS
+      freezeMovementUntilMs = Math.max(legacy ? 0 : freezeMovementUntilMs, eventTimeMs + MAGNET_CENTER_FREEZE_MS)
       buttonSize = Math.min(initialButtonSize, buttonSize + MAGNET_CENTER_GROWTH)
       position = getCenteredPosition(arenaWidth, arenaHeight, buttonSize)
     } else if (powerup.effectType === "size_lock") {

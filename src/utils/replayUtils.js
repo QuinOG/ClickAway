@@ -9,7 +9,7 @@ export function buildRoundRulesFromReplay(replay = {}) {
     return null
   }
 
-  return buildRoundRules(mode, replay.loadoutSnapshot ?? {})
+  return { ...buildRoundRules(mode, replay.loadoutSnapshot ?? {}), rulesVersion: replay.loadoutSnapshot?.rulesVersion ?? 1 }
 }
 
 /**
@@ -81,6 +81,6 @@ export function normalizeReplayRecord(replay = {}) {
 export function isValidGhostReplay(replay) {
   return Boolean(replay)
     && Number.isInteger(replay.id) && replay.id > 0
-    && ["easy", "normal", "hard"].includes(replay.modeId)
+    && ["normal", "hard"].includes(replay.modeId) && !replay.loadoutSnapshot?.drillId
     && Number.isInteger(replay.seed) && replay.seed >= 0 && replay.seed <= 0xffffffff
 }
