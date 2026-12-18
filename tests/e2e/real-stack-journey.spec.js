@@ -63,6 +63,10 @@ test.describe("Real browser-to-Express journey", () => {
       const passwordHash = await bcrypt.hash(password, 4)
       const user = await ctx.db.createUser({ username, passwordHash, role: "player" })
       if (dropResponse) {
+        await page.route("**/api/round/receipt", async (route) => {
+          await expect(page.getByText("Checking your result. You can keep playing.")).toBeVisible()
+          await route.continue()
+        })
         await page.route("**/api/round/complete", async (route) => {
           const saved = await route.fetch()
           expect(saved.status()).toBe(200)

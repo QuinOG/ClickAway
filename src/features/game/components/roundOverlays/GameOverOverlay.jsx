@@ -171,7 +171,8 @@ export function GameOverOverlay({
 
   const isPracticeMode = !allowsCoinRewards && !allowsLevelProgression && !allowsRankProgression
   const isRoundSaved = roundSaveStatus === "saved"
-  const showRoundRewards = isRoundSaved || roundSaveStatus === "saving"
+  const showRoundRewards = (isRoundSaved && verified) || roundSaveStatus === "saving"
+  const headlineValue = drillGoal?.resultValue ?? formatNumber(score)
   const isNewBestScore = isRoundSaved && verified && !drillGoal && score > bestScore
   const rivalScore = Number(completedChallenge?.replayScore)
   const hasVerdict = isRoundSaved && completedChallenge?.status === "completed" && completedChallenge.replayScore != null
@@ -238,8 +239,8 @@ export function GameOverOverlay({
   const unlockedPart = unlockedParts[0]
   const events = []
   if (atInputLimit) events.push(<span key="limit">Round complete. Input limit reached.</span>)
-  if (isRoundSaved && !isPracticeMode) {
-    if (allowsRankProgression && (placementLabel || rankEventLabel)) events.push(<span key="rank">{placementLabel || rankEventLabel}</span>)
+  if (isRoundSaved && verified && !isPracticeMode) {
+    if (allowsRankProgression && (placementLabel || rankEventLabel)) events.push(<span key="rank">{placementLabel ? `${placementLabel} · ${roundRankDelta} / 20 points` : rankEventLabel}</span>)
     if (allowsRankProgression && hits < (placementLabel ? 10 : 14)) {
       events.push(<span key="participation">{placementLabel ? "Placement points scale up to 10 hits." : "Low hit count reduced your rating change."}</span>)
     }
@@ -277,14 +278,14 @@ export function GameOverOverlay({
             <h2 id="game-over-title" className="hsrTitle" aria-label={verdict ?? (drillGoal ? drillOutcome : "Round Complete")}>
               <span aria-hidden="true">{verdict ?? (drillGoal ? drillOutcome : isNewBestScore ? "New best!" : "Round complete")}</span>
             </h2>
-            <div className="hsrScore gameOverScorePanel" aria-label={`Final score ${score}`}>
-              <p className="hsrScoreValue gameOverScoreValue" aria-hidden="true" style={{ "--hs-chars": formatNumber(score).length }}>{formatNumber(animatedScore)}</p>
+            <div className="hsrScore gameOverScorePanel" aria-label={drillGoal ? `${drillGoal.label} result ${headlineValue}` : `Final score ${score}`}>
+              <p className="hsrScoreValue gameOverScoreValue" aria-hidden="true" style={{ "--hs-chars": headlineValue.length }}>{drillGoal ? headlineValue : formatNumber(animatedScore)}</p>
             </div>
             <p className="hsrGain resultBest">
               {isDuel ? (
                 <span role="status">{hasVerdict
                   ? `${score} vs ${rivalScore}. ${score === rivalScore ? "You win ties." : `Margin ${Math.abs(score - rivalScore)}`}`
-                  : isRoundSaved ? "Check Duels for the final verdict." : "Duel result pending"}</span>
+                  : isRoundSaved ? "Check Duels for the final verdict." : roundSaveStatus === "failed" ? "Duel result unavailable" : "Duel result pending"}</span>
               ) : drillGoal ? <span>{drillGoal.progressLabel}</span> : isNewBestScore ? (
                 <>
                   <span className="hsrSrOnly">New personal best. </span>
@@ -318,6 +319,7 @@ export function GameOverOverlay({
         ) : null}
         {isRoundSaved && !verified ? <p className="hsrNote gameOverPracticeNote">Saved to History only. Records and rewards are unchanged.</p> : isPracticeMode ? <p className="hsrNote gameOverPracticeNote">{isRoundSaved ? "Practice result recorded." : "Practice round complete."} No coins, XP, or RR earned.</p> : null}
         {(isRoundSaved || roundSaveStatus === "idle") && roundSaveNote ? <p className="hsrNote gameOverPracticeNote" role={isRoundSaved ? "status" : undefined}>{roundSaveNote}</p> : null}
+        {roundSaveStatus === "checking" ? <p className="hsrNote gameOverSaveStatus" role="status">Checking your result. You can keep playing.</p> : null}
         {roundSaveStatus === "unconfirmed" ? <p className="hsrNote gameOverSaveStatus" role="status">{roundSaveError} <Link to="/history">View History</Link></p> : null}
         {roundSaveStatus === "failed" ? <p className="hsrNote gameOverSaveStatus isFailed" role="alert">This round couldn't be saved, so its rewards weren't added.{roundSaveError ? ` ${roundSaveError}` : ""}</p> : null}
         <div className="hsrActions gameOverActions">
@@ -334,6 +336,7 @@ export function GameOverOverlay({
             <details className="resultDetails">
               <summary>Round details <span aria-hidden="true">+</span></summary>
               <div className="resultBreakdown">
+                {drillGoal ? <p>Final score {formatNumber(score)}</p> : null}
                 <p>{formatCount(hits, "hit", "hits")} · {formatCount(misses, "miss", "misses")} · {formatCount(bullseyes, "bullseye", "bullseyes")} · {formatNumber(goldHits)} gold</p>
                 {loadoutSnapshot?.loadoutName ? <p>{loadoutSnapshot.loadoutName}{resolvedLoadoutPresentation?.titleLine ? ` · ${resolvedLoadoutPresentation.titleLine}` : ""}</p> : null}
                 <OutcomeInstruments stats={stats} />

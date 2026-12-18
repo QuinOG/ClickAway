@@ -252,7 +252,7 @@ app.post("/api/round/receipt", requireAuth, roundRateLimiter, async (request, re
 })
 
 app.get("/api/health", (_request, response) => {
-  response.json({ ok: true })
+  response.json({ ok: true, revision: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) })
 })
 
 app.post("/api/auth/signup", authRateLimiter, async (request, response) => {

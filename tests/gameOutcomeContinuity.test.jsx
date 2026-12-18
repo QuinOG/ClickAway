@@ -171,6 +171,7 @@ describe("B3 outcome and reward continuity", () => {
       },
     })
 
+    expect(screen.getByText(/Placements complete.*16 \/ 20 points/)).toBeTruthy()
     await user.click(screen.getByRole("button", { name: "Reveal Rank" }))
     await user.click(screen.getByRole("button", { name: "View Rewards" }))
 
@@ -232,6 +233,20 @@ test("the duel draft return appears only after saving a recording", () => {
 test.each(["saving", "failed"])("a %s recording keeps the draft return out of the results", (roundSaveStatus) => {
   renderOutcome({ recordingDuel: true, roundSaveStatus })
   expect(screen.queryByRole("link", { name: "Back to duel draft" })).toBeNull()
+})
+
+test("checking a receipt hides estimated payouts and keeps play available", () => {
+  renderOutcome({ roundSaveStatus: "checking", allowsCoinRewards: true })
+  expect(screen.getByText(/Checking your result/)).toBeTruthy()
+  expect(screen.queryByLabelText("Round rewards")).toBeNull()
+  expect(screen.getByRole("button", { name: "Play Again" }).disabled).toBe(false)
+})
+
+test("drill results lead with the metric and keep points in details", () => {
+  renderOutcome({ drillGoal: { label: "Reaction Sprint", resultValue: "350ms", progressLabel: "Avg 350ms" } })
+  expect(screen.getByLabelText("Reaction Sprint result 350ms").textContent).toBe("350ms")
+  expect(screen.getByText("Final score 128")).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Retry drill" })).toBeTruthy()
 })
 
 test("a lost confirmation offers History without a failure or a record claim", () => {

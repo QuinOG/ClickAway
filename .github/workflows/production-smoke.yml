@@ -1,20 +1,25 @@
 name: Production route checks
 
 on:
-  deployment_status:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: production-routes
+  cancel-in-progress: true
+
 jobs:
   routes:
-    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
           persist-credentials: false
       - run: node server/scripts/checkProductionRoutes.js
+        env:
+          EXPECTED_REVISION: ${{ github.sha }}

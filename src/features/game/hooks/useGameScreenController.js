@@ -1115,7 +1115,7 @@ export function useGameScreenController({
       && result.score > roundStartBestScore
     ) {
       hasPassedPersonalBestRef.current = true
-      addCenterFeedback("Personal best", "milestone personalBest")
+      addCenterFeedback("Ahead of best", "milestone personalBest")
     }
     result.grantedPowerups.forEach((powerup) => {
       if (!roundMode.isTimedRound && powerup.effectType === "time_boost") return
@@ -1165,9 +1165,7 @@ export function useGameScreenController({
       t: eventTimeMs,
       ...(clickCoordinates ?? {}),
     })
-    // Untimed Practice ends at the click cap. A timed round keeps running until
-    // its timer expires (ending early would fail the server's timer check);
-    // further clicks are simply not recorded.
+    // The server uses the last accepted click as the finish at the input limit.
     if (countClickEvents(roundEventsRef.current) >= getMaxClickEvents(roundMode.id)) {
       endCurrentRound()
     }
@@ -1433,6 +1431,9 @@ export function useGameScreenController({
       const savingRoundNonce = roundNonceRef.current
       setRoundSave({ status: "saving" })
       const roundSaveResult = (async () => onRoundComplete?.({
+        onCheckingSave: () => {
+          if (roundNonceRef.current === savingRoundNonce) setRoundSave({ status: "checking" })
+        },
         clicksScored: hits,
         hits,
         misses,
@@ -1490,8 +1491,6 @@ export function useGameScreenController({
         bestScore: Math.max(previousStats.bestScore, score),
         netRR: previousStats.netRR,
       }))
-
-
     }, 0)
 
     return () => window.clearTimeout(timeoutId)
@@ -1606,6 +1605,8 @@ export function useGameScreenController({
 
     return {
       label: activeDrill.label,
+      resultValue: metric === null ? "—" : activeDrill.goalType === "reaction"
+        ? `${metric}ms` : activeDrill.goalType === "accuracy" ? `${metric}%` : String(metric),
       hasMetric: metric !== null,
       isBaseline: activeDrill.goalType === "reaction" && personalBest === null,
       progressLabel,

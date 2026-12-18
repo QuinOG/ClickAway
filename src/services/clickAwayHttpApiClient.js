@@ -217,6 +217,7 @@ export async function submitRound({
   arenaHeight,
   challengeId,
   drillId,
+  onCheckingSave,
 }) {
   try {
     const response = await apiClient.post("/round/complete", {
@@ -238,6 +239,7 @@ export async function submitRound({
     if (!error.response || error.response.status >= 500) {
       // Only read the original transaction. Never replay a reward mutation.
       if (roundToken) {
+        onCheckingSave?.()
         for (const delay of [200, 1000, 2500]) {
           await new Promise((resolve) => setTimeout(resolve, delay))
           try {

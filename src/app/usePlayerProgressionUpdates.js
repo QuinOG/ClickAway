@@ -41,6 +41,7 @@ export function usePlayerProgressionUpdates({
           arenaHeight,
           challengeId,
           drillId,
+          onCheckingSave: roundResult.onCheckingSave,
         })
         mutationSucceeded = true
         const applied = await applyProgressResponse(ticket, response.progress, applyProgress)

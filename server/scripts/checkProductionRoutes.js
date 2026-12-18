@@ -16,7 +16,18 @@ async function checkRoute(path, status, type) {
   console.log(path, response.status, type)
 }
 
-// Allow a short window for Vercel to move the production alias.
+// A push starts CI and Vercel independently. Don't pass against the old release.
+const expected = process.env.EXPECTED_REVISION?.slice(0, 12)
+if (expected) {
+  const deadline = Date.now() + 180_000
+  while (true) {
+    const health = await fetch(origin + "/api/health", { signal: AbortSignal.timeout(8000) })
+      .then((response) => response.json()).catch(() => null)
+    if (health?.revision === expected) break
+    assert.ok(Date.now() < deadline, `Production did not reach ${expected}`)
+    await delay(5000)
+  }
+}
 for (let attempt = 1; attempt <= 3; attempt++) {
   try {
     await Promise.all([
