@@ -1,17 +1,9 @@
 import "../features/help/help-rulebook.css"
-import { Link } from "react-router-dom"
+import "../styles/supporting/supporting-pages.css"
+import { useEffect } from "react"
+import { Link, useLocation } from "react-router-dom"
 
-import {
-  ArrowDown,
-  ClockCountdown,
-  Coins,
-  Crosshair,
-  GameController,
-  Question,
-  ShieldChevron,
-} from "@phosphor-icons/react"
-
-import { CommandHeader } from "../components/RouteScene.jsx"
+import HelpPoster, { HELP_TOPICS } from "../features/help/components/HelpPoster.jsx"
 import HelpFlowSection from "../features/help/components/HelpFlowSection.jsx"
 import HelpFaqSection from "../features/help/components/HelpFaqSection.jsx"
 import HelpListSection from "../features/help/components/HelpListSection.jsx"
@@ -44,26 +36,6 @@ import {
   TRACKING_POINTS,
 } from "../features/help/helpPageStructuredContent.js"
 
-const GUIDE_DESTINATIONS = Object.freeze([
-  { id: "start", title: "First round", hint: "Ready → hit → reward", glyph: "play" },
-  { id: "core", title: "Aim & powers", hint: "Score, combo, hotbar", glyph: "target" },
-  { id: "modes", title: "Modes & rank", hint: "Pressure and stakes", glyph: "rank" },
-  { id: "progression", title: "Rewards", hint: "XP, coins, cosmetics", glyph: "reward" },
-  { id: "account", title: "Player record", hint: "Profile, history, ladder", glyph: "record" },
-  { id: "faq", title: "Quick answers", hint: "Common field fixes", glyph: "question" },
-])
-
-function GuideGlyph({ glyph }) {
-  switch (glyph) {
-    case "play": return <GameController weight="duotone" />
-    case "target": return <Crosshair weight="duotone" />
-    case "rank": return <ShieldChevron weight="duotone" />
-    case "reward": return <Coins weight="duotone" />
-    case "record": return <ClockCountdown weight="duotone" />
-    default: return <Question weight="duotone" />
-  }
-}
-
 function Rulebook({ label, children }) {
   return (
     <details className="helpRulebook">
@@ -73,36 +45,29 @@ function Rulebook({ label, children }) {
   )
 }
 
-function HelpMissionMap() {
-  return (
-    <section className="helpMissionMap" aria-label="Field guide index">
-      <nav className="helpMissionGrid" aria-label="Field guide sections">
-        {GUIDE_DESTINATIONS.map((item, index) => (
-          <a key={item.id} className="helpMissionCard" href={`#${item.id}`}>
-            <span className="helpMissionIndex">0{index + 1}</span>
-            <span className="helpMissionGlyph" aria-hidden="true"><GuideGlyph glyph={item.glyph} /></span>
-            <strong>{item.title}</strong>
-            <small>{item.hint}</small>
-            <ArrowDown weight="bold" aria-hidden="true" />
-          </a>
-        ))}
-      </nav>
-    </section>
-  )
+// The shell scrolls inside <main>, so deep links (/help#faq) are scrolled to
+// here after the route renders instead of relying on the browser.
+function useHashScroll() {
+  const { hash } = useLocation()
+  useEffect(() => {
+    const id = hash.slice(1)
+    if (!HELP_TOPICS.some(topic => topic.id === id)) return
+    const target = document.getElementById(id)
+    if (!target) return
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    target.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "start" })
+  }, [hash])
 }
 
 export default function HelpPage() {
+  useHashScroll()
   return (
     <div className="pageCenter helpPageScene">
-      <section className="card helpDoc">
-        <CommandHeader
-          routeId="help"
-          eyebrow="Arena field manual"
-          title="Field Guide"
-          subtitle="Pick a system, see its shape, then open the exact rules only when you need them."
-        />
-
-        <HelpMissionMap />
+      <div className="helpPageStack">
+      <div className="helpPosterWrap">
+        <HelpPoster />
+      </div>
+      <section className="card helpDoc" aria-label="Field guide rulebook">
 
         <section id="start" className="helpTopicGroup" aria-label="Start here">
           <div className="helpGroupHeader">
@@ -126,7 +91,7 @@ export default function HelpPage() {
           <div className="helpGrid">
               <HelpTableSection title="Controls" columns={["Action", "Input"]} rows={CONTROLS_ROWS} />
               <div>
-                <HelpListSection title="Buildcraft Loadouts" items={LOADOUT_POINTS} />
+                <HelpListSection title="Armory loadouts" items={LOADOUT_POINTS} />
                 <nav className="helpArmoryLinks" aria-label="Jump to Armory">
                   {ARMORY_DEEP_LINKS.map((link) => (
                     <Link key={link.to} className="helpArmoryLink" to={link.to}>
@@ -145,12 +110,12 @@ export default function HelpPage() {
   
             <div className="helpGrid">
               <HelpTableSection
-                title="Power-Ups"
-                columns={["Power-Up", "Unlock", "Charge Rate", "Effect"]}
+                title="Powers"
+                columns={["Power", "Unlock", "Charge Rate", "Effect"]}
                 rows={POWERUP_ROWS}
-                note="Power-ups only work during live rounds and require charges."
+                note="Powers require a charge and only work during a live round."
               />
-              <HelpListSection title="Power-Up Rules" items={POWERUP_RULES_POINTS} />
+              <HelpListSection title="Power rules" items={POWERUP_RULES_POINTS} />
             </div>
           </Rulebook>
         </section>
@@ -232,6 +197,7 @@ export default function HelpPage() {
           <HelpFaqSection faqItems={FAQ_ITEMS} showTitle={false} />
         </section>
       </section>
+      </div>
     </div>
   )
 }

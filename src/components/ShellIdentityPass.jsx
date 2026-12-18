@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom"
 import PlayerPortrait from "./art/PlayerPortrait.jsx"
-import { getProfileAvatarStyle } from "../utils/profileAvatarStyling.js"
 import { formatPercent } from "../utils/gameMath.js"
 import { PLACEMENT_MATCH_COUNT, getRankImageSrc } from "../utils/rankUtils.js"
 
@@ -28,13 +27,7 @@ function getRankMetaText(rankProgress, rankLabel, rankMmr) {
     : `${displayMmr.toLocaleString()} RR`
 }
 
-function getPassSerial(username) {
-  let hash = 7
-  for (const char of String(username || "Player")) hash = (hash * 31 + char.charCodeAt(0)) % 1679616
-  return `CA-S1-${hash.toString(36).toUpperCase().padStart(4, "0")}`
-}
-
-export default function ShellIdentityPass({ id, className = "", role, username = "Player", profileImage = null, profileHref, onNavigate, rankProgress = null, rankLabel = "Unranked", rankMmr = 0, accuracyPercent = 0, bestScore = 0, bestStreak = 0 }) {
+export default function ShellIdentityPass({ id, className = "", role, username = "Player", profileImage = null, profileHref, onNavigate, rankProgress = null, rankLabel = "Unranked", rankMmr = 0, accuracyPercent = 0, bestScore = 0, bestStreak = 0, ladder = false, coins, level, rankedRounds }) {
   const label = rankProgress?.tierLabel || rankLabel || "Unranked"
   const crest = getRankImageSrc(rankProgress ?? label)
   const hasImage = Boolean(profileImage?.imageSrc)
@@ -43,18 +36,19 @@ export default function ShellIdentityPass({ id, className = "", role, username =
   // Coins and level sit in the header bar right above this card, so it shows personal bests instead.
   const count = (value) => (Number.isFinite(value) ? Math.max(0, value) : 0).toLocaleString()
   const stats = [["Best score", count(bestScore)], ["Best streak", count(bestStreak)], ["Accuracy", formatPercent(accuracyPercent)]]
-  return <div tabIndex={-1} id={id} className={`${className} shellIdentityPass`.trim()} role={role} aria-label={role ? `${username} player details` : undefined}>
-    <header className="shellPassBanner">Competitor Pass</header>
-    <div className="shellPassHero">
-      <span className="shellPassPortraitMount"><span className={["shellPassPortrait", profileImage?.effectClass, hasImage ? "hasImage" : ""].filter(Boolean).join(" ")} style={hasImage ? undefined : getProfileAvatarStyle(username)} aria-hidden="true">{hasImage ? <img src={profileImage.imageSrc} alt="" width="512" height="512" decoding="async" /> : <PlayerPortrait name={username} size={88} />}</span></span>
-      <div className="shellPassIdentity"><strong className="shellPassName">{username}</strong><span>{label}</span></div>
+  if (ladder) {
+    stats.push(["Coins", count(coins)], ["Level", count(level)], ["Ranked rounds", count(rankedRounds)])
+  }
+  return <div tabIndex={ladder ? undefined : -1} id={id} className={`${className} shellIdentityPass idPass`.trim()} role={role} aria-label={role ? `${username} player details` : undefined}>
+    <div className="idPassHead">
+      <span className={["idPassPortrait", profileImage?.effectClass, hasImage ? "hasImage" : ""].filter(Boolean).join(" ")} aria-hidden="true">{hasImage ? <img src={profileImage.imageSrc} alt="" width="512" height="512" decoding="async" /> : <PlayerPortrait name={username} portrait={profileImage?.pilotPortrait} size={56} />}</span>
+      <div className="idPassIdentity"><strong className="shellPassName idPassName" title={username}>{username}</strong><span className="idPassTier">{ladder ? "Ladder" : "Your profile"}</span></div>
     </div>
-    <section className="shellPassRank" aria-label={`Ranked rating ${label}`}>
-      {crest && <img className="shellPassCrest" src={crest} alt="" width="128" height="128" decoding="async" />}
-      <div className="shellPassRankText"><span>Ranked</span><strong>{label}</strong><span>{getRankMetaText(rankProgress, label, rankMmr)}</span>{showTrack && <div className="shellPassRrTrack" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>}</div>
+    <section className="idPassRank" aria-label={`Ranked rating ${label}`}>
+      {crest && <img className="idPassCrest profileHoverRankIcon" src={crest} alt="" width="128" height="128" decoding="async" />}
+      <div className="idPassRankText"><span className="idPassLabel">Ranked</span><strong>{label}</strong><span className="idPassMeta">{getRankMetaText(rankProgress, label, rankMmr)}</span>{showTrack && <div className="idPassTrack" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>}</div>
     </section>
-    <dl className="shellPassStats" aria-label="Player quick stats">{stats.map(([name, value]) => <div className="shellPassStat" key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-    <p className="shellPassSerial" aria-hidden="true"><span>No.</span><b>{getPassSerial(username)}</b><i /></p>
-    {profileHref && <Link className="shellPassProfileLink" to={profileHref} onClick={onNavigate}>Open full profile</Link>}
+    <dl className="idPassStats" aria-label="Player quick stats">{stats.map(([name, value]) => <div className="idPassStat" key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+    {profileHref && <Link className="idPassLink" to={profileHref} onClick={onNavigate}>Open full profile</Link>}
   </div>
 }

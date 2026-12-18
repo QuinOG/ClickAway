@@ -65,7 +65,7 @@ export function RouteFallback({ route }) {
         <span className="routeFallbackScan" />
       </div>
       <div className="routeFallbackCopy">
-        <span className="routeFallbackEyebrow">Arena uplink</span>
+        <span className="routeFallbackEyebrow">{route.label}</span>
         <strong className="routeFallbackText">{label}</strong>
         <span className="routeFallbackProgress" aria-hidden="true"><i /></span>
       </div>

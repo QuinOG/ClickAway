@@ -1,0 +1,15 @@
+@font-face {
+  font-family: "Shop Marker";
+  font-display: swap;
+  src: url("/fonts/shop/marker.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Shop Bold";
+  font-display: swap;
+  src: url("/fonts/shop/bold.woff2") format("woff2");
+}
+
+.appShell.isAuthenticated {
+  background: var(--cs-void);
+}

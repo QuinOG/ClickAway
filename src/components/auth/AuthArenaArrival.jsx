@@ -1,82 +1,78 @@
-import ArenaWorldArt from "../art/ArenaWorldArt.jsx"
+import { useRef } from "react"
 
+import "../../styles/supporting/auth-stub.css"
+
+const CARD_ART = ["/art/portraits/hood.png", "/art/portraits/knight.png"]
+
+function prefersReducedMotion() {
+  return typeof window !== "undefined"
+    && typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+}
+
+/*
+ * Collector stub auth layout: stadium backdrop, two foil collector cards
+ * (hood and knight), the ClickAway wordmark, and a cream ticket that holds the
+ * form. The ticket ends in a foil stub that prints the username as it is typed.
+ * Moving the pointer slides the foil and sheen across the scene through --x.
+ */
 export default function AuthArenaArrival({ mode = "login", name = "", children }) {
   const isSignup = mode === "signup"
+  const stageRef = useRef(null)
+  const stubName = name.trim() || "ARENA PASS"
+
+  function handlePointerMove(event) {
+    const stage = stageRef.current
+    if (!stage || prefersReducedMotion()) return
+    const bounds = stage.getBoundingClientRect()
+    if (!bounds.width) return
+    const x = ((event.clientX - bounds.left) / bounds.width) * 100
+    stage.style.setProperty("--x", `${x.toFixed(1)}%`)
+  }
+
+  function handlePointerLeave() {
+    stageRef.current?.style.removeProperty("--x")
+  }
 
   return (
-    <div className="authArrival">
-      <div className="authStadium" aria-hidden="true">
-        <ArenaWorldArt className="authStadiumArt" />
-        <span className="authStadiumFloor" />
-      </div>
-      <div className="authTitleScreen" aria-hidden="true">
-        <span className="authTitleMark">
-          <img src="/brand/clickaway-mark.png" alt="" width="96" height="96" decoding="async" />
-        </span>
-        <span className="authWordmark">ClickAway</span>
-        <span className="authTagline">Precision arena · Season 1</span>
-      </div>
-      <section className="authPanel authPass" aria-labelledby="auth-page-title">
-        <span className="authPassStub" aria-hidden="true"><b>Competitor pass</b></span>
-        <span className="authPassSeal" aria-hidden="true">S1</span>
-        <div className="authIdentity" aria-label="Competitor pass preview">
-          <div className="authCredentialDetail" aria-hidden="true">
-            <span className="authCredentialSerial">NO. 001 / 07492</span>
-            <span className="authCredentialWatermark">ARENA<br />01</span>
-            <span className="authCredentialStamp">ISSUED<br /><b>SEASON 01</b><br />ARENA OFFICE</span>
+    <section
+      ref={stageRef}
+      className="authStub"
+      data-mode={isSignup ? "signup" : "login"}
+      aria-labelledby="auth-page-title"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+    >
+      <div className="authStubScene" aria-hidden="true">
+        {CARD_ART.map((src) => (
+          <div className="authStubCard" key={src}>
+            <div className="authStubFace">
+              <span className="authStubDots" />
+              <b>★</b>
+              <img src={src} alt="" width="512" height="512" decoding="async" />
+            </div>
           </div>
-          <div className="authPortrait"><img src="/art/auth/pass-portrait.png" alt="" width="512" height="512" decoding="async" /></div>
-          <div className="authIdentityCopy"><small>Season 01 / Competitor</small><strong>{name.trim() || (isSignup ? "NEW COMPETITOR" : "RETURNING PLAYER")}</strong><span>OFFICIAL ARENA PASS / ADMIT ONE</span></div>
-        </div>
-        <div className="authPanelHeader">
-          <h1 className="authTitle" id="auth-page-title">
-            {isSignup ? "Make every click count." : "Return to the arena."}
-          </h1>
-          <p className="authSubtitle">
-            {isSignup
-              ? "Create your player identity and start your first round in under a minute."
-              : "Pick up your build, records, and climb exactly where you left them."}
-          </p>
-        </div>
+        ))}
+      </div>
 
-        <div className="authMobilePreview" aria-label="Practice, Casual, and Ranked arena modes">
-          <span className="authMobileTrack" aria-hidden="true" />
-          <span className="authMobileMode" data-mode="practice" aria-hidden="true"><i /></span>
-          <span className="authMobileMode" data-mode="casual" aria-hidden="true"><i /></span>
-          <span className="authMobileMode" data-mode="ranked" aria-hidden="true"><i /></span>
-          <span className="authMobileTarget" aria-hidden="true">
-            <img src="/brand/clickaway-mark.png" alt="" width="96" height="96" decoding="async" />
-          </span>
-        </div>
+      <div className="authStubBrand" aria-hidden="true">Click<b>away</b></div>
+      <i className="authStubGlint authStubGlintOne" aria-hidden="true" />
+      <i className="authStubGlint authStubGlintTwo" aria-hidden="true" />
+      <i className="authStubGlint authStubGlintThree" aria-hidden="true" />
+
+      <div className="authStubTicket">
+        <h1 className="authStubTitle" id="auth-page-title">
+          {isSignup ? "Get your pass" : "Welcome back"}
+        </h1>
 
         {children}
-      </section>
 
-      <aside className="authArenaPreview" aria-labelledby="arena-preview-title">
-        <div className="authArenaGrid" aria-hidden="true" />
-        <div className="authTargetTrail" aria-hidden="true">
-          <span className="authTrailLine" />
-          <span className="authDemoTarget authDemoTargetOne" />
-          <span className="authDemoTarget authDemoTargetTwo" />
-          <span className="authDemoTarget authDemoTargetThree" />
-          <span className="authImpactLocus">
-            <img src="/brand/clickaway-mark.png" alt="" width="96" height="96" decoding="async" />
-          </span>
-        </div>
-
-        <div className="authArenaCopy">
-          <span className="authPreviewLabel">Arena preview · demonstration only</span>
-          <h2 id="arena-preview-title">Precision becomes momentum.</h2>
-          <p>
-            Train your aim, build a loadout, then put your streak on the Season Ladder.
-          </p>
-          <div className="authModeRail" aria-label="Available play modes">
-            <span data-mode="practice">Practice</span>
-            <span data-mode="casual">Casual</span>
-            <span data-mode="ranked">Ranked</span>
-          </div>
-        </div>
-      </aside>
-    </div>
+        <footer className="authStubFooter" aria-hidden="true">
+          <span>★</span>
+          <output>{stubName}</output>
+          <i />
+        </footer>
+      </div>
+    </section>
   )
 }

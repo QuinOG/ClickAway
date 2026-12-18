@@ -19,9 +19,11 @@ for (const [width, height] of [[1440, 900], [1280, 720], [390, 844]]) {
       })
       await page.goto("/game")
       await page.getByRole("button", { name: /^Start / }).last().click()
+      await expect(page.locator(".hotCue")).toBeVisible()
       await page.clock.runFor(4000)
+      await expect(page.locator(".arena .bigCircleButton").first()).toBeEnabled()
       for (let hit = 0; hit < 12; hit += 1) {
-        await page.locator(".arena .bigCircleButton").first().click({ force: true })
+        await page.locator(".arena .bigCircleButton").first().click({ delay: 110 })
         await page.clock.runFor(110)
       }
       await page.clock.fastForward(70000)
@@ -29,7 +31,7 @@ for (const [width, height] of [[1440, 900], [1280, 720], [390, 844]]) {
       await expect(page.getByText(/Saving round/)).toBeVisible()
       await expect(page.locator(".gameOverReward.isCoins")).toContainText("pending")
       await expect(page.locator(".gameOverReward.isXp")).toContainText("pending")
-      await expect(page.locator(".gameOverCard")).toHaveClass(personalBest ? /isPersonalBest/ : /resultCeremony/)
+      await expect(page.locator(".gameOverCard")).toHaveClass(personalBest ? /isPersonalBest/ : /hotStreakResults/)
       if (!personalBest) await expect(page.locator(".gameOverCard")).not.toHaveClass(/isPersonalBest/)
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(650)

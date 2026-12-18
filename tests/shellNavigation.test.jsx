@@ -41,13 +41,16 @@ describe("Application shell navigation", () => {
 
   test("keeps a More-only deep link named and current inside the mobile sheet", async () => {
     const user = userEvent.setup()
-    renderShell("/history")
+    renderShell("/history", { pendingDuelCount: 2 })
 
     const moreTrigger = screen.getByRole("button", { name: "History" })
     expect(moreTrigger.getAttribute("aria-current")).toBe("page")
+    expect(moreTrigger.querySelector(".navPendingBadge")).toBeNull()
     await user.click(moreTrigger)
 
     const moreSheet = screen.getByRole("dialog", { name: "More" })
+    const duelsLink = within(moreSheet).getByRole("link", { name: "Duels" })
+    expect(duelsLink.querySelector(".navPendingBadge")).not.toBeNull()
     const historyLink = within(moreSheet).getByRole("link", { name: "History" })
     expect(historyLink.getAttribute("aria-current")).toBe("page")
   })
@@ -104,7 +107,7 @@ test("clicking identity pass content keeps the popover open", async () => {
   const user = userEvent.setup()
   renderShell()
   await user.click(document.querySelector(".shellIdentityButton"))
-  await user.click(screen.getByText("Competitor Pass"))
+  await user.click(screen.getByText("Ranked", { selector: ".idPassLabel" }))
   expect(screen.getByRole("dialog")).toBeTruthy()
   expect(document.activeElement).toBe(screen.getByRole("dialog"))
   await user.click(screen.getByRole("button", { name: "Outside shell" }))

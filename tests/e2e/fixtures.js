@@ -11,9 +11,9 @@ export const AUTHENTICATED_ROUTES = [
   { id: "armory", path: "/armory", heading: "Armory" },
   { id: "shop", path: "/shop", heading: "Cosmetic shop" },
   { id: "profile", path: "/profile", heading: "Vector" },
-  { id: "ladder", path: "/leaderboard", heading: "Climb the field" },
-  { id: "duels", path: "/challenges", heading: "Duel command" },
-  { id: "history", path: "/history", heading: "Match history" },
+  { id: "ladder", path: "/leaderboard", heading: "Ladder" },
+  { id: "duels", path: "/challenges", heading: "Duels" },
+  { id: "history", path: "/history", heading: "History" },
   { id: "help", path: "/help", heading: "Field Guide" },
 ]
 
@@ -287,9 +287,12 @@ export async function installApiMocks(page, {
         profile_image: "equippedProfileImageId",
       }
       const equippedKey = equippedKeyByType[item?.type]
-      currentProgress = equippedKey
-        ? { ...currentProgress, [equippedKey]: itemId }
-        : currentProgress
+      // Same checks as the server: unknown items are rejected, paid items must be owned.
+      if (!equippedKey) return json(route, { error: "Unknown itemId." }, 400)
+      if (!item.builtIn && !currentProgress.ownedItemIds.includes(itemId)) {
+        return json(route, { error: "Item must be owned before it can be equipped." }, 403)
+      }
+      currentProgress = { ...currentProgress, [equippedKey]: itemId }
       return json(route, { progress: currentProgress })
     }
 

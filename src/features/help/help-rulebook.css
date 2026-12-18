@@ -65,7 +65,31 @@
 }
 .helpRulebook :is(.quickStartCardTitle, .helpFlowTitle) { color: var(--ca-color-ink-strong); font-size: var(--ca-type-body); }
 .helpRulebook :is(.quickStartCardEyebrow, .helpFlowIndex) { background: var(--ca-color-env-high); color: var(--ca-color-accent); box-shadow: none; font-family: var(--ca-font-numeric); }
+.helpTableSection { container: guide-table / inline-size; }
+.helpCellLabel { display: none; }
 .helpRulebook .helpTable { width: 100%; font-size: var(--ca-type-body-sm); }
+/* Stack wide rows within a narrow chapter and keep column names available to readers. */
+@container guide-table (max-width: 440px) {
+  .helpTable:has(th:nth-child(3)) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .helpTable:has(th:nth-child(3)) :is(tbody, tr, td) { display: block; }
+  .helpTable:has(th:nth-child(3)) td { overflow-wrap: anywhere; }
+  .helpTable:has(th:nth-child(3)) tr td:first-child {
+    color: var(--cs-ivory);
+    font: 19px/1.2 var(--cs-bold);
+    background: var(--cs-raised-2);
+  }
+  .helpTable:has(th:nth-child(3)) td:not(:first-child) .helpCellLabel {
+    display: block;
+    color: var(--cs-accent);
+    font: 15px/1.25 var(--cs-bold);
+  }
+}
 .helpRulebook .helpTable thead { background: var(--ca-color-env-high); }
 .helpRulebook .helpTable :is(th, td) { padding: var(--ca-space-3); color: var(--ca-color-ink); border-color: var(--ca-color-line-subtle); }
 .helpRulebook .helpTable th { color: var(--ca-color-accent); font-size: var(--ca-type-caption); }

@@ -161,99 +161,94 @@ export default function SignupPage({ onSignup }) {
 
   return (
     <AuthArenaArrival mode="signup" name={username}>
-      <div className="authCard">
-        <form onSubmit={handleSubmit} className="authForm" noValidate>
-          <AuthInputField
-            label="Username"
-            name="username"
-            value={username}
-            onChange={(event) => {
-              setUsername(event.target.value)
-              setSubmitError("")
-            }}
-            onBlur={() => markFieldTouched("username")}
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder="Choose a username"
-            error={usernameError}
-            hint={usernameHint.text}
-            hintTone={usernameHint.tone}
-            autoFocus
-            required
-            minLength={3}
-            maxLength={24}
-            disabled={isSubmitting}
-          />
+      <form onSubmit={handleSubmit} className="authStubForm" noValidate>
+        <AuthInputField
+          label="Username"
+          name="username"
+          value={username}
+          onChange={(event) => {
+            setUsername(event.target.value)
+            setSubmitError("")
+          }}
+          onBlur={() => markFieldTouched("username")}
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="Choose a username"
+          error={usernameError}
+          hint={usernameHint.text}
+          hintTone={usernameHint.tone}
+          autoFocus
+          required
+          minLength={3}
+          maxLength={24}
+          disabled={isSubmitting}
+        />
 
-          <AuthInputField
-            label="Password"
-            name="password"
-            type="password"
-            value={password}
-            onChange={(event) => {
-              setPassword(event.target.value)
-              setSubmitError("")
-            }}
-            onBlur={() => markFieldTouched("password")}
-            autoComplete="new-password"
-            placeholder="Create a password"
-            error={passwordError}
-            hint={passwordHint.text}
-            hintTone={passwordHint.tone}
-            required
-            minLength={8}
-            maxLength={72}
-            disabled={isSubmitting}
-          />
+        <AuthInputField
+          label="Password"
+          name="password"
+          type="password"
+          value={password}
+          onChange={(event) => {
+            setPassword(event.target.value)
+            setSubmitError("")
+          }}
+          onBlur={() => markFieldTouched("password")}
+          autoComplete="new-password"
+          placeholder="8+ characters"
+          error={passwordError}
+          hint={passwordHint.text}
+          hintTone={passwordHint.tone}
+          required
+          minLength={8}
+          maxLength={72}
+          disabled={isSubmitting}
+        />
 
-          <AuthInputField
-            label="Confirm Password"
-            name="confirmPassword"
-            type="password"
-            value={confirmPassword}
-            onChange={(event) => {
-              setConfirmPassword(event.target.value)
-              setSubmitError("")
-            }}
-            onBlur={() => markFieldTouched("confirmPassword")}
-            autoComplete="new-password"
-            placeholder="Re-enter your password"
-            error={confirmPasswordError}
-            hint={confirmPasswordHint.text}
-            hintTone={confirmPasswordHint.tone}
-            required
-            minLength={8}
-            maxLength={72}
-            disabled={isSubmitting}
-          />
+        <AuthInputField
+          label="Confirm Password"
+          name="confirmPassword"
+          type="password"
+          value={confirmPassword}
+          onChange={(event) => {
+            setConfirmPassword(event.target.value)
+            setSubmitError("")
+          }}
+          onBlur={() => markFieldTouched("confirmPassword")}
+          autoComplete="new-password"
+          placeholder="Type it again"
+          error={confirmPasswordError}
+          hint={confirmPasswordHint.text}
+          hintTone={confirmPasswordHint.tone}
+          required
+          minLength={8}
+          maxLength={72}
+          disabled={isSubmitting}
+        />
 
-          <ActionButton
-            className="authButton"
-            type="submit"
-            intent="primary"
-            size="lg"
-            isLoading={isSubmitting}
-            loadingLabel="Creating competitor…"
-          >
-            Create account
-          </ActionButton>
+        <ActionButton
+          className="authStubCta"
+          type="submit"
+          intent="primary"
+          size="lg"
+          isLoading={isSubmitting}
+          loadingLabel="Creating competitor…"
+        >
+          Create account
+        </ActionButton>
 
-          {submitError ? (
-            <p className="authHint authHint-error" role="alert">
-              {submitError}
-            </p>
-          ) : null}
-        </form>
+        {submitError ? (
+          <p className="authHint authHint-error authStubAlert" role="alert">
+            {submitError}
+          </p>
+        ) : null}
 
-        <div className="authFooter">
-          <span className="authFooterText">Already have an account?</span>
-          <Link className="authFooterLink" to="/login">
-            Login instead
-          </Link>
-        </div>
-      </div>
+        <Link className="authStubSwitch" to="/login">
+          Already playing? <strong>Log in</strong>
+        </Link>
+      </form>
     </AuthArenaArrival>
   )
 }

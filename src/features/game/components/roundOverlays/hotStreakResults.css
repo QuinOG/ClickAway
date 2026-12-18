@@ -1,0 +1,551 @@
+/*
+ * Round results, "01 Hot streak" from docs/mockups/loop-round-3.html (Results scene).
+ * Everything is scoped to .hotStreakResults. Desktop sizes use --u, one hundredth
+ * of the card width, so the poster scales like the mockup. Cards under 640px
+ * switch to a stacked layout with a fixed --u.
+ * Fonts: "Shop Marker" (titles) and "Shop Bold" (body), declared in src/styles/arcade-shell.css.
+ */
+
+/* Top-aligned like the old ceremony, so rewards don't move when the save adds an unlock or note. */
+.gameOverlay:has(> .hotStreakResults) {
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.hotStreakResults {
+  --hs-lime: #d2ff26;
+  --hs-yellow: #ffce47;
+  --hs-cream: #fff8df;
+  --hs-ink: #13081e;
+  --hs-cyan: #5ceaff;
+  --hs-pink: #f5328a;
+  --hs-muted: #d4bddf;
+  --hs-marker: "Shop Marker", var(--ca-font-display, sans-serif);
+  --hs-bold: "Shop Bold", var(--ca-font-ui, sans-serif);
+  --hs-ease: cubic-bezier(.17, .76, .29, 1);
+  position: relative;
+  isolation: isolate;
+  container: hsr / inline-size;
+  flex-shrink: 0;
+  /* Content runs about 0.8x the card width tall with an unlock showing; this keeps Play Again on screen. */
+  width: min(100%, 1100px, calc((100dvh - 110px) * 1.25));
+  margin: 0 auto;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 14px;
+  background:
+    linear-gradient(164deg, #0c062099, #380b4588 48%, #14082599 60%, #070317cc),
+    linear-gradient(#10072494, #17062b80 48%, #0d051ced),
+    url("/art/arena/stadium.webp") center / cover,
+    #17062b;
+  box-shadow: 0 24px 80px #05020cb3;
+  color: var(--hs-cream);
+  font: 400 16px/1 var(--hs-bold);
+  text-align: center;
+}
+
+.hotStreakResults * { --u: 1cqw; box-sizing: border-box; }
+.hotStreakResults p,
+.hotStreakResults h2,
+.hotStreakResults dl,
+.hotStreakResults dd { margin: 0; }
+
+.hotStreakResults .hsrSrOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Backdrop layers ---------------------------------------------------- */
+.hotStreakResults .hsrBackdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.hotStreakResults .hsrBackdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#09031f88 .12cqw, transparent .14cqw) 0 0 / .52cqw .52cqw;
+}
+
+/* The torn pink band the headline sits on. */
+.hotStreakResults .hsrStreak {
+  position: absolute;
+  inset: 8% -4% 12%;
+  transform: rotate(-6deg);
+  background: linear-gradient(112deg, #ee0a71, #97128e 47%, #461784 80%, #ec167d);
+  clip-path: polygon(0 17%, 21% 20%, 9% 15%, 53% 15%, 41% 12%, 93% 14%, 77% 17%, 100% 19%, 100% 82%, 86% 81%, 100% 85%, 58% 83%, 71% 86%, 27% 82%, 5% 86%, 18% 81%, 0 81%);
+}
+.hotStreakResults .hsrStreak::before,
+.hotStreakResults .hsrStreak::after { content: ""; position: absolute; inset: 0; }
+.hotStreakResults .hsrStreak::before {
+  opacity: .7;
+  background: radial-gradient(#09031f88 .12cqw, transparent .14cqw) 0 0 / .7cqw .7cqw;
+}
+.hotStreakResults .hsrStreak::after {
+  background: repeating-linear-gradient(178deg, transparent 0 1.1cqw, #fff3 1.12cqw 1.23cqw, transparent 1.28cqw 2.9cqw);
+  mask-image: linear-gradient(90deg, #000, transparent 33% 67%, #000);
+}
+
+.hotStreakResults .hsrBlast {
+  position: absolute;
+  inset: 0;
+  opacity: .5;
+  background: repeating-conic-gradient(at 50% 42%, #f37aff38 0 4deg, transparent 5deg 12deg);
+  mask-image: radial-gradient(ellipse, #000 8%, transparent 71%);
+}
+
+html[data-flashes="reduced"] .hotStreakResults .hsrResultFlash { display: none; }
+.hotStreakResults .hsrResultFlash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(#ffe690b0, transparent 65%);
+}
+
+/* ---- Panel -------------------------------------------------------------- */
+.hotStreakResults .hsrPanel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: calc(var(--u) * 2.2);
+  min-height: calc(var(--u) * 56);
+  padding: calc(var(--u) * 3.2) calc(var(--u) * 3) calc(var(--u) * 2.6);
+}
+
+.hotStreakResults .hsrTag {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * .85);
+  padding: calc(var(--u) * .45) calc(var(--u) * 1.5);
+  background: #130821ce;
+  transform: skew(-9deg);
+  color: var(--hs-cream);
+  font: 400 max(12px, calc(var(--u) * 1.95)) / 1.2 var(--hs-bold);
+  letter-spacing: calc(var(--u) * .13);
+  text-transform: uppercase;
+}
+.hotStreakResults .hsrTag .gameIcon { width: max(18px, calc(var(--u) * 3.1)); height: auto; }
+
+/* Headline and stat column share the band's tilt. */
+.hotStreakResults .hsrRace {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 5);
+  width: 100%;
+  min-height: calc(var(--u) * 30);
+  transform: rotate(-5deg);
+}
+
+.hotStreakResults .hsrHeadline {
+  width: 39%;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * .45);
+}
+
+.hotStreakResults .hsrTitle {
+  position: relative;
+  z-index: 1;
+  color: var(--hs-cream);
+  font: 400 calc(var(--u) * 4.45) / 1.1 var(--hs-marker);
+  white-space: nowrap;
+  paint-order: stroke fill;
+  -webkit-text-stroke: calc(var(--u) * 1.1) var(--hs-ink);
+  text-shadow: calc(var(--u) * .24) calc(var(--u) * .62) var(--hs-ink);
+}
+
+.hotStreakResults .hsrScore {
+  display: flex;
+  justify-content: center;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+.hotStreakResults .hsrScore::before { content: none; }
+.hotStreakResults .hsrScoreValue {
+  color: var(--hs-lime);
+  /* --hs-chars is the final score's length, so long scores fit the column. */
+  font: italic 400 min(calc(var(--u) * 18), calc(var(--u) * 66 / var(--hs-chars, 3))) / .96 var(--hs-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: calc(var(--u) * -.4);
+  white-space: nowrap;
+  paint-order: stroke fill;
+  -webkit-text-stroke: calc(var(--u) * 1.1) var(--hs-ink);
+  text-shadow: calc(var(--u) * -.7) calc(var(--u) * .8) #16071e, calc(var(--u) * -1.2) calc(var(--u) * 1.35) #ff337c;
+}
+
+.hotStreakResults .hsrGain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 1.4);
+  margin-top: calc(var(--u) * .5);
+  padding: calc(var(--u) * .45) calc(var(--u) * 2);
+  background: var(--hs-ink);
+  transform: skew(-9deg);
+  color: var(--hs-lime);
+  font: italic 400 max(14px, calc(var(--u) * 2.6)) / 1.2 var(--hs-bold);
+  white-space: nowrap;
+}
+.hotStreakResults .hsrGain b { font-weight: 400; }
+.hotStreakResults .hsrGain span:not(.hsrSrOnly) { color: var(--hs-cream); font: 400 max(12px, calc(var(--u) * 2.25)) / 1.2 var(--hs-bold); }
+.hotStreakResults .hsrGain b + span::before {
+  content: "";
+  display: inline-block;
+  width: calc(var(--u) * .25);
+  height: calc(var(--u) * 1.6);
+  margin-right: calc(var(--u) * 1.4);
+  background: #b38bc4;
+  transform: skew(-16deg);
+}
+.hotStreakResults.isPersonalBest .hsrTitle { color: var(--hs-yellow); }
+
+.hotStreakResults .hsrStats { display: grid; gap: calc(var(--u) * 1.1); }
+.hotStreakResults .hsrStats > div {
+  position: relative;
+  isolation: isolate;
+  width: calc(var(--u) * 31);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * .5);
+  padding: calc(var(--u) * 1) calc(var(--u) * 2.5);
+}
+.hotStreakResults .hsrStats > div::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #160722ed;
+  box-shadow: inset calc(var(--u) * 1.5) 0 var(--hs-pink);
+  clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
+}
+.hotStreakResults .hsrStats dt {
+  color: var(--hs-cream);
+  font: 400 max(11px, calc(var(--u) * 2.12)) / 1.25 var(--hs-bold);
+  letter-spacing: calc(var(--u) * .065);
+  text-transform: uppercase;
+}
+.hotStreakResults .hsrStats dd {
+  color: var(--hs-yellow);
+  font: italic 400 calc(var(--u) * 3.7) / 1.15 var(--hs-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hotStreakResults .hsrStats .hsrGrade dd { color: var(--hs-lime); }
+
+/* ---- Rewards strip (Casual and Ranked) ---------------------------------- */
+.hotStreakResults .hsrRewards {
+  position: relative;
+  width: 88%;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 1.2) calc(var(--u) * 2.6);
+  min-height: 0;
+  margin-top: calc(var(--u) * .6);
+  padding: calc(var(--u) * 1) calc(var(--u) * 3.6);
+  border: 0;
+}
+.hotStreakResults .hsrRewards::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #130821e0;
+  clip-path: polygon(2% 0, 100% 0, 98% 100%, 0 100%);
+}
+.hotStreakResults .gameOverReward {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * .6);
+  min-width: max(96px, calc(var(--u) * 15));
+  text-align: left;
+}
+.hotStreakResults .gameOverReward .gameIcon { width: max(20px, calc(var(--u) * 3)); height: auto; }
+.hotStreakResults .gameOverReward strong { font: italic 400 max(18px, calc(var(--u) * 3.1)) / 1 var(--hs-bold); }
+.hotStreakResults .gameOverReward small { color: var(--hs-muted); font: 400 max(11px, calc(var(--u) * 1.75)) / 1.25 var(--hs-bold); text-transform: uppercase; }
+.hotStreakResults .gameOverReward.isCoins strong { color: var(--hs-yellow); }
+.hotStreakResults .gameOverReward.isXp strong { color: var(--hs-cyan); }
+.hotStreakResults .gameOverReward.isPending { opacity: .6; }
+
+.hotStreakResults .gameOverXpTally { display: grid; gap: calc(var(--u) * .7); flex: 0 1 calc(var(--u) * 24); min-width: 140px; max-width: none; }
+.hotStreakResults .gameOverXpTallyHeader { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: var(--hs-cream); font: 400 max(11px, calc(var(--u) * 1.8)) / 1.2 var(--hs-bold); }
+.hotStreakResults .gameOverXpTallyHeader b { color: var(--hs-yellow); font-style: italic; font-weight: 400; }
+.hotStreakResults .gameOverXpTallyHeader small { color: var(--hs-muted); font-size: inherit; }
+.hotStreakResults .gameOverXpTallyTrack {
+  position: relative;
+  display: block;
+  height: max(8px, calc(var(--u) * 1.3));
+  margin: 0;
+  overflow: hidden;
+  border: max(1px, calc(var(--u) * .18)) solid #876999;
+  border-radius: 0;
+  background: #503861;
+  transform: skew(-14deg);
+}
+.hotStreakResults .gameOverXpTallyTrack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 9.6%, #160525aa 9.6% 10%);
+}
+.hotStreakResults .gameOverXpTallyGain { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff8732, #ffe150); }
+
+/* RR and the save line hold their space so nothing moves when the save lands. */
+.hotStreakResults .resultRank { min-width: 4.5em; color: var(--hs-lime); font: italic 400 max(16px, calc(var(--u) * 2.6)) / 1 var(--hs-bold); }
+.hotStreakResults .resultSave { position: absolute; top: 100%; left: 0; right: 0; height: auto; padding-top: 4px; color: var(--hs-muted); font: 400 max(11px, calc(var(--u) * 1.6)) / 1.2 var(--hs-bold); }
+
+/* ---- Events, unlock, notes ---------------------------------------------- */
+.hotStreakResults .hsrEvents { display: grid; gap: 6px; color: var(--hs-cream); font: 400 max(12px, calc(var(--u) * 1.9)) / 1.35 var(--hs-bold); }
+.hotStreakResults .hsrEvents a { color: var(--hs-lime); text-underline-offset: 3px; }
+
+.hotStreakResults .hsrUnlock {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.6);
+  padding: calc(var(--u) * .8) calc(var(--u) * 2.6);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+.hotStreakResults .hsrUnlock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #130821e0;
+  box-shadow: inset calc(var(--u) * 1.2) 0 var(--hs-yellow);
+  clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
+}
+.hotStreakResults .hsrUnlock .gameIcon { width: max(40px, calc(var(--u) * 5.6)); height: auto; flex-shrink: 0; }
+.hotStreakResults .resultUnlockLabel { color: var(--hs-yellow); font: 400 max(11px, calc(var(--u) * 1.6)) / 1.3 var(--hs-bold); letter-spacing: .06em; text-transform: uppercase; }
+.hotStreakResults .hsrUnlock strong { font: 400 max(15px, calc(var(--u) * 2.4)) / 1.2 var(--hs-bold); }
+.hotStreakResults .resultEquip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 calc(var(--u) * 1.8);
+  border: 0;
+  border-radius: 0;
+  background: var(--hs-lime);
+  box-shadow: none;
+  color: var(--hs-ink);
+  font: italic 400 max(14px, calc(var(--u) * 2)) / 1 var(--hs-bold);
+  text-decoration: none;
+}
+
+.hotStreakResults .hsrNote { max-width: 60ch; color: var(--hs-cream); font: 400 max(13px, calc(var(--u) * 1.9)) / 1.4 var(--hs-bold); }
+.hotStreakResults .gameOverSaveStatus.isFailed { color: #ffd2cc; }
+
+/* ---- Actions ------------------------------------------------------------ */
+.hotStreakResults .hsrActions { display: grid; justify-items: center; gap: calc(var(--u) * 1.3); width: 100%; margin-top: calc(var(--u) * .4); }
+.hotStreakResults .hsrButtons { display: flex; justify-content: center; gap: calc(var(--u) * 1.6); width: 51%; }
+.hotStreakResults .hsrButtons:not(.hasSecondary) { width: 30%; }
+
+/* Shapes live on ::before so focus outlines aren't clipped. */
+.hotStreakResults .hsrButton {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * .8);
+  min-height: 48px;
+  height: calc(var(--u) * 6.4);
+  padding: 0 calc(var(--u) * 1.6);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+  font: italic 400 max(16px, calc(var(--u) * 3.1)) / 1 var(--hs-bold);
+  white-space: nowrap;
+  transition: transform .15s, filter .15s;
+}
+.hotStreakResults .hsrButton::before,
+.hotStreakResults .hsrButton::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+}
+.hotStreakResults .hsrButton::before { inset: 0; }
+.hotStreakResults .hsrButtonPrimary { flex: 1.2; color: var(--hs-ink); }
+.hotStreakResults .hsrButtonPrimary::before { background: var(--hs-lime); }
+.hotStreakResults .hsrButtonGhost { flex: 1; color: var(--hs-cream); font-size: max(14px, calc(var(--u) * 2.55)); }
+.hotStreakResults .hsrButtonGhost::before { background: var(--hs-cream); }
+.hotStreakResults .hsrButtonGhost::after { inset: max(2px, calc(var(--u) * .24)); background: #1b0e29; }
+.hotStreakResults .hsrPlayGlyph { font: 400 max(11px, calc(var(--u) * 2)) / 1 Arial, sans-serif; font-style: normal; }
+.hotStreakResults .hsrButton:hover { filter: brightness(1.1); transform: translateY(-2px); }
+.hotStreakResults .hsrButton:active { transform: translateY(1px); }
+
+.hotStreakResults .hsrMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px calc(var(--u) * 2);
+  width: min(100%, calc(var(--u) * 70));
+}
+.hotStreakResults .gameOverNextGoal { color: var(--hs-muted); font: 400 max(12px, calc(var(--u) * 1.75)) / 1.35 var(--hs-bold); }
+.hotStreakResults :is(.resultDuelReturn, .resultHistoryLink) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--cs-accent);
+  text-underline-offset: 4px;
+  font: 400 max(16px, calc(var(--u) * 2)) / 1.2 var(--hs-bold);
+}
+.hotStreakResults .resultDetails { font-size: max(12px, calc(var(--u) * 1.75)); }
+.hotStreakResults .resultDetails summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--hs-cream);
+  cursor: pointer;
+  list-style: none;
+  font: 400 max(12px, calc(var(--u) * 1.75)) / 1.2 var(--hs-bold);
+  text-decoration: underline;
+  text-decoration-color: #fff8df66;
+  text-underline-offset: 4px;
+}
+.hotStreakResults .resultDetails summary::-webkit-details-marker { display: none; }
+.hotStreakResults .resultDetails summary:hover { filter: none; text-decoration-color: currentColor; }
+.hotStreakResults .resultDetails[open] { width: 100%; }
+.hotStreakResults .resultDetails[open] summary span { display: inline-block; transform: rotate(45deg); }
+.hotStreakResults .resultBreakdown {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px 16px;
+  background: #130821e0;
+  color: var(--hs-muted);
+  font: 400 13px/1.4 var(--hs-bold);
+  text-align: left;
+}
+.hotStreakResults .resultStatList { display: grid; gap: 6px; margin: 0; }
+.hotStreakResults .resultStatList > div { display: flex; justify-content: space-between; gap: 12px; }
+.hotStreakResults .resultStatList dd { color: var(--hs-cream); font-variant-numeric: tabular-nums; }
+
+.hotStreakResults :is(button, a, summary):focus-visible { outline: 3px solid var(--hs-cream); outline-offset: 3px; }
+
+/* ---- Entrance (mockup timings; skipped for reduced motion) -------------- */
+@keyframes hsrBandIn { from { translate: -105% 0; opacity: 0; } }
+@keyframes hsrResultPop {
+  0% { scale: .58; opacity: 0; }
+  72% { scale: 1.1; opacity: 1; }
+  100% { scale: 1; opacity: 1; }
+}
+@keyframes hsrRise { from { translate: 0 16px; opacity: 0; } }
+@keyframes hsrRowIn { from { translate: 30% 0; opacity: 0; } }
+@keyframes hsrResultFlash { 0%, 100% { opacity: 0; } 26% { opacity: .8; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hotStreakResults.isAnimated .hsrStreak { animation: hsrBandIn 340ms var(--hs-ease) both; }
+  .hotStreakResults.isAnimated .hsrResultFlash { animation: hsrResultFlash 510ms var(--hs-ease) 300ms both; }
+  .hotStreakResults.isAnimated .hsrTitle { animation: hsrResultPop 410ms var(--hs-ease) 130ms both; }
+  .hotStreakResults.isAnimated .hsrScore { animation: hsrResultPop 430ms var(--hs-ease) 200ms both; }
+  .hotStreakResults.isAnimated .hsrGain { animation: hsrRise 310ms var(--hs-ease) 720ms both; }
+  .hotStreakResults.isAnimated .hsrStats > div { animation: hsrRowIn 320ms var(--hs-ease) 340ms both; }
+  .hotStreakResults.isAnimated .hsrStats > div:nth-child(2) { animation-delay: 430ms; }
+  .hotStreakResults.isAnimated .hsrStats > div:nth-child(3) { animation-delay: 520ms; }
+  .hotStreakResults.isAnimated .hsrStats > div:nth-child(4) { animation-delay: 610ms; }
+  .hotStreakResults.isAnimated :is(.hsrRewards, .hsrEvents, .hsrUnlock, .hsrNote) { animation: hsrRise 340ms var(--hs-ease) 680ms both; }
+  .hotStreakResults.isAnimated .hsrActions { animation: hsrRise 370ms var(--hs-ease) 760ms both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hotStreakResults .hsrButton { transition: none; }
+  .hotStreakResults .hsrButton:is(:hover, :active) { transform: none; }
+}
+.hotStreakResults:not(.isAnimated) .hsrButton { transition: none; }
+.hotStreakResults:not(.isAnimated) .hsrButton:is(:hover, :active) { transform: none; }
+
+/* ---- Narrow cards: stack the headline over the stats --------------------- */
+@container hsr (max-width: 640px) {
+  .hotStreakResults * { --u: 5.6px; }
+  .hotStreakResults .hsrPanel { gap: 14px; min-height: 0; padding: 20px 16px 18px; }
+  .hotStreakResults .hsrStreak { inset: 4% -10% 44%; }
+  .hotStreakResults .hsrRace { flex-direction: column; gap: 18px; min-height: 0; transform: rotate(-4deg); }
+  .hotStreakResults .hsrHeadline { width: 100%; }
+  .hotStreakResults .hsrTitle { font-size: min(9cqw, 32px); }
+  .hotStreakResults .hsrScoreValue { font-size: min(104px, 22cqw, calc(150cqw / var(--hs-chars, 3))); }
+  .hotStreakResults .hsrStats { width: min(100%, 320px); }
+  .hotStreakResults .hsrStats > div { width: 100%; padding: 8px 16px; }
+  .hotStreakResults .hsrStats dd { font-size: 22px; }
+  .hotStreakResults .hsrRewards { width: 100%; padding: 10px 14px; }
+  .hotStreakResults .gameOverXpTally { flex-basis: 100%; }
+  .hotStreakResults .hsrUnlock { width: 100%; padding: 8px 14px; }
+  .hotStreakResults .hsrButtons,
+  .hotStreakResults .hsrButtons:not(.hasSecondary) { width: 100%; flex-wrap: wrap; }
+  .hotStreakResults .hsrButton { min-width: 120px; }
+}
+
+/* Short landscape screens keep the score and replay controls side by side. */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  .gameOverlay > .hotStreakResults { width: min(100%, 840px); }
+  .hotStreakResults .hsrPanel {
+    display: grid;
+    grid-template-columns: 46% 1fr;
+    align-content: center;
+    justify-items: center;
+    gap: 8px 18px;
+    min-height: 0;
+    padding: 12px 22px;
+  }
+  .hotStreakResults .hsrPanel > * { grid-column: 2; }
+  .hotStreakResults .hsrPanel .hsrRace {
+    grid-column: 1;
+    grid-row: 1 / span 8;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    transform: rotate(-3deg);
+  }
+  .hotStreakResults .hsrHeadline { width: 100%; }
+  .hotStreakResults .hsrTitle { font-size: 23px; }
+  .hotStreakResults .hsrScoreValue { font-size: min(68px, calc(350px / var(--hs-chars))); }
+  .hotStreakResults .hsrGain { font-size: 15px; }
+  .hotStreakResults .hsrStats { width: 100%; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .hotStreakResults .hsrStats > div { width: 100%; padding: 6px 10px; }
+  .hotStreakResults .hsrStats dt { font-size: 11px; }
+  .hotStreakResults .hsrStats dd { font-size: 16px; }
+  .hotStreakResults .hsrRewards { width: 100%; gap: 5px 12px; padding: 6px; }
+  .hotStreakResults .gameOverXpTally { flex-basis: 50%; }
+  .hotStreakResults .hsrButtons, .hotStreakResults .hsrMeta { width: 100%; }
+  .hotStreakResults .hsrButton { min-width: 0; min-height: 44px; font-size: 17px; }
+  .hotStreakResults .hsrActions { gap: 6px; }
+}
+
+@media (max-height: 740px) and (max-width: 599px) {
+  .hotStreakResults .hsrPanel { gap: 9px; padding: 12px; }
+  .hotStreakResults .hsrRace { gap: 10px; }
+  .hotStreakResults .hsrScoreValue { font-size: min(64px, calc(140cqw / var(--hs-chars))); }
+  .hotStreakResults .hsrStats { grid-template-columns: 1fr 1fr; gap: 4px; }
+  .hotStreakResults .hsrStats > div { padding: 6px 9px; }
+  .hotStreakResults .hsrStats dt { font-size: 10px; }
+  .hotStreakResults .hsrStats dd { font-size: 15px; }
+  .hotStreakResults .hsrRewards { padding: 6px 10px; gap: 5px 10px; }
+  .hotStreakResults .hsrButton { min-width: 100px; }
+}

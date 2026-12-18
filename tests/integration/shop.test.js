@@ -104,3 +104,47 @@ test("a progress save can't set coins, XP, rank, items or history", async () => 
   const [{ n }] = await ctx.sql("SELECT count(*) AS n FROM round_history WHERE user_id = ?", [player.id])
   assert.equal(Number(n), 0)
 })
+
+async function equippedProfileImageOf(user) {
+  const state = await ctx.request("GET", "/api/player/state", { cookie: user.cookie })
+  assert.equal(state.status, 200, JSON.stringify(state.body))
+  return (state.body.playerState ?? state.body.progress ?? state.body).equippedProfileImageId
+}
+
+test("each pilot can be equipped for free and stays equipped", async () => {
+  const player = await ctx.createPlayer({ coins: 0 })
+  // An account that never picked a pilot keeps Pilot Portrait (its username's pilot).
+  assert.equal(await equippedProfileImageOf(player), "profile_default")
+
+  for (const pilot of ["helmet", "goggles", "hood", "knight", "headset"]) {
+    const itemId = `profile_pilot_${pilot}`
+    const response = await ctx.request("POST", "/api/shop/equip", { cookie: player.cookie, body: { itemId } })
+    assert.equal(response.status, 200, `${itemId}: ${JSON.stringify(response.body)}`)
+    assert.equal(response.body.progress.equippedProfileImageId, itemId)
+    assert.equal(await equippedProfileImageOf(player), itemId)
+  }
+  assert.equal(await coinsOf(player), 0)
+
+  // Going back to Pilot Portrait returns to the username match.
+  assert.equal((await ctx.request("POST", "/api/shop/equip", { cookie: player.cookie, body: { itemId: "profile_default" } })).status, 200)
+  assert.equal(await equippedProfileImageOf(player), "profile_default")
+})
+
+test("pilots can't be bought, and unknown pilots can't be equipped", async () => {
+  const player = await ctx.createPlayer({ coins: 300 })
+  const purchase = await ctx.request("POST", "/api/shop/purchase", { cookie: player.cookie, body: { itemId: "profile_pilot_hood" } })
+  assert.equal(purchase.status, 400, JSON.stringify(purchase.body))
+  assert.equal(await coinsOf(player), 300)
+
+  const unknown = await ctx.request("POST", "/api/shop/equip", { cookie: player.cookie, body: { itemId: "profile_pilot_pirate" } })
+  assert.equal(unknown.status, 400, JSON.stringify(unknown.body))
+  assert.equal(await equippedProfileImageOf(player), "profile_default")
+})
+
+test("a stored pilot id the catalog no longer knows reads back as Pilot Portrait", async () => {
+  const player = await ctx.createPlayer()
+  await ctx.sql("UPDATE users SET current_profile_theme_id = ? WHERE id = ?", [99, player.id])
+  assert.equal(await equippedProfileImageOf(player), "profile_default")
+  await ctx.sql("UPDATE users SET current_profile_theme_id = NULL WHERE id = ?", [player.id])
+  assert.equal(await equippedProfileImageOf(player), "profile_default")
+})

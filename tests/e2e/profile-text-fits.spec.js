@@ -17,7 +17,7 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844]]) {
     }
     async function assertTextFits() {
       const clipped = await page.locator('.profilePageCenter').evaluate(root =>
-      [...root.querySelectorAll('*')].filter(el => el.getBoundingClientRect().width > 0 && [...el.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim()))
+      [...root.querySelectorAll('*:not(.uiVisuallyHidden)')].filter(el => el.getBoundingClientRect().width > 0 && [...el.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim()))
         .filter(el => {
           if (el.scrollWidth > el.clientWidth) return true
           if (/(hidden|clip)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1) return true
@@ -60,24 +60,12 @@ test('Profile keeps its desktop geometry at 1280x800', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await prepareDeterministicPage(page)
   await gotoRoute(page, AUTHENTICATED_ROUTES.find(route => route.id === 'profile'))
-  const result = await page.evaluate(() => {
-    const geometry = () => [...document.querySelectorAll('.profilePageCenter *')].map(el => {
-      const { x, y, width, height } = el.getBoundingClientRect()
-      return { x, y, width, height }
-    })
-    const before = geometry()
-    let removed = 0
-    for (const sheet of document.styleSheets) {
-      for (let index = sheet.cssRules.length - 1; index >= 0; index--) {
-        const rule = sheet.cssRules[index]
-        if (rule instanceof CSSMediaRule && rule.conditionText === '(max-width: 600px)' && rule.cssText.includes('.profilePageCenter .profileCompetitorCard .profilePlayerName')) {
-          sheet.deleteRule(index)
-          removed++
-        }
-      }
-    }
-    return { before, after: geometry(), removed }
-  })
-  expect(result.removed).toBe(1)
-  expect(result.after).toEqual(result.before)
+  const main = page.getByRole('main')
+  const name = await main.getByRole('heading', { name: 'Vector' }).boundingBox()
+  const chart = await main.getByRole('heading', { name: /last 7 rounds/i }).boundingBox()
+  const medals = await main.getByText(/^round medals$/i).boundingBox()
+  expect(chart.y).toBeGreaterThan(name.y + name.height)
+  expect(chart.x + chart.width).toBeLessThan(medals.x)
+  expect(Math.abs(chart.y - medals.y)).toBeLessThan(32)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
 })

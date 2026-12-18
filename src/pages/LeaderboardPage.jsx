@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import "../styles/supporting/supporting-pages.css"
 import { Link, useNavigate } from "react-router-dom"
-import { Crown, Crosshair, MagnifyingGlass, Sword, Trophy } from "@phosphor-icons/react"
+import { MagnifyingGlass, Sword } from "@phosphor-icons/react"
 
-import { CommandHeader } from "../components/RouteScene.jsx"
-import { CrestIcon, CrownIcon } from "../components/art/GameIcons.jsx"
 import PlayerPortrait from "../components/art/PlayerPortrait.jsx"
 import "../styles/social-menus-art.css"
-
-function getCrestTone(rankLabel = "") {
-  const tier = String(rankLabel).split(" ")[0].toLowerCase()
-  return ["gold", "silver", "bronze", "platinum", "diamond", "deadeye"].includes(tier) ? tier : "unranked"
-}
+import "../features/ladder/ladderMix.css"
+import LadderCompare from "../features/ladder/components/LadderCompare.jsx"
+import LadderPodium from "../features/ladder/components/LadderPodium.jsx"
+import LadderRankHero from "../features/ladder/components/LadderRankHero.jsx"
+import { formatLadderStat, formatNumericValue } from "../features/ladder/ladderFormat.jsx"
+import { DIFFICULTY_IDS } from "../constants/gameModesConfig.js"
 import { FEEDBACK_EVENTS } from "../constants/feedbackEvents.js"
 import { useActionFeedback } from "../hooks/useActionFeedback.js"
 import PlayerHoverCard from "../components/PlayerHoverCard.jsx"
 import TierBadge from "../components/TierBadge.jsx"
 import { fetchLeaderboard } from "../services/clickAwayHttpApiClient.js"
-import { formatPercent, normalizePercentValue } from "../utils/gameMath.js"
+import { normalizePercentValue } from "../utils/gameMath.js"
 import { isRankedModeEntry } from "../utils/gameModeLabelsAndRankedFilters.js"
 import { getLevelProgress } from "../utils/progressionUtils.js"
-import { normalizeSeasonRecord, getSeasonRewardTier } from "../utils/seasonUtils.js"
+import { normalizeSeasonRecord } from "../utils/seasonUtils.js"
 import {
   PLACEMENT_MATCH_COUNT,
   getRankProgressWithPlacement,
@@ -62,12 +62,6 @@ const DEFAULT_SORT = { key: "mmr", direction: "desc" }
 const LEADERBOARD_PAGE_SIZE = 25
 const LEADERBOARD_SKELETON_ROW_COUNT = 8
 
-function formatNumericValue(value) {
-  const normalizedValue = Number(value)
-  if (!Number.isFinite(normalizedValue)) return "0"
-  return Math.max(0, normalizedValue).toLocaleString()
-}
-
 function getSortLabel(sortKey) {
   return SORTABLE_COLUMNS.find((column) => column.key === sortKey)?.label ?? "Rating"
 }
@@ -75,6 +69,11 @@ function getSortLabel(sortKey) {
 function getSortableValue(player, sortKey) {
   const numericValue = Number(player?.[sortKey])
   return Number.isFinite(numericValue) ? numericValue : 0
+}
+
+/* The one extra column a row shows beside the ranked stat: accuracy, or rating on the Accuracy board. */
+function getSecondaryStatKey(heroKey) {
+  return heroKey === "accuracyPercent" ? "mmr" : "accuracyPercent"
 }
 
 function isCurrentUserRow(player, currentUserId, currentUsername) {
@@ -147,369 +146,53 @@ async function requestLeaderboardPage({
 function LeaderboardTableSkeleton() {
   return (
     <div
-      className="leaderboardSkeletonWrap"
+      className="ladderMixSkeleton"
       aria-busy="true"
       aria-live="polite"
       aria-label="Loading leaderboard standings"
     >
-      <p className="muted">Loading standings…</p>
-      <div className="ladderSkeletonRows" aria-hidden="true">
+      <p className="ladderMixCaption">Loading standings…</p>
+      <div aria-hidden="true">
         {Array.from({ length: LEADERBOARD_SKELETON_ROW_COUNT }, (_, index) => (
-          <div key={index} className="ladderSkeletonRow">
-            <span className="skeletonBlock skeletonBlock--rank" />
-            <span className="skeletonBlock skeletonBlock--md" />
-            <span className="skeletonBlock skeletonBlock--num" />
-          </div>
+          <span key={index} className="ladderMixSkeletonRow" />
         ))}
       </div>
     </div>
   )
 }
 
-function formatPodiumValue(player, board) {
-  if (board === "bestScore") return <>{formatNumericValue(player.bestScore)} <small>pts</small></>
-  if (board === "bestStreak") return <>{formatNumericValue(player.bestStreak)} <small>streak</small></>
-  if (board === "accuracy") return formatPercent(player.accuracyPercent)
-  if (board === "reaction") return player.bestReactionMs !== null ? <>{formatNumericValue(player.bestReactionMs)} <small>ms</small></> : "—"
-  return <>{formatNumericValue(player.mmr)} <small>RR</small></>
-}
-
-function formatLadderStat(player, key) {
-  if (key === "accuracyPercent") return formatPercent(player.accuracyPercent)
-  if (key === "bestReactionMs") return player.bestReactionMs !== null ? `${formatNumericValue(player.bestReactionMs)} ms` : "—"
-  if (key === "mmr") return formatNumericValue(player.mmr)
-  return formatNumericValue(player[key])
-}
-
-function RankDisplay({ rank = 0 }) {
-  const normalizedRank = Math.max(1, Number(rank) || 1)
-  const isTopThree = normalizedRank <= 3
-
-  if (!isTopThree) {
-    return <span className="leaderboardRankText">{formatNumericValue(normalizedRank)}</span>
-  }
-
+function SeasonNote({ season = null, fieldTotalCount = 0 }) {
   return (
-    <span className={`leaderboardRankBadge is-rank${normalizedRank}`}>
-      {normalizedRank}
-    </span>
-  )
-}
-
-function LeaderboardStandingPanel({
-  currentVisiblePlayer = null,
-  currentRankProgress = null,
-  rankedRounds = 0,
-  selfRank = null,
-  totalCount = 0,
-  season = null,
-  isSearching = false,
-  board = "mmr",
-}) {
-  const normalizedRankedRounds = Math.max(0, Number(rankedRounds) || 0)
-  const placementMatchesRemaining = Math.max(
-    0,
-    Number(currentRankProgress?.placementMatchesRemaining) || 0
-  )
-  // While searching, rows are ranked among the matches only, so a visible row's rank isn't
-  // your real rank; use the rank kept from the last unsearched load instead.
-  const displaySpot = isSearching
-    ? selfRank ? `#${selfRank}` : "--"
-    : currentVisiblePlayer
-    ? `#${currentVisiblePlayer.rank}`
-    : selfRank
-      ? `#${selfRank}`
-      : currentRankProgress?.isPlacement
-        ? "PLACEMENT"
-        : "--"
-
-  let title = "Your ladder rank"
-  let lead = totalCount > 0
-    ? `You are ranked #${formatNumericValue(selfRank ?? 0)} out of ${formatNumericValue(totalCount)} placed players.`
-    : "Complete placement to appear on the global ladder."
-
-  if (currentVisiblePlayer && !isSearching) {
-    title = null
-    lead = null
-  } else if (currentRankProgress?.isPlacement) {
-    title = "Placement in progress"
-    lead = placementMatchesRemaining > 0
-      ? `${formatNumericValue(placementMatchesRemaining)} placement matches remain before your first visible rank is revealed.`
-      : "Your initial rank is being finalized."
-  } else if (currentRankProgress?.isUnranked) {
-    title = "Play Ranked to place"
-    lead = `Complete ${PLACEMENT_MATCH_COUNT} placement matches to unlock your visible ladder standing.`
-  } else if (!selfRank && board === "reaction") {
-    title = "No reaction time recorded"
-    lead = "Record a reaction time to join this board."
-  } else if (!selfRank && isSearching) {
-    title = "Your ladder rank"
-    lead = "Clear the search to see your rank on this board."
-  } else if (!selfRank) {
-    title = "Outside the placed ladder"
-    lead = "Finish placement to receive a global rank."
-  }
-
-  const rewardTier = getSeasonRewardTier(season?.stats?.peakMmr, {
-    isPlaced: Number(season?.stats?.rewardTier) > 0,
-  })
-
-  const statItems = [
-    {
-      label: "Rating",
-      value: formatNumericValue(currentRankProgress?.mmr),
-    },
-    {
-      // Short enough to sit beside Reward; the line above says these are Ranked games.
-      label: season ? "This season" : "Recent games",
-      value: formatNumericValue(season ? season.stats?.rankedRounds : normalizedRankedRounds),
-    },
-  ]
-
-  return (
-    <section className="leaderboardStandingPanel" aria-label="Your leaderboard standing">
-      <p className="leaderboardSectionEyebrow">Your standing</p>
-      <div className="leaderboardStandingSpotlight" aria-label="Visible ladder spot">
-        <span className="leaderboardStandingSpotlightLabel">Spot</span>
-        <strong className={`leaderboardStandingSpotlightValue${displaySpot.length > 5 ? " isWord" : ""}`}>{displaySpot}</strong>
-      </div>
-      <TierBadge
-        tierLabel={currentRankProgress?.tierLabel || "Unranked"}
-        className="leaderboardStandingTierBadge"
-      />
-      {title ? (
-        <div className="leaderboardStandingTitleGroup">
-          <h2 className="cardH2 leaderboardStandingTitle">{title}</h2>
-          <p className="leaderboardStandingLead">{lead}</p>
-        </div>
-      ) : null}
-      <p className="leaderboardStandingScope">Current rating &middot; season Ranked games</p>
-      <div className="leaderboardStandingStats" aria-label="Your ranked summary">
-        {statItems.map((item) => (
-          <article key={item.label} className="leaderboardStandingStat">
-            <span className="leaderboardStandingStatLabel">{item.label}</span>
-            <strong className="leaderboardStandingStatValue">{item.value}</strong>
-          </article>
-        ))}
-        {season ? (
-          <article className="leaderboardStandingStat">
-            <span className="leaderboardStandingStatLabel">Reward</span>
-            <strong className="leaderboardStandingStatValue">{rewardTier.tier > 0 ? rewardTier.label : "None yet"}</strong>
-          </article>
-        ) : null}
-      </div>
-    </section>
-  )
-}
-
-function SeasonBanner({ season = null }) {
-  if (!season) return null
-
-  return (
-    <section className="leaderboardSeasonBanner" aria-label="Current season">
-      <div className="leaderboardSeasonIdentity">
-        <p className="leaderboardSectionEyebrow">Current season</p>
-        <h2 className="leaderboardSeasonName">{season.name}</h2>
-      </div>
-      <div className="leaderboardSeasonMeter">
-        <p className="leaderboardSeasonMeta">
-          {season.daysRemaining > 0
-            ? <><strong>{season.daysRemaining} days</strong> remaining · {season.progressPercent}% complete</>
-            : "Season ending soon"}
-        </p>
-        <div className="leaderboardSeasonProgress" aria-hidden="true">
-          <span style={{ width: `${season.progressPercent}%` }} />
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function LeaderboardControls({
-  board,
-  onBoardChange,
-  search,
-  onSearchChange,
-  view,
-  onViewChange,
-  page,
-  totalPages,
-  onPageChange,
-  sortControl,
-}) {
-  return (
-    <div className="leaderboardControls">
-      <div className="leaderboardBoardTabs" role="tablist" aria-label="Ladder boards">
-        {BOARD_OPTIONS.map((option, index) => (
-          <button
-            key={option.key}
-            type="button"
-            role="tab"
-            aria-selected={board === option.key}
-            tabIndex={board === option.key ? 0 : -1}
-            onKeyDown={(event) => {
-              const last = BOARD_OPTIONS.length - 1
-              const next = event.key === "ArrowRight" ? (index + 1) % BOARD_OPTIONS.length
-                : event.key === "ArrowLeft" ? (index + last) % BOARD_OPTIONS.length
-                  : event.key === "Home" ? 0 : event.key === "End" ? last : null
-              if (next === null) return
-              event.preventDefault()
-              const target = event.currentTarget.parentElement.querySelectorAll('[role="tab"]')[next]
-              target.focus()
-              onBoardChange(BOARD_OPTIONS[next].key, target)
-            }}
-            className={`leaderboardBoardTab${board === option.key ? " isActive" : ""}`}
-            onClick={(event) => onBoardChange(option.key, event.currentTarget)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="leaderboardControlRow">
-        <label className="gfField leaderboardSearchField">
-          <span className="gfFieldCap" aria-hidden="true"><MagnifyingGlass weight="bold" /></span>
-          <input
-            type="search"
-            className="leaderboardSearchInput"
-            placeholder="Search players"
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            aria-label="Search Ladder players"
-          />
-        </label>
-
-        <div className="leaderboardViewToggle" role="group" aria-label="Ladder view">
-          <button
-            type="button"
-            className={`secondaryButton${view === "top" ? " isActive" : ""}`}
-            aria-pressed={view === "top"}
-            onClick={(event) => onViewChange("top", event.currentTarget)}
-          >
-            Top Players
-          </button>
-          <button
-            type="button"
-            className={`secondaryButton${view === "aroundMe" ? " isActive" : ""}`}
-            aria-pressed={view === "aroundMe"}
-            onClick={(event) => onViewChange("aroundMe", event.currentTarget)}
-          >
-            Around Me
-          </button>
-        </div>
-        {sortControl}
-      </div>
-
-      {view === "top" && totalPages > 1 ? (
-        <div className="leaderboardPagination" aria-label="Ladder pagination">
-          <button
-            type="button"
-            className="secondaryButton"
-            disabled={page <= 1}
-            onClick={(event) => onPageChange(page - 1, event.currentTarget)}
-          >
-            Previous
-          </button>
-          <span className="muted">
-            Page {page} of {totalPages}
-          </span>
-          <button
-            type="button"
-            className="secondaryButton"
-            disabled={page >= totalPages}
-            onClick={(event) => onPageChange(page + 1, event.currentTarget)}
-          >
-            Next
-          </button>
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-function PodiumStage({ rows = [], board = "mmr", currentUserId, currentUsername }) {
-  const podiumRows = [...rows]
-    .filter((player) => player.rank >= 1 && player.rank <= 3)
-    .sort((leftPlayer, rightPlayer) => leftPlayer.rank - rightPlayer.rank)
-
-  if (podiumRows.length === 0) return null
-
-  return (
-    <section className="leaderboardPodium" aria-label="Top ranked players">
-      <div className="leaderboardPodiumSignal" aria-hidden="true">
-        <span /><span /><Crosshair weight="duotone" />
-      </div>
-      <div className="leaderboardPodiumHeader">
-        <div>
-          <h2>Players to beat</h2>
-        </div>
-        <Crown weight="duotone" aria-hidden="true" />
-      </div>
-      <div className={`leaderboardPodiumDeck count-${podiumRows.length}`}>
-        <span className="podiumSpotlight" aria-hidden="true" />
-        {podiumRows.map((player) => {
-          const isCurrentUser = isCurrentUserRow(player, currentUserId, currentUsername)
-          return (
-            <article
-              key={`podium-${player.userId}-${player.rank}`}
-              className={`leaderboardPodiumPlayer isRank${player.rank} ${isCurrentUser ? "isCurrentUser" : ""}`}
-            >
-              <span className="podiumFigure">
-              <span className="leaderboardPodiumIdentity">
-                <PlayerPortrait name={player.username} size={player.rank === 1 ? 58 : 50} />
-                <span className="leaderboardPodiumCrest" role="img" aria-label={`${player.rankLabel} rank`}>
-                  <CrestIcon tone={getCrestTone(player.rankLabel)} size={30} />
-                </span>
-                {player.rank === 1 ? <span className="leaderboardPodiumCrown"><CrownIcon size={30} /></span> : null}
-              </span>
-              <strong>{player.username}</strong>
-              <span className="leaderboardPodiumTier">{player.rankLabel}</span>
-              <span className="leaderboardPodiumRating">{formatPodiumValue(player, board)}</span>
-              </span>
-              <span className="podiumStep">
-                <span className="leaderboardPodiumRank">{player.rank}<small>{player.rank === 1 ? "st" : player.rank === 2 ? "nd" : "rd"}</small></span>
-              </span>
-            </article>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-function NearMeSection({ rows = [], selfRank = null, mmrGap = 0 }) {
-  return (
-    <section className="leaderboardNearMeSection" aria-label="Players around your rank">
-      <div className="leaderboardNearMeHeader">
-        <p className="leaderboardSectionEyebrow">Around you</p>
-        <p className="leaderboardNearMeLead">
-          {selfRank
-            ? `Your global rank is #${formatNumericValue(selfRank)}`
-            : "Your rank window"}
-          {mmrGap > 0
-            ? ` · ${formatNumericValue(mmrGap)} RR to the next spot above`
-            : ""}
-        </p>
-      </div>
-      <div className="leaderboardNearMeRows">
-        {rows.map((player) => (
-          <div key={`${player.userId}-near`} className="leaderboardNearMeRow">
-            <span className="leaderboardNearMeRank">#{formatNumericValue(player.rank)}</span>
-            <span className="leaderboardNearMeName">{player.username}</span>
-            <span className="leaderboardNearMeTier">{player.rankLabel}</span>
-            <span className="leaderboardNearMeMmr">{formatNumericValue(player.mmr)} RR</span>
+    <footer className="ladderMixSeason">
+      {season ? (
+        <section className="ladderMixSeasonMeter" aria-label="Current season">
+          <p>
+            <strong>{season.name}</strong>
+            {season.daysRemaining > 0
+              ? <> · {season.daysRemaining} days remaining · {season.progressPercent}% complete</>
+              : " · Season ending soon"}
+          </p>
+          <div className="ladderMixProgress" aria-hidden="true">
+            <span style={{ width: `${season.progressPercent}%` }} />
           </div>
-        ))}
-      </div>
-    </section>
+        </section>
+      ) : null}
+      <p className="ladderMixCaption ladderMixFieldCount">
+        <strong>{formatNumericValue(fieldTotalCount)}</strong> ranked
+      </p>
+      <p className="ladderMixCaption">Rating carries across seasons. Score, streak, accuracy and reaction records are all-time.</p>
+    </footer>
   )
 }
 
 export default function LeaderboardPage({
   isAuthed = false,
+  onModeChange,
+  currentPlayerStats = null,
   currentUserId = "",
   currentUsername = "",
   currentRankProgress = null,
+  currentPilotPortrait = "",
   roundHistory = [],
 }) {
   useEffect(() => {
@@ -547,11 +230,17 @@ export default function LeaderboardPage({
   const [searchQuery, setSearchQuery] = useState("")
   // Only the newest request may update the page, so a slow older search can't replace newer results.
   const latestLoadRef = useRef(0)
-  // Your rank per board from the last load without a search. Searches rank players among the
-  // matches only, so their selfRank (or its absence) is never your real rank.
   const [view, setView] = useState("top")
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
+  // The player picked for a side-by-side comparison, and the control that opened it.
+  const [compareTarget, setCompareTarget] = useState(null)
+  // Set by "Compare with #N" when that player isn't loaded yet: opens them once Around Me arrives.
+  const [pendingRivalRank, setPendingRivalRank] = useState(null)
+  const compareRef = useRef(null)
+  const compareTriggerRef = useRef(null)
+  // Your own Ladder row, kept after it scrolls out of the loaded rows so comparisons keep server stats.
+  const [lastSelfRow, setLastSelfRow] = useState(null)
 
   useEffect(() => {
     if (searchInput.trim() === searchQuery) return
@@ -593,8 +282,6 @@ export default function LeaderboardPage({
       // Around Me returns only a window, so it can't tell how big the Ladder is.
       if (!searchQuery && view !== "aroundMe") setFieldTotalCount(response.totalCount)
       setResultsQuery(searchQuery)
-      // A search can leave you out of the results, and the server then omits your rank.
-      // Keep your known rank instead of telling a placed player they are unranked.
       // The server ranks you on the full ladder even while searching.
       setSelfRank(response.selfRank)
       setSeason(response.season)
@@ -634,26 +321,101 @@ export default function LeaderboardPage({
     () => (Array.isArray(roundHistory) ? roundHistory : []).filter(isRankedModeEntry),
     [roundHistory]
   )
-  const currentVisiblePlayer = useMemo(
-    () => leaderboardRows.find((player) => isCurrentUserRow(player, currentUserId, currentUsername)) ?? null,
-    [currentUserId, currentUsername, leaderboardRows]
+  const isCurrentUser = useCallback(
+    (player) => isCurrentUserRow(player, currentUserId, currentUsername),
+    [currentUserId, currentUsername]
   )
+  const currentVisiblePlayer = useMemo(
+    () => leaderboardRows.find(isCurrentUser) ?? null,
+    [isCurrentUser, leaderboardRows]
+  )
+  if (currentVisiblePlayer && currentVisiblePlayer !== lastSelfRow) setLastSelfRow(currentVisiblePlayer)
+  if (!isAuthed && lastSelfRow) setLastSelfRow(null)
+
   const activeSortLabel = getSortLabel(sortConfig.key)
+  const secondaryStatKey = getSecondaryStatKey(sortConfig.key)
   const needsReactionTime = board === "reaction" && currentRankProgress
     && !currentRankProgress.isPlacement && !currentRankProgress.isUnranked && !selfRank
 
-  const nearMeData = useMemo(() => {
-    if (view !== "aroundMe") return null
-    if (!selfRank || leaderboardRows.length === 0) return null
+  // The player one spot above you, when loaded. Only on the Rating board does RR decide that gap.
+  const rivalAbove = useMemo(
+    () => (selfRank > 1 ? leaderboardRows.find((player) => player.rank === selfRank - 1) ?? null : null),
+    [leaderboardRows, selfRank]
+  )
+  const selfRow = currentVisiblePlayer ?? lastSelfRow
+  const mmrGap = board === "mmr" && rivalAbove && selfRow ? Math.max(0, rivalAbove.mmr - selfRow.mmr) : 0
 
-    const sortedRows = [...leaderboardRows].sort((a, b) => a.rank - b.rank)
-    const rowAbove = sortedRows.find((player) => player.rank === selfRank - 1)
-    const userRow = sortedRows.find((player) => isCurrentUserRow(player, currentUserId, currentUsername))
-    // Only on the Rating board does RR decide who is above you.
-    const mmrGap = board === "mmr" && rowAbove && userRow ? Math.max(0, rowAbove.mmr - userRow.mmr) : 0
+  const selfCompareStats = selfRow ?? {
+    mmr: currentRankProgress?.mmr ?? null,
+    accuracyPercent: currentPlayerStats?.accuracyPercent ?? null,
+    bestScore: currentPlayerStats?.bestScore ?? null,
+    bestStreak: currentPlayerStats?.bestStreak ?? null,
+  }
 
-    return { rows: sortedRows, selfRank, mmrGap }
-  }, [board, currentUserId, currentUsername, leaderboardRows, selfRank, view])
+  useEffect(() => {
+    if (!pendingRivalRank || isLoading || view !== "aroundMe") return
+    const rival = leaderboardRows.find((player) => player.rank === pendingRivalRank)
+    setPendingRivalRank(null)
+    if (rival) setCompareTarget(rival)
+  }, [isLoading, leaderboardRows, pendingRivalRank, view])
+
+  // Move focus into a newly opened comparison so keyboard and phone users land on it.
+  const compareTargetId = compareTarget?.userId
+  useEffect(() => {
+    if (compareTargetId) compareRef.current?.focus({ preventScroll: false })
+  }, [compareTargetId])
+
+  const closeCompare = useCallback(() => {
+    setCompareTarget(null)
+    const trigger = compareTriggerRef.current
+    compareTriggerRef.current = null
+    if (trigger?.isConnected) trigger.focus()
+  }, [])
+
+  useEffect(() => {
+    if (!compareTarget) return undefined
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") closeCompare()
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [closeCompare, compareTarget])
+
+  const standingRef = useRef(null)
+  function showMyRank() {
+    compareTriggerRef.current = null
+    setCompareTarget(null)
+    standingRef.current?.focus()
+  }
+
+  function openCompare(player, source) {
+    if (!player || isCurrentUser(player)) return
+    compareTriggerRef.current = source ?? null
+    setCompareTarget(player)
+    signalAction(source, {
+      eventName: FEEDBACK_EVENTS.SELECTION,
+      eventId: `ladder-compare-${player.userId}`,
+    })
+  }
+
+  function handleCompareRival(event) {
+    if (rivalAbove) {
+      openCompare(rivalAbove, event.currentTarget)
+      return
+    }
+    compareTriggerRef.current = event.currentTarget
+    setPendingRivalRank(selfRank - 1)
+    if (view !== "aroundMe") handleViewChange("aroundMe", event.currentTarget, { keepPending: true })
+  }
+
+  function handlePlayRanked(event) {
+    signalAction(event.currentTarget, {
+      eventName: FEEDBACK_EVENTS.ACTION_CONFIRM,
+      eventId: "ladder-play-ranked",
+    })
+    onModeChange?.(DIFFICULTY_IDS.HARD)
+    navigate("/game")
+  }
 
   function handleBoardChange(nextBoard, source) {
     setBoard(nextBoard)
@@ -668,9 +430,11 @@ export default function LeaderboardPage({
     })
   }
 
-  function handleViewChange(nextView, source) {
+  function handleViewChange(nextView, source, { keepPending = false } = {}) {
     setView(nextView)
     setPage(1)
+    setCompareTarget(null)
+    if (!keepPending) setPendingRivalRank(null)
     signalAction(source, {
       eventName: FEEDBACK_EVENTS.FILTER,
       eventId: `ladder-view-${nextView}`,
@@ -699,41 +463,61 @@ export default function LeaderboardPage({
     })
   }
 
-  function handleProfileOpen(isCurrentUser) {
-    if (!isCurrentUser) return
-    navigate("/profile")
-  }
+  const showPodium = !isLoading && !loadError && view === "top" && page === 1 && !searchQuery
+  const hasRows = !isLoading && !loadError && sortedRows.length > 0
+  const endnote = view === "aroundMe"
+    ? mmrGap > 0 && rivalAbove
+      ? `${formatNumericValue(mmrGap)} rating behind ${rivalAbove.username}`
+      : selfRank ? `Your global rank is #${formatNumericValue(selfRank)}` : "Your rank window"
+    : "Select a pilot to compare"
 
   return (
-    <div className="pageCenter leaderboardPageScene">
-      <section className="card leaderboardPageCard">
-        <CommandHeader
-          routeId="ladder"
-          eyebrow="Global ladder"
-          title="Climb the field"
-          subtitle="See who leads, find your nearest rival, and take the next position."
-          status={(
-            <span className="leaderboardFieldCount">
-              <Trophy weight="fill" aria-hidden="true" />
-              <strong>{formatNumericValue(fieldTotalCount)}</strong>
-              <small>ranked</small>
-            </span>
-          )}
-        />
+    <div className="ladderMix leaderboardControls">
+      <header className="ladderMixHeader">
+        <h1 className="ladderMixTitle">Ladder</h1>
+        <div className="ladderMixBoards" role="tablist" aria-label="Ladder boards">
+          {BOARD_OPTIONS.map((option, index) => (
+            <button
+              key={option.key}
+              type="button"
+              role="tab"
+              aria-selected={board === option.key}
+              tabIndex={board === option.key ? 0 : -1}
+              onKeyDown={(event) => {
+                const last = BOARD_OPTIONS.length - 1
+                const next = event.key === "ArrowRight" ? (index + 1) % BOARD_OPTIONS.length
+                  : event.key === "ArrowLeft" ? (index + last) % BOARD_OPTIONS.length
+                    : event.key === "Home" ? 0 : event.key === "End" ? last : null
+                if (next === null) return
+                event.preventDefault()
+                const target = event.currentTarget.parentElement.querySelectorAll('[role="tab"]')[next]
+                target.focus()
+                handleBoardChange(BOARD_OPTIONS[next].key, target)
+              }}
+              className={`ladderMixBoardTab${board === option.key ? " isActive" : ""}`}
+              onClick={(event) => handleBoardChange(option.key, event.currentTarget)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <label className="ladderMixSearch">
+          <MagnifyingGlass weight="bold" aria-hidden="true" />
+          <input
+            type="search"
+            placeholder="Find a pilot"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            aria-label="Search Ladder players"
+          />
+        </label>
+      </header>
 
-        <SeasonBanner season={season} />
-        <p className="leaderboardStandingScope">Rating carries across seasons. Score, streak, accuracy and reaction records are all-time.</p>
-
-        <div className="leaderboardTopRow">
-          {!isLoading && !loadError && view === "top" && page === 1 && !searchQuery ? (
-            <PodiumStage
-              rows={leaderboardRows}
-              board={board}
-              currentUserId={currentUserId}
-              currentUsername={currentUsername}
-            />
-          ) : null}
-          <LeaderboardStandingPanel
+      <div className={`ladderMixSplit${compareTarget ? " isComparing" : ""}`}>
+        <div className="ladderMixRail">
+          <LadderRankHero
+            standingRef={standingRef}
+            username={currentUsername}
             currentVisiblePlayer={currentVisiblePlayer}
             currentRankProgress={currentRankProgress}
             rankedRounds={rankedRounds.length}
@@ -741,181 +525,246 @@ export default function LeaderboardPage({
             totalCount={fieldTotalCount}
             season={season}
             isSearching={Boolean(resultsQuery)}
+            isLoading={isLoading}
+            loadError={loadError}
             board={board}
+            isCompact={Boolean(compareTarget)}
+            rival={rivalAbove}
+            onPlayRanked={handlePlayRanked}
+            onCompareRival={handleCompareRival}
           />
+          {compareTarget ? (
+            <LadderCompare
+              ref={compareRef}
+              self={selfCompareStats}
+              rival={compareTarget}
+              selfName={currentUsername || "You"}
+              selfPortrait={currentPilotPortrait}
+              onClose={closeCompare}
+            />
+          ) : null}
         </div>
 
-        <LeaderboardControls
-          board={board}
-          onBoardChange={handleBoardChange}
-          search={searchInput}
-          onSearchChange={setSearchInput}
-          view={view}
-          onViewChange={handleViewChange}
-          page={page}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-          sortControl={!isLoading && !loadError && sortedRows.length > 0 ? (
-            <button type="button" className="ladderSortFlip" aria-label={`Sorted by ${activeSortLabel}, flip order`} onClick={() => handleSort(sortConfig.key)}>
-              {sortConfig.direction === "asc" ? "Low to high ▲" : "High to low ▼"}
-            </button>
+        <div className="ladderMixBoard">
+          {showPodium ? (
+            <LadderPodium
+              rows={leaderboardRows}
+              board={board}
+              isCurrentUser={isCurrentUser}
+              currentPilotPortrait={currentPilotPortrait}
+              pickedUserId={compareTarget?.userId ?? null}
+              onPick={openCompare}
+              onShowMyRank={showMyRank}
+            />
           ) : null}
-        />
 
-        {isLoading ? <LeaderboardTableSkeleton /> : null}
-
-        {!isLoading && loadError ? (
-          <div className="leaderboardStatusCard" role="alert">
-            <p className="leaderboardStatusTitle">Ladder unavailable</p>
-            <p className="muted">{loadError}</p>
-            <button type="button" className="leaderboardRetryButton" onClick={async (event) => {
-              const source = event.currentTarget
-              signalAction(source, { state: "pending", eventName: FEEDBACK_EVENTS.RETRY })
-              const succeeded = await loadLeaderboard()
-              signalAction(source, {
-                state: succeeded ? "confirmed" : "denied",
-                eventName: succeeded ? FEEDBACK_EVENTS.ACTION_CONFIRM : FEEDBACK_EVENTS.ACTION_DENY,
-              })
-            }}>
-              Retry
-            </button>
-          </div>
-        ) : null}
-
-        {!isLoading && !loadError && sortedRows.length === 0 ? (
-          resultsQuery && !(view === "aroundMe" && !selfRank) ? (
-            // An empty search result is not an empty Ladder: say what was searched and offer a way back.
-            // Around Me only searches the players near your rank, so it says so and offers the full Ladder.
-            <div className="leaderboardStatusCard leaderboardNoMatch" role="status" aria-live="polite">
-              <p className="leaderboardStatusTitle">
-                {view === "aroundMe"
-                  ? <>Around Me found no players matching “{resultsQuery}”.</>
-                  : <>No players match “{resultsQuery}”.</>}
-              </p>
-              <p className="muted">
-                {view === "aroundMe"
-                  ? "Around Me only searches a small window of players near your rank. Search all players to look across the whole Ladder."
-                  : "Check the spelling, or clear the search box to see the full Ladder."}
-              </p>
-              {view === "aroundMe" ? (
-                <button type="button" className="secondaryButton" onClick={(event) => handleViewChange("top", event.currentTarget)}>
-                  Search all players
-                </button>
-              ) : null}
-            </div>
-          ) : view === "aroundMe" ? (
-            // Around Me centres on your own standing, which needs a placed rank.
-            <div className="leaderboardStatusCard" role="status" aria-live="polite">
-              <p className="leaderboardStatusTitle">{needsReactionTime ? "Record a reaction time to join this board." : "You don't have a Ladder spot yet."}</p>
-              <p className="muted">{needsReactionTime ? "Complete a round with a hit to record your reaction time." : "Finish your placement matches to see the players around you."}</p>
-              <button type="button" className="secondaryButton" onClick={(event) => handleViewChange("top", event.currentTarget)}>
-                Show top players
+          <div className="ladderMixTools">
+            <div className="ladderMixViews" role="group" aria-label="Ladder view">
+              <button
+                type="button"
+                className={view === "top" ? "isActive" : undefined}
+                aria-pressed={view === "top"}
+                onClick={(event) => handleViewChange("top", event.currentTarget)}
+              >
+                Top Players
+              </button>
+              <button
+                type="button"
+                className={view === "aroundMe" ? "isActive" : undefined}
+                aria-pressed={view === "aroundMe"}
+                onClick={(event) => handleViewChange("aroundMe", event.currentTarget)}
+              >
+                Around Me
               </button>
             </div>
-          ) : (
-            <div className="leaderboardStatusCard" role="status" aria-live="polite">
-              <p className="leaderboardStatusTitle">{board === "reaction" ? "No reaction times recorded yet." : "No ranked players yet."}</p>
-              <p className="muted">{board === "reaction" ? "Placed players appear here after recording a reaction time." : "Finish your placement matches to start populating the ladder."}</p>
+            {hasRows ? <p className="ladderMixEndnote">{endnote}</p> : null}
+          </div>
+
+          {isLoading ? <LeaderboardTableSkeleton /> : null}
+
+          {!isLoading && loadError ? (
+            <div className="ladderMixStatus" role="alert">
+              <p className="ladderMixStatusTitle">Ladder unavailable</p>
+              <p>{loadError}</p>
+              <button type="button" className="ladderMixCta" onClick={async (event) => {
+                const source = event.currentTarget
+                signalAction(source, { state: "pending", eventName: FEEDBACK_EVENTS.RETRY })
+                const succeeded = await loadLeaderboard()
+                signalAction(source, {
+                  state: succeeded ? "confirmed" : "denied",
+                  eventName: succeeded ? FEEDBACK_EVENTS.ACTION_CONFIRM : FEEDBACK_EVENTS.ACTION_DENY,
+                })
+              }}>
+                Retry
+              </button>
             </div>
-          )
-        ) : null}
+          ) : null}
 
-        {nearMeData ? (
-          <NearMeSection
-            rows={nearMeData.rows}
-            selfRank={nearMeData.selfRank}
-            mmrGap={nearMeData.mmrGap}
-          />
-        ) : null}
+          {!isLoading && !loadError && sortedRows.length === 0 ? (
+            resultsQuery && !(view === "aroundMe" && !selfRank) ? (
+              // An empty search result is not an empty Ladder: say what was searched and offer a way back.
+              // Around Me only searches the players near your rank, so it says so and offers the full Ladder.
+              <div className="ladderMixStatus" role="status" aria-live="polite">
+                <p className="ladderMixStatusTitle">
+                  {view === "aroundMe"
+                    ? <>Around Me found no players matching “{resultsQuery}”.</>
+                    : <>No players match “{resultsQuery}”.</>}
+                </p>
+                <p>
+                  {view === "aroundMe"
+                    ? "Around Me only searches a small window of players near your rank. Search all players to look across the whole Ladder."
+                    : "Check the spelling, or clear the search box to see the full Ladder."}
+                </p>
+                {view === "aroundMe" ? (
+                  <button type="button" className="ladderMixCta" onClick={(event) => handleViewChange("top", event.currentTarget)}>
+                    Search all players
+                  </button>
+                ) : null}
+              </div>
+            ) : view === "aroundMe" ? (
+              // Around Me centres on your own standing, which needs a placed rank.
+              <div className="ladderMixStatus" role="status" aria-live="polite">
+                <p className="ladderMixStatusTitle">{needsReactionTime ? "Record a reaction time to join this board." : "You don't have a Ladder spot yet."}</p>
+                <p>{needsReactionTime ? "Complete a round with a hit to record your reaction time." : "Finish your placement matches to see the players around you."}</p>
+                <button type="button" className="ladderMixCta" onClick={(event) => handleViewChange("top", event.currentTarget)}>
+                  Show top players
+                </button>
+              </div>
+            ) : (
+              <div className="ladderMixStatus" role="status" aria-live="polite">
+                <p className="ladderMixStatusTitle">{board === "reaction" ? "No reaction times recorded yet." : "No ranked players yet."}</p>
+                <p>{board === "reaction" ? "Placed players appear here after recording a reaction time." : "Finish your placement matches to start populating the ladder."}</p>
+              </div>
+            )
+          ) : null}
 
-        {!isLoading && !loadError && sortedRows.length > 0 ? (
-          <>
-            <ol className="ladderPlates" aria-label={`Ladder sorted by ${activeSortLabel}`}>
-              {sortedRows.map((player) => {
-                const isCurrentUser = isCurrentUserRow(player, currentUserId, currentUsername)
-                const isPodium = player.rank <= 3
-                const plateClassName = [
-                  "ladderPlate",
-                  isPodium ? `isRank${player.rank}` : "",
-                  isCurrentUser ? "isCurrentUser" : "",
-                ].filter(Boolean).join(" ")
-                const stats = SORTABLE_COLUMNS.map((column) => ({
-                  ...column,
-                  value: formatLadderStat(player, column.key),
-                }))
-                const heroStat = stats.find((stat) => stat.key === sortConfig.key) ?? stats[0]
+          {hasRows ? (
+            <>
+              <div className="ladderMixBar">
+                <span aria-hidden="true">#</span>
+                <span aria-hidden="true">Pilot</span>
+                <span className="ladderMixBarTier" aria-hidden="true">Tier</span>
+                <span className="ladderMixBarStat" aria-hidden="true">{getSortLabel(secondaryStatKey)}</span>
+                <button
+                  type="button"
+                  className="ladderMixSortFlip"
+                  aria-label={`Sorted by ${activeSortLabel}, flip order`}
+                  onClick={() => handleSort(sortConfig.key)}
+                >
+                  {activeSortLabel} <span aria-hidden="true">{sortConfig.direction === "asc" ? "↑" : "↓"}</span>
+                </button>
+              </div>
+              <ol className="ladderPlates" aria-label={`Ladder sorted by ${activeSortLabel}`}>
+                {sortedRows.map((player) => {
+                  const isSelf = isCurrentUser(player)
+                  const isPicked = !isSelf && compareTarget?.userId === player.userId
+                  const plateClassName = [
+                    "ladderPlate",
+                    player.rank <= 3 ? `isRank${player.rank}` : "",
+                    isSelf ? "isCurrentUser" : "",
+                    isPicked ? "isPicked" : "",
+                  ].filter(Boolean).join(" ")
+                  const stats = SORTABLE_COLUMNS.map((column) => ({
+                    ...column,
+                    value: formatLadderStat(player, column.key),
+                  }))
+                  const heroStat = stats.find((stat) => stat.key === sortConfig.key) ?? stats[0]
 
-                return (
-                  <li key={`${player.userId}-${player.rank}`} className={plateClassName}>
-                    <span className="ladderPlateRank"><RankDisplay rank={player.rank} /></span>
-                    <div className="leaderboardEntryHoverWrap ladderPlateIdentity" onMouseEnter={(event) => positionLadderCard(event.currentTarget)} onFocus={(event) => positionLadderCard(event.currentTarget)}>
-                      {isCurrentUser ? (
+                  return (
+                    <li
+                      key={`${player.userId}-${player.rank}`}
+                      className={plateClassName}
+                      onClick={(event) => {
+                        // The whole row picks the player; its own buttons and links keep their jobs.
+                        if (event.target.closest("a, button")) return
+                        if (isSelf) return showMyRank()
+                        openCompare(player, event.currentTarget.querySelector(".leaderboardPlayerName"))
+                      }}
+                    >
+                      <span className="ladderPlateRank">{formatNumericValue(player.rank)}</span>
+                      <div className="leaderboardEntryHoverWrap ladderPlateIdentity" onMouseEnter={(event) => positionLadderCard(event.currentTarget)} onFocus={(event) => positionLadderCard(event.currentTarget)}>
                         <button
                           type="button"
                           className="leaderboardPlayerName"
-                          onClick={() => handleProfileOpen(true)}
-                          aria-label={`Open ${player.username} profile`}
+                          aria-pressed={isSelf ? undefined : isPicked}
+                          aria-label={isSelf ? "Show my rank" : `Compare with ${player.username}`}
+                          onClick={isSelf ? showMyRank : (event) => openCompare(player, event.currentTarget)}
                         >
-                          <PlayerPortrait name={player.username} size={44} className="leaderboardPlayerPortrait" />
+                          <PlayerPortrait name={player.username} portrait={isSelf ? currentPilotPortrait : undefined} size={64} className="leaderboardPlayerPortrait" />
                           <span className="ladderPlayerLabel">{player.username}</span>
-                          <span className="leaderboardYouBadge">YOU</span>
+                          {isSelf ? <span className="leaderboardYouBadge">YOU</span> : null}
                         </button>
-                      ) : (
-                        <span className="leaderboardPlayerName" tabIndex={0} aria-label={`${player.username} player details`}>
-                          <PlayerPortrait name={player.username} size={44} className="leaderboardPlayerPortrait" />
-                          <span className="ladderPlayerLabel">{player.username}</span>
-                        </span>
-                      )}
-                      <TierBadge tierLabel={player.rankLabel} className="leaderboardTierBadge" />
-                      <div className="leaderboardEntryHoverCard">
-                        <PlayerHoverCard
-                          username={player.username}
-                          className="ladderPlayerHoverCard"
-                          ladder
-                          rankProgress={player.rankProgress}
-                          rankLabel={player.rankLabel}
-                          rankMmr={player.mmr}
-                          coins={player.coins}
-                          level={player.level}
-                          accuracyPercent={player.accuracyPercent}
-                          bestScore={player.bestScore}
-                          bestStreak={player.bestStreak}
-                          rankedRounds={player.rankedRounds}
-                        />
-                      </div>
-                    </div>
-                    <dl className="ladderPlateStats">
-                      {stats.filter((stat) => stat.key !== heroStat.key).map((stat) => (
-                        <div key={stat.key} className="ladderPlateStat">
-                          <dt>{stat.label}</dt>
-                          <dd>{stat.value}</dd>
+                        <div className="leaderboardEntryHoverCard">
+                          <PlayerHoverCard
+                            username={player.username}
+                            profileImage={isSelf ? { pilotPortrait: currentPilotPortrait } : null}
+                            className="ladderPlayerHoverCard"
+                            ladder
+                            rankProgress={player.rankProgress}
+                            rankLabel={player.rankLabel}
+                            rankMmr={player.mmr}
+                            coins={player.coins}
+                            level={player.level}
+                            accuracyPercent={player.accuracyPercent}
+                            bestScore={player.bestScore}
+                            bestStreak={player.bestStreak}
+                            rankedRounds={player.rankedRounds}
+                          />
                         </div>
-                      ))}
-                    </dl>
-                    <div className="ladderPlateEnd">
-                      <div className="ladderPlateHero">
-                        <strong>{heroStat.value}</strong>
-                        <small>{heroStat.label}</small>
                       </div>
-                      {!isCurrentUser ? (
+                      <TierBadge tierLabel={player.rankLabel} className="ladderPlateTier" />
+                      {/* Every stat stays readable by screen readers; one extra column shows on screen. */}
+                      <dl className="ladderPlateStats">
+                        {stats.filter((stat) => stat.key !== heroStat.key).map((stat) => (
+                          <div key={stat.key} className={`ladderPlateStat${stat.key === secondaryStatKey ? " isShown" : ""}`}>
+                            <dt>{stat.label}</dt>
+                            <dd>{stat.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <span className="ladderPlateHero">
+                        <span className="uiVisuallyHidden">{heroStat.label} </span>{heroStat.value}
+                      </span>
+                      {!isSelf ? (
                         <Link
                           className="ladderPlateDuel"
                           to={`/challenges?rival=${encodeURIComponent(player.username)}`}
-                          aria-label={`Challenge ${player.username} to a ghost duel`}
+                          aria-label={`Set up a ghost duel with ${player.username}`}
+                          title={`Open Duels to send ${player.username} a ghost duel`}
                         >
                           <Sword weight="fill" aria-hidden="true" />
-                          Duel
                         </Link>
-                      ) : null}
-                    </div>
-                  </li>
-                )
-              })}
-            </ol>
-          </>
-        ) : null}
+                      ) : <span className="ladderPlateDuelGap" aria-hidden="true" />}
+                    </li>
+                  )
+                })}
+              </ol>
+            </>
+          ) : null}
 
-      </section>
+          {view === "top" && totalPages > 1 ? (
+            <nav className="ladderMixPages" aria-label="Ladder pagination">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={(event) => handlePageChange(page - 1, event.currentTarget)}
+              >
+                Previous
+              </button>
+              <span>Page {page} of {totalPages}</span>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={(event) => handlePageChange(page + 1, event.currentTarget)}
+              >
+                Next
+              </button>
+            </nav>
+          ) : null}
+
+          <SeasonNote season={season} fieldTotalCount={fieldTotalCount} />
+        </div>
+      </div>
     </div>
   )
 }

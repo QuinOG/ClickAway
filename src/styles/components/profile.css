@@ -1,112 +1,180 @@
-/* Steel competitor plate and open instrument bank. Keep Profile rules here. */
-.profilePageCenter { width: min(1140px, 100%); --profile-muted: #c2d0dd; }
-.profileCockpit { --rank-accent: #ffdb83; --rank-accent-rgb: 255, 219, 131; width: 100%; min-width: 0; }
-.profileCockpitGrid { display: none; }
-.profileSheet { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: stretch; }
-.profileCompetitorCard { display: grid; justify-items: center; align-content: start; gap: 12px; min-width: 0; align-content: space-evenly; padding: 44px 36px; border: 0 solid transparent; border-image: url('/art/profile/player-card.png') 100 fill / 50px / 0 stretch; text-align: center; }
-.profileIdentityDetails { display: contents; }
-.profilePortraitSlab { align-self: center; position: relative; margin: 8px 18px 0; }
-.profileAvatar { width: 186px; height: 186px; display: grid; place-items: center; overflow: hidden; border-radius: 18px; }
-.profileAvatar > * { width: 100%; height: 100%; }
-.profileAvatarImage { display: block; object-fit: cover; }
-.profileRankCrest { position: absolute; width: 76px; height: 76px; right: -26px; bottom: -12px; display: grid; place-items: center; filter: drop-shadow(0 4px 3px #030810); }
-.profileRankCrestImage { width: 100%; height: 100%; object-fit: contain; }
-.profileRankCrestFallback { color: #e8f4ff; font: 44px var(--ca-font-display); }
-.profilePlayerName { max-width: 100%; margin: 6px 0 0; color: #fff; font: 40px/1.1 var(--ca-font-display); text-transform: uppercase; overflow-wrap: anywhere; text-shadow: 0 3px #030a12; }
-.profileDivisionPlate { display: grid; gap: 7px; margin: 4px 0; }
-.profileRankTitle { color: #ffdd87; font: 30px/1.1 var(--ca-font-display); }
-.profileDivisionPlate span { color: var(--profile-muted); font-size: 13px; line-height: 1.5; }
-.profileXpReadout { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; width: 100%; color: var(--profile-muted); font-size: 13px; }
-.profileXpReadout strong { color: #fff0be; }
-.profileXpReadout > .gameProgress { flex-basis: 100%; margin-top: 4px; }
-.profileHeaderResources { display: flex; justify-content: center; width: 100%; }
-.profileTextAction { min-height: 36px; padding: 6px 12px; border: 0; background: none; color: #cfdfed; font: 13px var(--ca-font-ui); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-.profileTextAction:hover { color: #ffe19a; }
-.profileSheetMain { display: grid; align-content: start; gap: 22px; min-width: 0; padding-top: 12px; }
-.profilePanelHeading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-.profileSectionKicker { color: #e7ca83; font-size: 13px; line-height: 1.5; }
-.profilePanelHeading h2 { margin: 5px 0 0; color: #fff; font: 28px/1.2 var(--ca-font-display); text-shadow: 0 2px #030a12; }
-.profileAttributeList { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; }
-.profileAttributes { padding: 28px 30px 24px; border: 0 solid transparent; border-image: url('/art/profile/attr-plate.png') 64 fill / 32px / 0 stretch; }
-.profileAttributes .profilePanelHeading { margin-bottom: 8px; }
-.profileAttribute { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 8px; text-align: center; }
-.profileAttributeLabel { order: 3; display: grid; gap: 4px; max-width: 100%; }
-.profileAttributeLabel strong { color: #edf6ff; font: 16px/1.3 var(--ca-font-display); }
-.profileAttributeDial { order: 1; width: 110px; max-width: 100%; overflow: visible; margin-bottom: 8px; }
-.profileDialTrack { fill: none; stroke: #07131f; stroke-width: 10; }
-.profileDialFill { fill: none; stroke: #6dd6f2; stroke-width: 8; filter: drop-shadow(0 0 3px #4ab5de66); }
-.profileDialTick { stroke: #a8c9dc; stroke-width: 1.5; }
-.profileDialNeedle { stroke: #ff987a; stroke-width: 3; stroke-linecap: round; }
-.profileDialHub { fill: #dce7ee; stroke: #050c16; stroke-width: 2; }
-.profileAttributeValue { order: 2; margin-bottom: 8px; color: #fff; font: clamp(23px, 2.3vw, 32px)/1.2 var(--ca-font-display); white-space: nowrap; }
-.profileInstrumentTag { order: 4; margin-top: 7px; color: #ffdf8a; font-size: 13px; }
-.profileAttribute.isStrongest .profileDialFill { stroke: #ffce6f; }
-.profileSignalBand { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; min-width: 0; }
-.profileSignalBand > section { min-width: 0; }
-.profileFormPanel { grid-column: 1 / -1; }
-.profileMiniHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.profileMiniHeading > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; min-width: 0; }
-.profileMiniHeading h2 { margin: 0; color: #f2f8ff; font: 18px var(--ca-font-display); }
-.profileMiniHeading > strong { font-size: 15px; white-space: nowrap; }
-.profileMiniHeading .isPositive { color: #9de4bd; }
-.profileMiniHeading .isNegative { color: #ffaba0; }
-.profileFormTokens { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 7px; margin: 12px 0 0; padding: 0; list-style: none; }
-.profileFormToken { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 104px; padding: 12px 4px; border: 0 solid transparent; border-image: url('/art/history/ticket.png') 52 fill / 15px / 0 stretch; color: #eff4ff; text-align: center; }
-.profileFormToken.isRanked { border-image-source: url('/art/history/ticket-ranked.png'); }
-.profileFormToken.isPractice { border-image-source: url('/art/history/ticket-practice.png'); }
-.profileReceiptMode { color: #d5e7f7; font-size: 13px; line-height: 1.2; }
-.profileStampScore { color: #fff; font: 20px var(--ca-font-display); }
-.profileStampOutcome { color: #a3edc3; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
-.profileFormToken.isLoss .profileStampOutcome { color: #ffb6a5; }
-/* Steel plate: lettering and gauges sit slightly raised on the milled-out face */
-.profileAttributes .profilePanelHeading h2 { background: linear-gradient(180deg, #ffffff 0%, #f2f5f7 50%, #cdd5d9 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; filter: drop-shadow(0 -1px 0 #ffffff2e) drop-shadow(0 1px 0 #3a444a) drop-shadow(0 2px 2px #00000080); }
-.profileAttributes .profileAttributeValue { background: linear-gradient(180deg, #ffffff 0%, #f2f5f7 50%, #cdd5d9 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; filter: drop-shadow(0 -1px 0 #ffffff2e) drop-shadow(0 1px 0 #3a444a) drop-shadow(0 2px 2px #00000080); }
-.profileAttributes .profileAttributeLabel strong { color: #e8eef1; text-shadow: 0 -1px 0 #ffffff1f, 0 1px 0 #05080a, 0 2px 2px #00000066; }
-.profileAttributes .profileInstrumentTag { color: #ffdf8a; text-shadow: 0 1px 0 #2a1800, 0 2px 2px #00000066; }
-.profileAttributes .profileAttributeDial { filter: drop-shadow(0 1px 0 #05080a) drop-shadow(0 2px 2px #00000066); }
-/* Tickets: one print baseline, ink tinted to each ticket */
-.profileFormToken { display: grid; grid-template-rows: 16px 24px 16px; align-content: center; justify-items: center; gap: 5px; }
-.profileReceiptMode { grid-row: 1; font-size: 12px; font-weight: 600; color: #cfe3f7; text-shadow: 0 1px 0 #001b4c; }
-.profileStampScore { grid-row: 2; font-size: 22px; line-height: 24px; color: #e2f3ff; text-shadow: 0 1px 0 #001b4c; }
-.profileStampOutcome { grid-row: 3; text-shadow: 0 1px 0 #0008; }
-.profileFormToken.isRanked .profileReceiptMode { color: #ffe7a6; text-shadow: 0 1px 0 #442700; }
-.profileFormToken.isRanked .profileStampScore { color: #fff1bd; text-shadow: 0 1px 0 #442700; }
-.profileFormToken.isRanked .profileStampOutcome { color: #c7f4cd; }
-.profileFormToken.isRanked.isLoss .profileStampOutcome { color: #ffd0b6; }
-.profileFormToken.isPractice .profileReceiptMode { color: #c5f5df; text-shadow: 0 1px 0 #003429; }
-.profileFormToken.isPractice .profileStampScore { color: #dcfff0; text-shadow: 0 1px 0 #003429; }
-.profileBuildSignature, .profileNearestGoal { display: flex; align-items: start; gap: 12px; padding-top: 4px; }
-.profilePanelEmblem { flex: none; display: block; width: 38px; margin-top: 6px; }
-.profilePanelEmblem .gameIcon { width: 38px; height: 38px; }
-.profileBuildSignature > div, .profileNearestGoal > div { flex: 1; min-width: 0; }
-.profileSignalBand h2 { margin: 3px 0 0; color: #fff; font: 18px/1.3 var(--ca-font-display); overflow-wrap: anywhere; }
-.profileBuildMetrics, .profileEmptySignal { margin: 8px 0 0; color: var(--profile-muted); font-size: 13px; line-height: 1.6; }
-.profileEmptySignal { grid-column: 1/-1; }
-.profileAchievementsSection { min-width: 0; margin-top: 28px; padding: 40px 64px; border: 0 solid transparent; border-image: url('/art/profile/trophy-cabinet.png') 120 140 fill / 48px 56px / 0 stretch; scroll-margin-top: 20px; }
-.profileStatsSectionTitle { margin: 0; color: #fff0c1; font: 23px/1.3 var(--ca-font-display); }
-.profilePageCenter :is(button, a):focus-visible { outline: 2px solid #8fe8ff; outline-offset: 4px; }
-.profilePageCenter .gameProgressValue, .profilePageCenter .gameProgressText { font-size: 13px; }
-@media (min-width: 701px) and (max-width: 1100px) {
-    .profileSheet { grid-template-columns: minmax(0,1fr); }
-    .profileCompetitorCard { grid-template-columns: 220px minmax(0,1fr); gap: 18px; text-align: left; }
-    .profileIdentityDetails { display: grid; gap: 10px; min-width: 0; width: 100%; }
-    .profileHeaderResources { justify-content: start; }
-    .profileDivisionPlate { gap: 6px; }
+/* Profile, approved A2.2 card with match modes (docs/mockups/profile-approved.html).
+   Sizes use --u, which is 1cqw of the page column on desktop, so the card scales like the mockup. */
+.profilePageCenter { width: min(1120px, 100%); container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+
+.profileCard {
+  --u: 1cqw;
+  --pf-lime: #ceff12;
+  --pf-ink: #fff7dc;
+  --pf-muted: #d8bfeb;
+  --pf-bold: "Shop Bold", Impact, sans-serif;
+  --pf-marker: "Shop Marker", "Shop Bold", sans-serif;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  color: var(--pf-ink);
+  font: italic calc(2.45 * var(--u))/1 var(--pf-bold);
+  background: radial-gradient(ellipse at 75% 0, #44124d, transparent 72%), #12061d;
 }
-@media (max-width: 700px) {
-    .profileSheet { grid-template-columns: minmax(0,1fr); gap: 18px; }
-    .profileCompetitorCard { padding: 44px 36px; }
-    .profileAvatar { width: 186px; height: 186px; }
-    .profileSheetMain { padding: 0; }
-    .profileSignalBand { grid-template-columns: minmax(0,1fr); }
-    .profileAttributeList { grid-template-columns: repeat(2,minmax(0,1fr)); }
-    .profileAttributes { padding: 26px 22px 22px; border-image-source: url('/art/profile/attr-plate-tall.png'); }
-    .profileSectionKicker, .profileReceiptMode, .profileStampOutcome { font-size: 12px; }
-    .profileFormTokens { grid-template-columns: repeat(4,minmax(0,1fr)); }
-    .profileFormToken { min-height: 98px; }
-    .profileAchievementsSection { padding: 36px 40px; border-image-source: url('/art/profile/trophy-cabinet-phone.png'); }
-    .profileStatsSectionTitle { font-size: 21px; }
+.profileCard::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(#d349ff 16%, transparent 18%) 0 0 / calc(.85 * var(--u)) calc(.85 * var(--u)); opacity: .15; mask-image: linear-gradient(135deg, #000, transparent 55%, #000); pointer-events: none; }
+
+.profileCard small { display: block; color: var(--pf-muted); font: normal calc(1.85 * var(--u))/1.35 var(--pf-bold); letter-spacing: calc(.04 * var(--u)); }
+.profileCard b { color: var(--pf-lime); font-weight: 400; }
+.profileCard h1, .profileCard h2:not(#build-signature-title) {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  font: calc(3 * var(--u))/.98 var(--pf-marker);
+  transform: rotate(-4deg);
+  text-shadow: calc(.3 * var(--u)) calc(.4 * var(--u)) #10041c;
 }
-@media (max-width: 600px) {
-    .profilePageCenter .profileCompetitorCard .profilePlayerName { max-width: 100%; overflow: visible; overflow-wrap: anywhere; line-height: 1.2; }
+
+/* Top: portrait hero and summary */
+.profileTop { position: relative; display: grid; grid-template-columns: 39% 61%; background: linear-gradient(95deg, #26073200, #210c33de 44%, #14061cf2), url("/art/arena/stadium.webp") center / cover; }
+.profileHero {
+  position: relative;
+  overflow: hidden;
+  min-height: calc(30 * var(--u));
+  background: repeating-conic-gradient(from 14deg at 45% 54%, #fffded26 0 4deg, transparent 4deg 15deg), radial-gradient(ellipse, #ffed79, #ff7840 44%, #ec2360 70%, #8b18a3);
+  clip-path: polygon(0 0, 100% 0, 89% 100%, 0 100%);
+}
+.profileHero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(#280833 19%, transparent 22%) 0 0 / calc(.85 * var(--u)) calc(.85 * var(--u)); opacity: .45; mask-image: linear-gradient(135deg, #000, transparent 55%, #000); }
+.profileHero::after { content: ""; position: absolute; inset: 0; background: var(--pf-lime); clip-path: polygon(98.7% 0, 100% 0, 89% 100%, 87.7% 100%); }
+.profileHero .profileHeroImage { position: absolute; left: -2%; bottom: -9%; width: 97%; height: auto; filter: drop-shadow(calc(.6 * var(--u)) calc(.55 * var(--u)) 0 #220d30); }
+.profilePortraitAction {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(1.7 * var(--u));
+  left: calc(1.7 * var(--u));
+  padding: var(--u) calc(2.5 * var(--u));
+  color: #1a0923;
+  background: var(--cs-selected);
+  box-shadow: calc(.45 * var(--u)) calc(.45 * var(--u)) #180722;
+  font: italic calc(2 * var(--u))/1 var(--pf-bold);
+  text-decoration: none;
+  transform: rotate(-4deg) skew(-10deg);
+}
+.profilePortraitAction:hover { background: #e4ff74; }
+
+.profileSummary { display: grid; gap: calc(1.5 * var(--u)); align-content: center; min-width: 0; padding: calc(2.4 * var(--u)) calc(3 * var(--u)) calc(1.4 * var(--u)) calc(.7 * var(--u)); }
+.profileIdentity { display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u)); min-width: 0; padding-bottom: calc(.5 * var(--u)); }
+.profileCard .profilePlayerName { font-size: calc(6.3 * var(--u)); overflow-wrap: anywhere; }
+.profileCard h1::after { content: ""; position: absolute; left: 15%; bottom: -8%; width: 85%; height: 13%; background: var(--pf-lime); clip-path: polygon(0 90%, 83% 0, 70% 40%, 100% 24%, 25% 100%, 35% 62%); }
+.profileRank { display: flex; flex: none; align-items: center; gap: calc(.8 * var(--u)); color: #7bfaff; font-size: calc(2.85 * var(--u)); text-transform: uppercase; }
+.profileRankCrest { width: calc(7.8 * var(--u)); height: calc(7.8 * var(--u)); object-fit: contain; }
+
+.profileXpLabel { display: flex; align-items: baseline; justify-content: space-between; gap: var(--u); color: var(--pf-lime); text-transform: uppercase; }
+.profileTrack { height: calc(1.1 * var(--u)); margin-top: calc(.7 * var(--u)); background: #51325e; transform: skew(-13deg); }
+.profileTrack i { display: block; height: 100%; background: var(--pf-lime); }
+
+.profileStats { display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u)); margin: 0; padding: calc(1.6 * var(--u)) 0 0; border-top: 1px solid #67346b; font-size: calc(4.2 * var(--u)); }
+.profileStats dt small { margin: 0; text-transform: uppercase; }
+.profileStats dd { margin: 0; white-space: nowrap; }
+
+.profileBuild { display: flex; align-items: center; gap: calc(1.2 * var(--u)); padding-top: calc(1.2 * var(--u)); border-top: 1px solid #64326b; font-size: calc(2.6 * var(--u)); }
+.profileBuildName { display: flex; align-items: center; gap: calc(2 * var(--u)); min-width: 0; margin-right: var(--u); }
+.profileBuildName h2 { margin: 0; font: inherit; overflow-wrap: anywhere; }
+.profileBuildParts { display: flex; gap: calc(1.2 * var(--u)); margin: 0; padding: 0; list-style: none; }
+.profileBuildParts img { display: block; width: auto; height: calc(4 * var(--u)); }
+
+.profileLink { margin-left: auto; color: var(--pf-lime); font: italic calc(2.1 * var(--u))/1 var(--pf-bold); text-decoration: none; white-space: nowrap; }
+.profileLink:hover { text-decoration: underline; text-underline-offset: .2em; }
+
+/* Lower band: form chart and round medals */
+.profileLower { display: flex; align-items: stretch; gap: calc(3 * var(--u)); padding: calc(2.5 * var(--u)) calc(3 * var(--u)); background: linear-gradient(101deg, #260d36, #100619 57%, #491443 57%); border-top: 1px solid #954599; }
+.profileRow { display: flex; align-items: center; gap: var(--u); }
+.profileRow b { margin-left: auto; font-size: calc(2.1 * var(--u)); white-space: nowrap; }
+.profileForm { flex: 1; min-width: 0; }
+.profileBars { display: flex; gap: var(--u); margin: calc(1.6 * var(--u)) 0 0; padding: 0; list-style: none; background: repeating-linear-gradient(0deg, #835b952f 0 1px, transparent 1px calc(4 * var(--u))) 0 0 / 100% calc(13.5 * var(--u)) no-repeat; }
+.profileBars > li { flex: 1; min-width: 0; display: grid; gap: calc(.7 * var(--u)); }
+.profileBarSlot { display: flex; align-items: flex-end; height: calc(13.5 * var(--u)); }
+.profileBar { position: relative; flex: 1; text-align: center; font-size: calc(1.82 * var(--u)); background: linear-gradient(#b659ff, #571d91); border-top: calc(.35 * var(--u)) solid #efbfff; transform: skew(-6deg); }
+.profileBarScore { position: absolute; left: 0; right: 0; top: calc(-2.6 * var(--u)); white-space: nowrap; }
+.profileBars > li:last-child .profileBar { background: linear-gradient(#cdff16, #739618); border-color: #efffad; color: var(--pf-lime); box-shadow: 0 0 calc(2.5 * var(--u)) #ccff1222; }
+.profileCard .profileBarMode { text-align: center; font-size: calc(1.7 * var(--u)); color: #d7c4e5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profileEmptySignal { margin: calc(2 * var(--u)) 0 0; color: var(--pf-muted); font: normal calc(1.85 * var(--u))/1.4 var(--pf-bold); }
+
+.profileMedals { display: grid; align-content: space-between; gap: var(--u); width: 41%; padding-left: var(--u); }
+.profileMedals .profileRow b { color: #ffdc73; }
+.profileMedalList { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 0; list-style: none; }
+.profileCoin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  font-size: calc(7 * var(--u));
+  border-radius: 50%;
+  color: #501124;
+  background: linear-gradient(145deg, #fffad1 8%, #ffbc18 40%, #c85200 55%, #ffca21 80%);
+  box-shadow: 0 .045em 0 .045em #360b2e, inset 0 0 0 .035em #fff097, inset 0 0 0 .075em #bc4911, inset 0 0 0 .12em #ffe35a;
+  text-shadow: .02em .04em #fff6a2;
+  transform: rotate(-11deg);
+}
+.profileCoin > span:first-child { font: normal .37em/.9 var(--pf-marker); }
+.profileCoin::after { content: "\2605 \2605 \2605"; position: absolute; bottom: 15%; font: normal .115em Arial, sans-serif; }
+.profileCoin::before { content: "\2726"; position: absolute; right: -8%; top: -13%; color: #fff; font: normal .42em Arial, sans-serif; }
+.profileCoin.isSilver { filter: hue-rotate(160deg) saturate(.55); }
+.profileCoin.isPink { filter: hue-rotate(265deg); }
+.profileCoin.isCyan { filter: hue-rotate(150deg); }
+.profileCoin.isLocked { filter: grayscale(1); opacity: .68; outline: calc(.24 * var(--u)) dashed #fff; outline-offset: calc(.3 * var(--u)); }
+.profileCoin.isLocked::before { display: none; }
+.profileMedalGoal { font-size: calc(2 * var(--u)); }
+.profileMedalTrack { margin: 0; }
+.profileMedalTrack i { background: #ffb82a; }
+
+.profileFooter { display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u)); padding: calc(1.1 * var(--u)) calc(3 * var(--u)); background: #0d0616; border-top: 1px solid #492051; color: var(--pf-muted); font: normal calc(1.85 * var(--u))/1.35 var(--pf-bold); }
+.profileFooterActions { display: flex; align-items: center; gap: var(--u); }
+.profileTextAction { min-height: 32px; padding: 0 calc(.5 * var(--u)); border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.profileTextAction:hover { color: var(--pf-ink); text-decoration: underline; text-underline-offset: .2em; }
+.profileFooter .profileLink { margin-left: 0; font-size: inherit; }
+
+.profilePageCenter :is(a, button):focus-visible { outline: 2px solid #ceff12; outline-offset: 3px; }
+
+/* Achievement constellation keeps its tabs and carousel; the frame matches the card. */
+.profileAchievementsSection { min-width: 0; padding: 32px clamp(16px, 4cqw, 48px); background: radial-gradient(ellipse at 85% 0, #3f124d, transparent 62%), linear-gradient(115deg, #260d36, #100619); border-top: 4px solid #ceff12; scroll-margin-top: 20px; }
+.profileAchievementsSection .profileStatsSectionTitle { margin: 0; color: #fff7dc; font: 400 30px/1.18 var(--cs-marker); transform: rotate(-2deg); text-shadow: 3px 4px #10041c; }
+.profileAchievementsSection .achievementHeaderRow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-bottom: 18px; }
+.profileAchievementsSection .achievementCategoryTab {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-bottom: 3px solid #67346b;
+  color: #d8bfeb;
+  font: italic 18px/1 "Shop Bold", Impact, sans-serif;
+}
+.profileAchievementsSection .achievementCategoryTab.isSelected { color: #ceff12; border-color: currentColor; }
+
+/* Narrow columns: stack the card and switch to a fixed reading size. */
+@container (max-width: 759px) {
+  .profileCard { --u: clamp(6.4px, 2.1cqw, 8.4px); }
+  .profileTop { grid-template-columns: minmax(0, 1fr); }
+  .profileHero { min-height: 0; aspect-ratio: 5 / 4; max-height: 340px; clip-path: polygon(0 0, 100% 0, 100% 90%, 0 100%); }
+  .profileHero::after { clip-path: polygon(0 98.5%, 100% 88.5%, 100% 90%, 0 100%); }
+  .profileHero .profileHeroImage { left: 50%; width: min(86%, 380px); bottom: -8%; transform: translateX(-50%); }
+  .profilePortraitAction { top: 16px; bottom: auto; left: auto; right: 16px; font-size: 14px; padding: 8px 14px; }
+  .profileSummary { gap: 16px; padding: 20px 16px 18px; }
+  .profileIdentity { flex-wrap: wrap; }
+  .profileCard .profilePlayerName { font-size: clamp(34px, 11cqw, 52px); }
+  .profileStats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; padding-top: 14px; font-size: 30px; }
+  .profileBuild { flex-wrap: wrap; gap: 10px 14px; font-size: 20px; }
+  .profileBuildParts img { height: 40px; }
+  .profileLink { font-size: 16px; }
+  .profileLower { flex-direction: column; gap: 28px; padding: 22px 16px; background: linear-gradient(170deg, #260d36, #100619 60%, #491443); }
+  .profileCard h2:not(#build-signature-title) { font-size: 26px; }
+  .profileBars { gap: 3px; margin-inline: -6px; background-size: 100% 140px; }
+  .profileBarSlot { height: 140px; }
+  .profileBar { font-size: 11px; }
+  .profileBarScore { top: -20px; }
+  .profileCard .profileBarMode { font-size: 11px; letter-spacing: 0; }
+  .profileMedals { width: 100%; padding: 0; gap: 14px; }
+  .profileCoin { font-size: clamp(58px, 17cqw, 80px); }
+  .profileMedalGoal, .profileRow b { font-size: 15px; }
+  .profileTrack { height: 9px; }
+  .profileFooter { flex-wrap: wrap; padding: 10px 16px; font-size: 15px; }
+  .profileTextAction { min-height: 44px; }
+  .profileFooter .profileLink { min-height: 44px; display: inline-flex; align-items: center; }
+  .profileAchievementsSection { padding: 24px 16px; }
+  .profileAchievementsSection .profileStatsSectionTitle { font-size: 24px; }
 }

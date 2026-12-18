@@ -1,8 +1,10 @@
-import { ArrowRight, Coins, Lightning, Play } from "@phosphor-icons/react"
+import "./hotStreakProgression.css"
+import { Play } from "@phosphor-icons/react"
 import { motion } from "motion/react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useFeedbackPreferences } from "../../../../app/useFeedbackPreferences.js"
 import { FEEDBACK_EVENTS } from "../../../../constants/feedbackEvents.js"
+import { DIFFICULTY_IDS } from "../../../../constants/gameModesConfig.js"
 import TierBadge from "../../../../components/TierBadge.jsx"
 import { getLevelProgress, getRequiredXpForLevel } from "../../../../utils/progressionUtils.js"
 import {
@@ -14,37 +16,25 @@ import {
   useCountUpNumber,
   usePrefersReducedMotion,
 } from "./gameRoundOverlayMotionHooks.js"
+import { HotStreakBackdrop, HotStreakModeTag } from "./hotStreakSceneParts.jsx"
 
-const MotionDiv = motion.div
 const MotionSection = motion.section
 
-const OVERLAY_EASE = [0.22, 1, 0.36, 1]
 const XP_BAR_SEGMENT_DURATION_MS = 1000
 const LEVEL_UP_MESSAGE_DURATION_MS = 600
+// The XP bar starts filling once the track has risen in (mockup timing).
+const XP_BAR_START_DELAY_MS = 990
 
-function getCardVariants(prefersReducedMotion) {
+// The scene choreographs its own layers in CSS; the frame only fades.
+function getFrameVariants(prefersReducedMotion) {
   if (prefersReducedMotion) {
-    return {
-      hidden: { opacity: 1, y: 0, scale: 1 },
-      visible: { opacity: 1, y: 0, scale: 1 },
-      exit: { opacity: 1, y: 0, scale: 1 },
-    }
+    return { hidden: { opacity: 1 }, visible: { opacity: 1 }, exit: { opacity: 1 } }
   }
 
   return {
-    hidden: { opacity: 0, y: 56, scale: 0.88 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: { type: "spring", stiffness: 280, damping: 26, delay: 0.05 },
-    },
-    exit: {
-      opacity: 0,
-      y: -20,
-      scale: 0.97,
-      transition: { duration: 0.2, ease: [0.4, 0, 1, 1] },
-    },
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] } },
+    exit: { opacity: 0, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } },
   }
 }
 
@@ -161,7 +151,7 @@ function buildXpAnimationPlan({
   }
 }
 
-function XpProgressBar({
+function XpTrack({
   displayedLevel = 1,
   displayedXpInLevel = 0,
   displayedXpForNextLevel = 0,
@@ -179,45 +169,36 @@ function XpProgressBar({
     0,
     Math.min(100, (displayedXpInLevel / normalizedXpForNextLevel) * 100)
   )
-  const xpToNextLevel = Math.max(0, normalizedXpForNextLevel - normalizedDisplayedXp)
 
   return (
     <div
-      className={`gameOverXpProgress ${isAnimationComplete ? "isComplete" : "isAnimating"}`}
+      className={`hsTrack ${isAnimationComplete ? "isComplete" : "isAnimating"}`}
       aria-busy={!isAnimationComplete}
       data-step={animationStepIndex}
     >
-      <div className="gameOverXpProgressTop">
-        <div className="gameOverXpProgressTitleGroup">
-          <span className="gameOverXpProgressLevel">Level {normalizedLevel}</span>
-          <strong className="gameOverXpProgressPercent">{Math.round(progressPercent)}%</strong>
-        </div>
-        <span className="gameOverXpProgressSummary">
+      <div className="hsTrackLine">
+        <span>Level {normalizedLevel}</span>
+        <strong>
           {formatNumber(normalizedDisplayedXp)} / {formatNumber(normalizedXpForNextLevel)} XP
-        </span>
+        </strong>
       </div>
-      <div className="gameOverXpProgressEnds" aria-hidden="true">
-        <span>Lv {normalizedLevel}</span>
-        <span>Lv {normalizedLevel + 1}</span>
+      <div
+        className="hsBar"
+        role="progressbar"
+        aria-label={`Level ${normalizedLevel} progress`}
+        aria-valuemin={0}
+        aria-valuemax={normalizedXpForNextLevel}
+        aria-valuenow={normalizedDisplayedXp}
+      >
+        <i style={{ "--hs-pct": `${progressPercent}%` }} />
       </div>
-      <div className="gameOverXpProgressTrack">
-        <span
-          className="gameOverXpProgressFill"
-          style={{ width: `${progressPercent}%` }}
-        />
-      </div>
-      <div className="gameOverXpProgressFooter">
-        <span className="gameOverXpProgressRemaining">
-          {formatNumber(xpToNextLevel)} XP to Level {normalizedLevel + 1}
-        </span>
-        <span
-          className={`gameOverLevelUpMessage ${levelUpMessage ? "isVisible" : ""}`}
-          role="status"
-          aria-live="polite"
-        >
-          {levelUpMessage}
-        </span>
-      </div>
+      <span
+        className={`hsLevelUp ${levelUpMessage ? "isVisible" : ""}`}
+        role="status"
+        aria-live="polite"
+      >
+        {levelUpMessage}
+      </span>
     </div>
   )
 }
@@ -258,42 +239,57 @@ function getRankPathData(previousRankProgress = {}, projectedRankProgress = {}) 
   }
 }
 
-function RankMovementPath({
+function RankMovementStrip({
   previousRankProgress,
   projectedRankProgress,
   roundRankDelta,
-  prefersReducedMotion,
+  animatedRankDelta,
+  projectedRankLabel,
+  isPlacementReveal,
+  isPlacementMatch,
 }) {
   const path = getRankPathData(previousRankProgress, projectedRankProgress)
   const movementTone = roundRankDelta > 0 ? "positive" : roundRankDelta < 0 ? "negative" : "neutral"
-  const startPercent = Math.max(0, Math.min(100, path.startPercent))
-  const endPercent = Math.max(0, Math.min(100, path.endPercent))
 
   return (
     <section
-      className={`rewardRankPath is-${movementTone}`}
+      className={`hsStats is-${movementTone}`}
       aria-label={`Rank movement: ${path.startLabel} to ${path.endLabel}, ${formatSignedValue(roundRankDelta)} ${path.deltaUnit}, ${path.detail}`}
     >
-      <div className="rewardRankPathHeader">
-        <span>Rank movement</span>
-        <strong>{formatSignedValue(roundRankDelta)} {path.deltaUnit}</strong>
-      </div>
-      <div className="rewardRankPathLabels" aria-hidden="true">
-        <span>{path.startLabel}</span>
-        <ArrowRight weight="bold" />
-        <strong>{path.endLabel}</strong>
-      </div>
-      <div className="rewardRankTrack" aria-hidden="true">
-        <span className="rewardRankTrail" />
-        <span className="rewardRankMarker isStart" style={{ left: `${startPercent}%` }} />
-        <MotionDiv
-          className="rewardRankMarker isCurrent"
-          initial={prefersReducedMotion ? false : { left: `${startPercent}%` }}
-          animate={{ left: `${endPercent}%` }}
-          transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.48, duration: 0.82, ease: OVERLAY_EASE }}
-        />
-      </div>
-      <p>{path.detail}</p>
+      {isPlacementMatch ? (
+        <div>
+          <small>Placement Score</small>
+          <b>{`${animatedRankDelta} / ${PLACEMENT_MATCH_SCORE_MAX}`}</b>
+        </div>
+      ) : (
+        <div>
+          <small>Rank movement</small>
+          <b className={roundRankDelta > 0 ? "isGain" : undefined}>{formatSignedValue(roundRankDelta)} {path.deltaUnit}</b>
+        </div>
+      )}
+      {projectedRankProgress?.isPlacement ? (
+        <>
+          <div>
+            <small>Placement Status</small>
+            <b>{projectedRankProgress.tierLabel}</b>
+          </div>
+          <div>
+            <small>Placement Track</small>
+            <b>{formatRankProgressMeta(projectedRankProgress)}</b>
+          </div>
+        </>
+      ) : (
+        <>
+          <div>
+            <small>{isPlacementReveal ? "Placed Rank" : "Current Rank"}</small>
+            <TierBadge tierLabel={projectedRankLabel} className="gameOverTierBadge" />
+          </div>
+          <div>
+            <small>{projectedRankProgress?.isTopRank ? "Top Rank Rating" : "Division Progress"}</small>
+            <b>{formatRankProgressMeta(projectedRankProgress).replace(/\.$/, "")}</b>
+          </div>
+        </>
+      )}
     </section>
   )
 }
@@ -316,10 +312,10 @@ export default function RewardsModal({
   onContinue,
   onChooseMode,
 }) {
-  const { emitFeedback } = useFeedbackPreferences()
+  const { effectivePreferences, emitFeedback } = useFeedbackPreferences()
   const prefersReducedMotion = usePrefersReducedMotion()
   const buttonRef = useRef(null)
-  const cardVariants = useMemo(() => getCardVariants(prefersReducedMotion), [prefersReducedMotion])
+  const frameVariants = useMemo(() => getFrameVariants(prefersReducedMotion), [prefersReducedMotion])
 
   useEffect(() => {
     emitFeedback(FEEDBACK_EVENTS.REWARD, {
@@ -370,17 +366,17 @@ export default function RewardsModal({
 
   const animatedXp = useCountUpNumber(roundXpEarned, {
     durationMs: 500,
-    delayMs: 80,
+    delayMs: 520,
     disabled: prefersReducedMotion,
   })
   const animatedCoins = useCountUpNumber(roundCoinsEarned, {
     durationMs: 500,
-    delayMs: 160,
+    delayMs: 600,
     disabled: prefersReducedMotion,
   })
   const animatedRankDelta = useCountUpNumber(roundRankDelta, {
     durationMs: 500,
-    delayMs: 240,
+    delayMs: 1000,
     disabled: prefersReducedMotion,
   })
   const settledCoinBalance = Math.max(0, Number(playerCoins) || 0) + Math.max(0, Number(roundCoinsEarned) || 0)
@@ -476,7 +472,9 @@ export default function RewardsModal({
       setCurrentXpStepIndex(0)
       setLevelUpMessage("")
       setIsXpAnimationComplete(false)
-      animateStep(0)
+      timeoutId = window.setTimeout(() => {
+        if (!isCancelled) animateStep(0)
+      }, XP_BAR_START_DELAY_MS)
     })
 
     return () => {
@@ -486,175 +484,98 @@ export default function RewardsModal({
     }
   }, [allowsLevelProgression, prefersReducedMotion, xpAnimationPlan, xpAnimationSteps])
 
+  const heroKind = allowsLevelProgression ? "xp" : allowsCoinRewards ? "coins" : "rank"
+  const summaryParts = []
+  if (allowsCoinRewards) summaryParts.push(`${formatNumber(settledCoinBalance)} coins`)
+  if (allowsLevelProgression) {
+    const finalXpToNext = Math.max(0, xpAnimationPlan.finalState.xpForNextLevel - xpAnimationPlan.finalState.xpIntoLevel)
+    summaryParts.push(`${formatNumber(finalXpToNext)} XP to level ${xpAnimationPlan.finalState.level + 1}`)
+  }
+
   return (
     <MotionSection
-      className="rewardsCard"
+      className={`hsSceneFrame${prefersReducedMotion ? " isReducedMotion" : ""}`}
       aria-labelledby="rewards-modal-title"
-      variants={cardVariants}
+      variants={frameVariants}
       initial="hidden"
       animate="visible"
       exit="exit"
     >
-      <MotionDiv
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 28, delay: 0.1 }}
-      >
-        <header className="rewardsCardHeader">
-          <p className="rewardsCardEyebrow">Performance converted</p>
-          <h2 id="rewards-modal-title" className="rewardsCardTitle">Rewards Settled</h2>
-        </header>
-      </MotionDiv>
-
-      <div className="rewardSettlementDock" aria-label="Updated persistent balances" aria-live="polite">
-        {allowsCoinRewards ? (
-          <span className="rewardBalanceChip isCoins">
-            <Coins weight="fill" aria-hidden="true" />
-            <small>Balance</small>
-            <strong>{formatNumber(settledCoinBalance)}</strong>
-          </span>
-        ) : null}
-        {allowsLevelProgression ? (
-          <span className="rewardBalanceChip isLevel">
-            <Lightning weight="fill" aria-hidden="true" />
-            <small>Level</small>
-            <strong>{displayedLevel}</strong>
-          </span>
-        ) : null}
-      </div>
-
-      {!prefersReducedMotion ? (
-        <div className="rewardFlightLayer" aria-hidden="true">
-          {allowsCoinRewards ? (
-            <MotionDiv
-              className="rewardFlightToken isCoins"
-              initial={{ opacity: 0, x: -72, y: 146, scale: 0.72 }}
-              animate={{ opacity: [0, 1, 1, 0], x: 76, y: 8, scale: [0.72, 1, 0.82] }}
-              transition={{ delay: 0.42, duration: 0.92, ease: OVERLAY_EASE }}
-            >
-              <Coins weight="fill" />
-            </MotionDiv>
-          ) : null}
-          {allowsLevelProgression ? (
-            <MotionDiv
-              className="rewardFlightToken isXp"
-              initial={{ opacity: 0, x: 52, y: 146, scale: 0.72 }}
-              animate={{ opacity: [0, 1, 1, 0], x: -58, y: 8, scale: [0.72, 1, 0.82] }}
-              transition={{ delay: 0.32, duration: 0.92, ease: OVERLAY_EASE }}
-            >
-              <Lightning weight="fill" />
-            </MotionDiv>
-          ) : null}
-        </div>
-      ) : null}
-
-      {allowsLevelProgression ? (
-        <MotionDiv
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 280, damping: 26, delay: 0.18 }}
-        >
-          <XpProgressBar
-            displayedLevel={displayedLevel}
-            displayedXpInLevel={displayedXpInLevel}
-            displayedXpForNextLevel={displayedXpForNextLevel}
-            levelUpMessage={levelUpMessage}
-            isAnimationComplete={isXpAnimationComplete}
-            animationStepIndex={currentXpStepIndex}
-          />
-        </MotionDiv>
-      ) : null}
-
-      {allowsRankProgression ? (
-        <RankMovementPath
-          previousRankProgress={previousRankProgress}
-          projectedRankProgress={projectedRankProgress}
-          roundRankDelta={roundRankDelta}
-          prefersReducedMotion={prefersReducedMotion}
+      <div className="hsScene isRewards">
+        <HotStreakBackdrop
+          posterSrc="/art/shop/coin-poster.webp"
+          showFlash={effectivePreferences.flashes !== false}
+          portrait={<img src="/art/icons/coin.png" alt="" width="180" height="180" decoding="async" />}
         />
-      ) : null}
 
-      <MotionDiv
-        className="rewardsStatList"
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 280, damping: 26, delay: 0.26 }}
-      >
-        {allowsLevelProgression ? (
-          <div className="rewardsStatRow">
-            <span className="rewardsStatLabel">XP Earned</span>
-            <strong className="rewardsStatValue isReward">+{animatedXp}</strong>
-          </div>
-        ) : null}
+        <div className="hsPanel">
+          <HotStreakModeTag modeId={allowsRankProgression ? DIFFICULTY_IDS.HARD : DIFFICULTY_IDS.NORMAL} />
 
-        {allowsCoinRewards ? (
-          <div className="rewardsStatRow">
-            <span className="rewardsStatLabel">Coins Earned</span>
-            <strong className="rewardsStatValue isReward">+{animatedCoins}</strong>
-          </div>
-        ) : null}
+          <h2 id="rewards-modal-title" className="hsTitle">Rewards</h2>
 
-        {allowsRankProgression ? (
-          <>
-            {projectedRankProgress?.isPlacement ? (
-              <>
-                <div className="rewardsStatRow">
-                  <span className="rewardsStatLabel">Placement Status</span>
-                  <strong className="rewardsStatValue">{projectedRankProgress.tierLabel}</strong>
-                </div>
-                <div className="rewardsStatRow">
-                  <span className="rewardsStatLabel">Placement Track</span>
-                  <strong className="rewardsStatValue">{formatRankProgressMeta(projectedRankProgress)}</strong>
-                </div>
-              </>
+          <div className="hsScore">
+            {heroKind === "xp" ? (
+              <p className="hsHero"><span className="hsSrOnly">XP Earned </span>+{formatNumber(animatedXp)} XP</p>
+            ) : heroKind === "coins" ? (
+              <p className="hsHero"><span className="hsSrOnly">Coins Earned </span>+{formatNumber(animatedCoins)}</p>
             ) : (
-              <>
-                <div className="rewardsStatRow">
-                  <span className="rewardsStatLabel">{isPlacementReveal ? "Placed Rank" : "Current Rank"}</span>
-                  <TierBadge tierLabel={projectedRankLabel} className="gameOverTierBadge" />
-                </div>
-                <div className="rewardsStatRow">
-                  <span className="rewardsStatLabel">{isPlacementMatch ? "Placement Score" : "Rank Delta"}</span>
-                  <strong className="rewardsStatValue isReward">
-                    {isPlacementMatch
-                      ? `${animatedRankDelta} / ${PLACEMENT_MATCH_SCORE_MAX}`
-                      : formatSignedValue(animatedRankDelta)}
-                  </strong>
-                </div>
-                <div className="rewardsStatRow">
-                  <span className="rewardsStatLabel">{projectedRankProgress?.isTopRank ? "Top Rank Rating" : "Division Progress"}</span>
-                  <strong className="rewardsStatValue">
-                    {formatRankProgressMeta(projectedRankProgress).replace(/\.$/, "")}
-                  </strong>
-                </div>
-              </>
+              <p className="hsHero"><span className="hsSrOnly">Rank change </span>{formatSignedValue(animatedRankDelta)}</p>
             )}
-          </>
-        ) : null}
-      </MotionDiv>
+            {heroKind === "xp" && allowsCoinRewards ? (
+              <b>
+                <img src="/art/icons/coin.png" alt="Coins Earned" width="40" height="40" />
+                +{formatNumber(animatedCoins)}
+              </b>
+            ) : null}
+          </div>
 
-      <MotionDiv
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 28, delay: 0.36 }}
-      >
-        <div className="rewardsCardActions">
-          <button
-            ref={buttonRef}
-            type="button"
-            className="primaryButton primaryButton-lg rewardReplayButton"
-            onClick={onContinue}
-          >
-            <Play weight="fill" aria-hidden="true" />
-            Play Again
-          </button>
-          {onChooseMode ? (
-            <button type="button" className="rewardChangeModeButton" onClick={onChooseMode}>
-              Change mode
-            </button>
+          {allowsLevelProgression ? (
+            <XpTrack
+              displayedLevel={displayedLevel}
+              displayedXpInLevel={displayedXpInLevel}
+              displayedXpForNextLevel={displayedXpForNextLevel}
+              levelUpMessage={levelUpMessage}
+              isAnimationComplete={isXpAnimationComplete}
+              animationStepIndex={currentXpStepIndex}
+            />
           ) : null}
+
+          {allowsRankProgression ? (
+            <RankMovementStrip
+              previousRankProgress={previousRankProgress}
+              projectedRankProgress={projectedRankProgress}
+              roundRankDelta={roundRankDelta}
+              animatedRankDelta={animatedRankDelta}
+              projectedRankLabel={projectedRankLabel}
+              isPlacementReveal={isPlacementReveal}
+              isPlacementMatch={isPlacementMatch}
+            />
+          ) : null}
+
+          {summaryParts.length ? (
+            <p className="hsSummary" aria-live="polite">
+              {summaryParts.map((part) => <span key={part}>{part}</span>)}
+            </p>
+          ) : null}
+
+          <div className="hsActions">
+            {onChooseMode ? (
+              <button type="button" className="hsButton isSecondary" onClick={onChooseMode}>
+                Change mode
+              </button>
+            ) : null}
+            <button
+              ref={buttonRef}
+              type="button"
+              className="hsButton isPrimary"
+              onClick={onContinue}
+            >
+              <Play weight="fill" aria-hidden="true" />
+              Play Again
+            </button>
+          </div>
         </div>
-      </MotionDiv>
+      </div>
     </MotionSection>
   )
 }

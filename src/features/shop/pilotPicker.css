@@ -1,0 +1,155 @@
+/* Five free pilots inside the Pilot Portrait card, on the shop's Portraits shelf. */
+
+.stickerShop .pilotPicker {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.5cqw;
+  padding: 0 0 0.45em;
+}
+
+.stickerShop .pilotPickerTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0;
+  font: 400 0.85em/1.1 "Shop Bold", sans-serif;
+  text-transform: uppercase;
+  color: var(--milk);
+}
+
+.stickerShop .pilotPickerTitle span {
+  padding: 0.1em 0.45em;
+  border-radius: 4px;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 0.8em;
+}
+
+.stickerShop .pilotPickerTiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.6cqw;
+}
+
+.stickerShop .pilotPickerTile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.15em;
+  min-width: 0;
+  padding: 0.35cqw 0.2cqw 0.45cqw;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--milk);
+  font: inherit;
+  cursor: pointer;
+}
+
+
+.stickerShop .pilotPickerTile:focus-visible {
+  outline: 3px solid #52edff;
+  outline-offset: 2px;
+}
+
+
+.stickerShop .pilotPickerArt {
+  width: 94%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.stickerShop .pilotPickerName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.74em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stickerShop .pilotPickerBadge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 0.7em;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.stickerShop .pilotPickerTile.isChosen .pilotPickerBadge {
+  background: var(--ink);
+  color: var(--lime);
+}
+
+@media (max-width: 620px) {
+  .stickerShop .pilotPicker {
+    gap: 1.6cqw;
+  }
+
+  .stickerShop .pilotPickerTiles {
+    gap: 1.4cqw;
+  }
+
+  .stickerShop .pilotPickerTile {
+    padding: 1cqw 0.5cqw 1.2cqw;
+  }
+}
+
+/* Keep the username-based default available beside the five free choices. */
+.stickerShop .stickerTile[data-shop-item-id="profile_default"],
+.stickerShop .pilotPicker {
+  grid-area: 1 / 1 / 2 / -1;
+}
+
+.stickerShop .stickerTile[data-shop-item-id="profile_default"] {
+  align-self: start;
+  justify-self: end;
+  z-index: 1;
+  width: auto;
+  height: 32px;
+  padding: 0 0.45em;
+  background: transparent;
+  color: var(--milk);
+  border: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+.stickerShop .stickerTile[data-shop-item-id="profile_default"]::before,
+.stickerShop .stickerTile[data-shop-item-id="profile_default"]::after {
+  display: none;
+}
+
+.stickerShop .stickerTile[data-shop-item-id="profile_default"] .stickerMeta strong {
+  font-size: max(13px, 0.72em);
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.stickerShop .stickerTile[data-shop-item-id="profile_default"]:is(.isChosen, .is-equipped, :hover) {
+  color: var(--lime);
+}
+
+.stickerShop .pilotPickerTitle {
+  min-height: 32px;
+}
+
+.stickerShop .pilotPickerTile:is(:hover, .isChosen) {
+  border: 0;
+  color: var(--lime);
+  background: linear-gradient(transparent 65%, #cbff001c);
+  box-shadow: inset 0 -3px var(--lime);
+}
+
+.stickerShop .stickerTile[data-shop-item-id="profile_default"] .stickerMeta {
+  width: auto;
+  white-space: nowrap;
+}

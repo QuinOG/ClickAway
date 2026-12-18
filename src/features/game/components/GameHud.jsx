@@ -1,3 +1,4 @@
+import "./clubhouse.css"
 import GameStatusRow from "./GameStatusRow.jsx"
 
 function formatSignedDelta(value) {
@@ -47,67 +48,47 @@ export default function GameHud({
   const ghostLead = ghostDelta === null ? null : ghostDelta >= 0
   const paceLabel = pbPaceStatus === "ahead" ? "Ahead of PB pace" : "Behind PB pace"
   const paceDeltaLabel = pbPaceDelta === null ? "" : ` ${formatSignedDelta(pbPaceDelta)}`
-  // PB race strip: score fill vs the ghost marker where PB pace sits now,
-  // on a track whose finish flag is the personal best itself.
-  const showPaceRace = Boolean(pbPaceStatus) && playerBestScore > 0 && pbPaceDelta !== null
-  const toRacePercent = (value) => Math.max(0, Math.min(100, (value / playerBestScore) * 100))
+  const modeIcon = isGhostDuel ? "duels" : modeLabel === "Ranked" ? "ranked" : isTimedRound ? "casual" : "practice"
 
   return (
-    <header className="gameHud" aria-label="Round status">
-      <div className="hudPrimaryRow">
-        <section className="hudScoreAnchor" aria-label={`Score ${score.toLocaleString()}`}>
-          <span className="hudEyebrow">Score</span>
-          <span key={`score-${score}`} className={`scoreNumber${comboActive ? " comboActive" : ""}`}>
-            {score.toLocaleString()}
-          </span>
-          {showPaceRace ? (
-            <span className={`hudPaceRace is-${pbPaceStatus}`} aria-hidden="true">
-              <small>PB pace</small>
-              <strong className="hudPaceRaceDelta">{formatSignedDelta(pbPaceDelta)}</strong>
-              <span className="hudPaceRaceTrack">
-                <i className="hudPaceRaceFill" style={{ width: `${toRacePercent(score)}%` }} />
-                <b className="hudPaceRaceGhost" style={{ left: `${toRacePercent(score - pbPaceDelta)}%` }} />
-                <em className="hudPaceRaceFlag" />
-              </span>
-            </span>
-          ) : null}
-          {pbPaceStatus ? (
-            <span className={`hudPace hudPace-${pbPaceStatus}`} aria-label={`${paceLabel}${paceDeltaLabel}`}>
-              <span aria-hidden="true">{pbPaceStatus === "ahead" ? "\u2191" : "\u2193"}</span>
-              {paceLabel}{paceDeltaLabel}
-            </span>
-          ) : playerBestScore > 0 ? (
-            <span className="hudQuietMeta">PB {playerBestScore.toLocaleString()}</span>
-          ) : (
-            <span className="hudQuietMeta">Set the pace</span>
-          )}
-        </section>
-
-        <div className="hudCenterChannel">
+    <header className="gameHud clubhouse" aria-label="Round status">
+      <div className="clubhouseBar">
+        <div className="clubhouseBrand" aria-hidden="true">
+          <img src="/brand/clickaway-mark.png" alt="" /> Clickaway
+        </div>
+        <div className="clubhouseBoard">
+          <section className="hudScoreAnchor" data-wide={score >= 1000 || undefined} aria-label={`Score ${score.toLocaleString()}`}>
+            <strong key={score} className={`scoreNumber${comboActive ? " comboActive" : ""}`}>
+              {score.toLocaleString()}
+            </strong>
+            <div className="clubhouseMeta">
+              <small>Score</small>
+              {pbPaceStatus ? (
+                <span className={`pace-${pbPaceStatus}`} aria-label={`${paceLabel}${paceDeltaLabel}`}>
+                  {paceDeltaLabel} PB pace
+                </span>
+              ) : playerBestScore > 0 ? (
+                <span>PB {playerBestScore.toLocaleString()}</span>
+              ) : null}
+            </div>
+          </section>
+          <section
+            className={`clubhouseClock is-${timerState}`}
+            style={{ "--remaining": `${timerProgress * 360}deg` }}
+            aria-label={timerAccessibleLabel}
+          >
+            <span aria-hidden="true">{timerDisplay}</span>
+          </section>
           <GameStatusRow
             streak={streak}
             comboMultiplier={comboMultiplier}
             comboStep={comboStep}
             bestStreak={bestStreak}
           />
-          <div className="hudIdentity" aria-label={`${modeLabel || "Unknown mode"}, ${rankLabel || "Unranked"}, ${loadoutName || "Loadout"}`}>
-            <span className="hudModeIdentity">{modeLabel || "Unknown"}</span>
-            <span aria-hidden="true">/</span>
-            <span>{rankLabel || "Unranked"}</span>
-            <span aria-hidden="true">/</span>
-            <span>{loadoutName || "Loadout"}</span>
-          </div>
         </div>
-
-        <section
-          className={`hudTimerAnchor is-${timerState}`}
-          style={{ "--hud-timer-progress": `${timerProgress * 360}deg` }}
-          aria-label={timerAccessibleLabel}
-        >
-          <span className="hudEyebrow">Time</span>
-          <span key={`timer-${timeLeft}`} className="timerText" aria-hidden="true">{timerDisplay}</span>
-          <span className="hudTimerUnit" aria-hidden="true">{isTimedRound ? "sec" : "no limit"}</span>
-        </section>
+        <div className="clubhouseMode" aria-label={`${modeLabel || "Unknown mode"}, ${rankLabel || "Unranked"}, ${loadoutName || "Loadout"}`}>
+          <img src={`/art/icons/${modeIcon}.png`} alt="" /> {modeLabel}
+        </div>
       </div>
 
       {isGhostDuel || drillGoal ? (
@@ -135,7 +116,7 @@ export default function GameHud({
         </div>
       ) : null}
       {!isTimedRound && isPlaying ? (
-        <button className="secondaryButton hudActionButton hudEndPractice" type="button" onClick={onEndRound}>
+        <button className="clubhouseEnd" type="button" onClick={onEndRound}>
           End Practice
         </button>
       ) : null}

@@ -24,7 +24,6 @@ import {
 } from "../app/routeMetadata.js"
 import { prefetchRouteModule } from "../app/routeModules.js"
 import { useActionFeedback } from "../hooks/useActionFeedback.js"
-import { getProfileAvatarStyle } from "../utils/profileAvatarStyling.js"
 import PlayerPortrait from "./art/PlayerPortrait.jsx"
 import ShellIdentityPass from "./ShellIdentityPass.jsx"
 import { MobileSheet } from "./ui/index.js"
@@ -64,7 +63,7 @@ function PendingBadge({ count = 0 }) {
   if (normalizedCount === 0) return null
 
   return (
-    <span className="navPendingBadge" aria-label={`${normalizedCount} pending duels`}>
+    <span className="navPendingBadge" aria-label={`${normalizedCount} pending ${normalizedCount === 1 ? "duel" : "duels"}`}>
       {normalizedCount > 9 ? "9+" : normalizedCount}
     </span>
   )
@@ -104,13 +103,12 @@ function MoreTileLink({ route, pendingDuelCount, onNavigate }) {
   const category = route.group === ROUTE_GROUP.COLLECTION ? "Collection" : route.group === ROUTE_GROUP.COMPETITION ? "Competition" : "Support"
   return (
     <NavLink to={route.path} end aria-label={route.label} aria-description={category}
-      className={({ isActive }) => `mobileMoreLink mobileMoreTile mobileMoreTile-${route.id}${isActive ? " active" : ""}`}
+      className={({ isActive }) => `mobileMoreLink consoleMoreTile${isActive ? " active" : ""}`}
       onClick={(event) => { signalAction(event.currentTarget, { silent: true }); onNavigate?.(event) }}
       onPointerEnter={() => prefetchRouteModule(route.path)} onFocus={() => prefetchRouteModule(route.path)}>
       {({ isActive }) => <>
-        <span className="navItemIcon">{route.id === "help" ? <img className="gameIcon gameArt" src="/art/nav/help-book.png" alt="" aria-hidden="true" width="40" height="40" decoding="async" /> : <RouteIcon route={route} active={isActive} illustrated size={36} />}</span>
-        <span className="mobileMoreCategory">{category}</span>
-        <span className="navItemLabel">{route.label}</span>
+        <span className="navItemIcon">{route.id === "help" ? <img className="gameIcon gameArt" src="/art/nav/help-book.png" alt="" aria-hidden="true" width="32" height="32" decoding="async" /> : <RouteIcon route={route} active={isActive} illustrated size={32} />}</span>
+        <span className="consoleMoreText"><span className="navItemLabel">{route.label}</span><span className="mobileMoreCategory">{category}</span></span>
         {route.id === "duels" ? <PendingBadge count={pendingDuelCount} /> : null}
       </>}
     </NavLink>
@@ -128,13 +126,12 @@ function CompactAvatar({ username, profileImage }) {
   return (
     <span
       className={className}
-      style={hasImage ? undefined : getProfileAvatarStyle(username)}
       aria-hidden="true"
     >
       {hasImage ? (
         <img className="shellAvatarImage" src={profileImage.imageSrc} alt="" width="512" height="512" decoding="async" />
       ) : (
-        <PlayerPortrait name={username} size={36} />
+        <PlayerPortrait name={username} portrait={profileImage?.pilotPortrait} size={36} />
       )}
     </span>
   )
@@ -246,7 +243,7 @@ export default function Navbar({
             to={isAuthed ? APP_ROUTE.PLAY : APP_ROUTE.LOGIN}
             onPointerEnter={() => isAuthed && prefetchRouteModule(APP_ROUTE.PLAY)}
             onFocus={() => isAuthed && prefetchRouteModule(APP_ROUTE.PLAY)}
-            aria-label={isAuthed ? "ClickAway â€” go to Play" : "ClickAway â€” go to log in"}
+            aria-label={isAuthed ? "ClickAway, go to Play" : "ClickAway, go to log in"}
           >
             <span className="brandLogo" aria-hidden="true">
               <img className="brandLogoImage" src="/brand/clickaway-mark.png" alt="" width="128" height="128" decoding="async" />
@@ -258,40 +255,41 @@ export default function Navbar({
           </Link>
 
           {isAuthed ? (
-            <nav className="desktopNav gameHudNav" aria-label="Primary navigation">
-              <div className="hudMenuTiles">
+            <nav className="desktopNav consoleNav" aria-label="Primary navigation">
+              <div className="consoleNavTabs">
                 {PRIMARY_TILE_ROUTES.map((route) => (
                   <ShellNavLink
                     key={route.id}
                     route={route}
-                    className={`navItem hudMenuTile hudMenuTile-${route.id}`}
+                    className={`navItem consoleNavTab consoleNavTab-${route.id}`}
                     illustrated
-                    iconSize={30}
+                    iconSize={26}
                     pendingDuelCount={pendingDuelCount}
                     showArmoryUnlockBadge={showArmoryUnlockBadge}
                   />
                 ))}
               </div>
-              <div className="navUtility hudUtility">
+              <div className="navUtility consoleNavUtility">
                 {UTILITY_ROUTES.map((route) => (
                   <ShellNavLink
                     key={route.id}
                     route={route}
-                    className="navItem hudUtilityButton hudMedallion"
+                    className="navItem consoleNavIcon"
                     illustrated
-                    iconSize={22}
+                    iconOnly
+                    iconSize={24}
                   />
                 ))}
                 <button
                   type="button"
-                  className="navItem navSettingsButton hudUtilityButton hudMedallion"
+                  className="navItem navSettingsButton consoleNavIcon"
                   onClick={onOpenSettings}
                   disabled={!onOpenSettings}
                   aria-label="Open feedback settings"
                   title="Settings"
                 >
-                  <span className="navItemIcon"><GearIcon size={22} /></span>
-                  <span className="navItemLabel" aria-hidden="true">Settings</span>
+                  <span className="navItemIcon"><GearIcon size={24} /></span>
+                  <span className="navItemLabel uiVisuallyHidden" aria-hidden="true">Settings</span>
                 </button>
               </div>
             </nav>
@@ -330,15 +328,15 @@ export default function Navbar({
                 <CompactAvatar username={playerUsername} profileImage={equippedProfileImage} />
                 <span className="shellIdentityText">
                   <span className="shellIdentityName">
-                    {isIdentityLoading ? "Loading playerâ€¦" : playerUsername}
+                    {isIdentityLoading ? "Loading player…" : playerUsername}
                   </span>
                   <span className="shellIdentityRank">
                     {isOffline ? "Offline" : resolvedRankLabel}
                   </span>
                 </span>
                 <span className="shellIdentityProgress" aria-label={`${displayCoins} coins, level ${displayLevel}`}>
-                  <span className="hudResource hudResourceCoins"><CoinIcon size={20} /><InterpolatedNumber value={coins} /></span>
-                  <span className="hudResource hudResourceLevel"><GemIcon size={20} />Lv {displayLevel}</span>
+                  <span className="shellResource shellResourceCoins"><CoinIcon size={16} /><InterpolatedNumber value={coins} /></span>
+                  <span className="shellResource shellResourceLevel"><GemIcon size={16} />Lv {displayLevel}</span>
                 </span>
               </button>
 
@@ -373,7 +371,7 @@ export default function Navbar({
         >
           <div className="mobileDockInner">
             {MOBILE_DOCK_ROUTES.map((route) => (
-              <ShellNavLink key={route.id} route={route} className="mobileDockItem" pendingDuelCount={pendingDuelCount} showArmoryUnlockBadge={showArmoryUnlockBadge} />
+              <ShellNavLink key={route.id} route={route} className="mobileDockItem" illustrated iconSize={24} pendingDuelCount={pendingDuelCount} showArmoryUnlockBadge={showArmoryUnlockBadge} />
             ))}
             <button
               ref={moreTriggerRef}
@@ -388,13 +386,15 @@ export default function Navbar({
             >
               <span className="navItemIcon">
                 {mobileNavigation.activeMoreRoute ? (
-                  <RouteIcon route={mobileNavigation.activeMoreRoute} active />
+                  <RouteIcon route={mobileNavigation.activeMoreRoute} active illustrated size={24} />
                 ) : (
-                  <DotsThree size={19} weight="bold" aria-hidden="true" />
+                  <DotsThree size={22} weight="bold" aria-hidden="true" />
                 )}
               </span>
               <span className="navItemLabel">{mobileNavigation.moreLabel}</span>
-              <PendingBadge count={pendingDuelCount} />
+              {!mobileNavigation.activeMoreRoute || mobileNavigation.activeMoreRoute.id === "duels" ? (
+                <PendingBadge count={pendingDuelCount} />
+              ) : null}
             </button>
           </div>
         </nav>
@@ -407,16 +407,15 @@ export default function Navbar({
         title="More"
         description="Collection, competition, support, and arena settings."
         className="mobileMoreBackdrop"
-        surfaceClassName="mobileMoreSheet mobileMorePlaqueBoard"
+        surfaceClassName="mobileMoreSheet consoleMoreSheet"
       >
-        <div className="mobileMoreTileGrid">
+        <div className="consoleMoreGrid">
           {MOBILE_MORE_ROUTES.map((route) => (
             <MoreTileLink key={route.id} route={route} pendingDuelCount={pendingDuelCount} onNavigate={handleMoreNavigation} />
           ))}
-          <button type="button" className="mobileMoreLink mobileMoreSettings mobileMoreTile" aria-label="Settings, Support" onClick={openSettings} disabled={!onOpenSettings}>
-            <span className="navItemIcon"><GearIcon size={36} /></span>
-            <span className="mobileMoreCategory">Support</span>
-            <span className="navItemLabel">Settings</span>
+          <button type="button" className="mobileMoreLink mobileMoreSettings consoleMoreTile" aria-label="Settings, Support" onClick={openSettings} disabled={!onOpenSettings}>
+            <span className="navItemIcon"><GearIcon size={32} /></span>
+            <span className="consoleMoreText"><span className="navItemLabel">Settings</span><span className="mobileMoreCategory">Sound and motion</span></span>
           </button>
         </div>
       </MobileSheet>

@@ -1,69 +1,10 @@
-import { Check, Coins, LockKey, Package } from "@phosphor-icons/react"
+import { useState } from "react"
 
-import { getProfileAvatarStyle } from "../../../utils/profileAvatarStyling.js"
-import PlayerPortrait from "../../../components/art/PlayerPortrait.jsx"
-import { InterpolatedNumber } from "../../../components/ui/status/InterpolatedNumber.jsx"
-import { CommandHeader } from "../../../components/RouteScene.jsx"
-import ArenaWorldArt from "../../../components/art/ArenaWorldArt.jsx"
+import { ArenaStadium, CoinAmount, ItemArt } from "./shopArt.jsx"
+import { formatCoins } from "../shopFormat.js"
 
-function formatCoins(value) {
-  return Number.isFinite(value) ? value.toLocaleString() : "0"
-}
-
-function getButtonPreviewStyle(item, useGameScale = false) {
-  if (!item?.imageSrc) return undefined
-
-  return {
-    backgroundImage: `url(${item.imageSrc})`,
-    backgroundSize: `${useGameScale
-      ? item.gameImageScale ?? item.shopImageScale ?? 100
-      : item.shopImageScale ?? item.gameImageScale ?? 100}%`,
-  }
-}
-
-function LoadoutStage({ playerName, buttonSkin, arenaTheme, profileImage, isPreviewing, focusType = "button_skin" }) {
-  const hasButtonImage = Boolean(buttonSkin?.imageSrc)
-  const hasProfileImage = Boolean(profileImage?.imageSrc)
-
-  return (
-    <div
-      className={`shopCommandLoadoutStage shopInspectStage stageFocus-${focusType} ${arenaTheme?.effectClass ?? "theme-default"}${isPreviewing ? " isPreviewing" : ""}`}
-      role="img"
-      aria-label={`${isPreviewing ? "Selected" : "Equipped"} preview with ${buttonSkin?.name ?? "button skin"} and ${arenaTheme?.name ?? "arena theme"}, with ${profileImage?.name ?? "profile portrait"}`}
-    >
-      <ArenaWorldArt className="shopStageWorld" />
-      <span className="shopSceneryFrame" aria-hidden="true" />
-
-      <div className="shopCommandLoadoutAvatarFrame">
-        <span
-          className={`shopCommandLoadoutAvatar ${hasProfileImage ? "hasImage" : ""}`}
-          style={hasProfileImage ? undefined : getProfileAvatarStyle(playerName)}
-          aria-hidden="true"
-        >
-          {hasProfileImage ? (
-            <img className="shopCommandLoadoutAvatarImage" src={profileImage.imageSrc} alt="" width="512" height="512" decoding="async" />
-          ) : (
-            <PlayerPortrait name={playerName} size={64} />
-          )}
-        </span>
-      </div>
-
-
-      <span
-        className={`shopCommandLoadoutButton ${hasButtonImage ? "hasImage" : buttonSkin?.effectClass ?? ""}`}
-        style={getButtonPreviewStyle(buttonSkin, true)}
-        aria-hidden="true"
-      />
-    </div>
-  )
-}
-
-function StateIcon({ state }) {
-  if (state === "equipped") return <Check weight="bold" aria-hidden="true" />
-  if (state === "owned") return <Package weight="fill" aria-hidden="true" />
-  if (state === "affordable") return <Coins weight="fill" aria-hidden="true" />
-  return <LockKey weight="fill" aria-hidden="true" />
-}
+// Local trial target positions, as [left %, top %], cycled per hit.
+const TRIAL_SPOTS = [[50, 50], [72, 36], [30, 48], [56, 61], [25, 32], [73, 60]]
 
 function getItemTypeLabel(itemType) {
   if (itemType === "arena_theme") return "Arena"
@@ -71,146 +12,197 @@ function getItemTypeLabel(itemType) {
   return "Button"
 }
 
+function getItemKindLabel(itemType) {
+  if (itemType === "arena_theme") return "Arena theme"
+  if (itemType === "profile_image") return "Portrait"
+  return "Button skin"
+}
+
+/*
+ * The poster on the left of the shop: a large preview of the selected item,
+ * its unlock or equip action, a local "Try it" target and an equipped compare.
+ */
 export default function ShopHeroHeader({
   playerName = "Player",
   coins = 0,
-  buttonSkin = null,
-  arenaTheme = null,
-  profileImage = null,
-  balancePulseKey = 0,
   selectedItem = null,
   selectedItemStatus = {},
+  equippedItem = null,
+  buttonSkin = null,
+  arenaTheme = null,
   isSubmitting = false,
   isBusy = false,
   onPurchase,
   onEquip,
-  onShowEquipped,
   actionFeedback = null,
   actionSourceAware = false,
 }) {
-  const previewButtonSkin = selectedItem?.type === "button_skin" ? selectedItem : buttonSkin
-  const previewArenaTheme = selectedItem?.type === "arena_theme" ? selectedItem : arenaTheme
-  const previewProfileImage = selectedItem?.type === "profile_image" ? selectedItem : profileImage
-  const selectedState = selectedItemStatus.state ?? "equipped"
-  const isPreviewing = Boolean(selectedItem && !selectedItemStatus.isEquipped)
+  // Trial and compare belong to one item; choosing another item resets them.
+  const [stage, setStage] = useState({ itemId: selectedItem?.id, mode: null, hits: 0 })
+  if (stage.itemId !== selectedItem?.id) {
+    setStage({ itemId: selectedItem?.id, mode: null, hits: 0 })
+  }
+  const isComparing = stage.mode === "compare"
+  const isTrying = stage.mode === "trial"
+  const hits = isTrying ? stage.hits : 0
+
+  const itemType = selectedItem?.type ?? "button_skin"
+  const shownItem = isComparing && equippedItem ? equippedItem : selectedItem
+  const isEquipped = Boolean(selectedItemStatus.isEquipped)
+  const [failedPoster, setFailedPoster] = useState(null)
+  const posterSrc = itemType === "button_skin" && shownItem?.id?.startsWith("skin_")
+    ? `/art/shop/${shownItem.id.slice(5)}-poster.webp`
+    : null
+  const isPoster = posterSrc && posterSrc !== failedPoster && !isTrying
   const missingCoins = Math.max(0, (selectedItem?.cost ?? 0) - coins)
-  const selectedTypeLabel = getItemTypeLabel(selectedItem?.type)
+  const stageArena = itemType === "arena_theme" ? shownItem : arenaTheme
+  const targetSkin = itemType === "button_skin" ? shownItem : buttonSkin
+  const [trialLeft, trialTop] = TRIAL_SPOTS[hits % TRIAL_SPOTS.length]
+  const targetStyle = isTrying
+    ? { left: `${trialLeft}%`, top: `${trialTop}%` }
+    : { left: "52%", top: "47%" }
+
+  function setStageMode(mode, nextHits = 0) {
+    setStage({ itemId: selectedItem?.id ?? null, mode, hits: nextHits })
+  }
+
+  function resetStage() {
+    setStageMode(null)
+  }
 
   function handleSelectedAction(event) {
-    if (!selectedItem || isSubmitting || isBusy) return
+    if (!selectedItem || isSubmitting || isBusy || isComparing) return
+    const source = event.currentTarget
+    resetStage()
     if (selectedItemStatus.isOwned) {
-      if (actionSourceAware) onEquip?.(selectedItem, event.currentTarget)
+      if (actionSourceAware) onEquip?.(selectedItem, source)
       else onEquip?.(selectedItem)
     } else if (selectedItemStatus.canAfford) {
-      if (actionSourceAware) onPurchase?.(selectedItem, event.currentTarget)
+      if (actionSourceAware) onPurchase?.(selectedItem, source)
       else onPurchase?.(selectedItem)
     }
   }
 
-  const selectedActionLabel = isSubmitting
+  const actionName = isSubmitting
     ? selectedItemStatus.isOwned ? "Equipping..." : "Unlocking..."
-    : selectedItemStatus.isEquipped
+    : isComparing || isEquipped
       ? "Currently equipped"
       : selectedItemStatus.isOwned
-        ? `Equip ${selectedTypeLabel}`
+        ? `Equip ${getItemTypeLabel(itemType)}`
         : selectedItemStatus.canAfford
           ? `Unlock for ${formatCoins(selectedItem?.cost)} coins`
           : `Need ${formatCoins(missingCoins)} more coins`
-  const isSelectedActionDisabled = Boolean(
+  const actionContent = isSubmitting
+    ? actionName
+    : isComparing || isEquipped
+      ? "✓ Equipped"
+      : selectedItemStatus.isOwned
+        ? "Equip"
+        : selectedItemStatus.canAfford
+          ? <>Unlock <CoinAmount value={selectedItem?.cost} /></>
+          : `Need ${formatCoins(missingCoins)} more`
+  const isActionDisabled = Boolean(
     isSubmitting
     || isBusy
-    || selectedItemStatus.isEquipped
-    || !selectedItemStatus.isOwned && !selectedItemStatus.canAfford
+    || isComparing
+    || isEquipped
+    || (!selectedItemStatus.isOwned && !selectedItemStatus.canAfford)
   )
 
   return (
-    <section className="shopArmoryHeader" aria-label="Shop overview">
-      <CommandHeader
-        routeId="shop"
-        eyebrow="Cosmetics"
-        title="Cosmetic shop"
-        subtitle="Preview skins, arenas and portraits on your live loadout before you spend."
-        status={(
-          <span className="shopBalanceChip" aria-label={`${formatCoins(coins)} coins available`}>
-            <Coins weight="fill" aria-hidden="true" />
-            <strong
-              key={balancePulseKey}
-              className={`shopCommandValueMain${balancePulseKey > 0 ? " shopCommandValueMain--pulseOnce" : ""}`}
-            >
-              <InterpolatedNumber value={coins} />
-            </strong>
-            <small>coins</small>
-          </span>
-        )}
-      />
-
-      <section className="shopCommandSurface" aria-label="Loadout preview">
-        <LoadoutStage
-          playerName={playerName}
-          buttonSkin={previewButtonSkin}
-          arenaTheme={previewArenaTheme}
-          profileImage={previewProfileImage}
-          isPreviewing={isPreviewing}
-          focusType={selectedItem?.type ?? "button_skin"}
-        />
-
-        <div className="shopCommandDetails">
-          <div className="shopCommandLoadoutHeader">
-            <div className="shopCommandPreviewIdentity">
-              <strong className="shopCommandPreviewTitle">
-                {isPreviewing ? "Previewing" : "Your loadout"}
-              </strong>
-            </div>
+    <section className="stickerLead" aria-label="Item preview" data-shop-preview={selectedItem?.id}>
+      <div
+        className={`stickerScene${isPoster ? " isPoster" : ""}${isTrying ? " isTrial" : ""}`}
+        data-preview-item={shownItem?.id}
+      >
+        {isPoster ? (
+          <div className="stickerDrawing">
+            <img
+              key={posterSrc}
+              src={posterSrc}
+              alt=""
+              width="1448"
+              height="1086"
+              decoding="async"
+              onError={() => setFailedPoster(posterSrc)}
+            />
           </div>
-
-          <div className="shopCommandLoadoutMeta" aria-label="Preview item summary">
-            <span><strong>Button</strong><span>{previewButtonSkin?.name ?? "Default"}</span></span>
-            <span><strong>Arena</strong><span>{previewArenaTheme?.name ?? "Default"}</span></span>
-            <span><strong>Profile</strong><span>{previewProfileImage?.name ?? "Pilot Portrait"}</span></span>
-          </div>
-
-          <div className="shopCommandFooter">
-            {selectedItemStatus.isEquipped && !isSubmitting ? null : (
-              <div className="shopCommandPreviewButtons">
-                {isPreviewing ? (
-                  <button
-                    type="button"
-                    className="secondaryButton shopPreviewResetButton"
-                    onClick={onShowEquipped}
-                  >
-                    Show equipped
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className={`primaryButton shopPreviewActionButton is-${selectedState}`}
-                  aria-label={`${selectedActionLabel}: ${selectedItem?.name ?? "cosmetic"}`}
-                  onClick={handleSelectedAction}
-                  disabled={isSelectedActionDisabled}
-                >
-                  <StateIcon state={selectedState} />
-                  {selectedActionLabel}
-                </button>
+        ) : (
+          <>
+            <ArenaStadium arena={stageArena} />
+            <span className="stickerWash" aria-hidden="true" />
+            {itemType === "profile_image" ? (
+              <div className="stickerPass">
+                <ItemArt item={shownItem} playerName={playerName} />
+                <span>{playerName}</span>
               </div>
+            ) : (
+              <button
+                type="button"
+                className={`stickerTarget${itemType === "button_skin" ? " isSkin" : ""}`}
+                aria-label="Hit preview target"
+                style={targetStyle}
+                onClick={() => setStageMode("trial", hits + 1)}
+              >
+                <ItemArt item={targetSkin} playerName={playerName} />
+              </button>
             )}
-          </div>
-          {actionFeedback ? (
-            <p
-              className={`shopInlineSignal is-${actionFeedback.kind}`}
-              role={actionFeedback.kind === "error" ? "alert" : "status"}
+          </>
+        )}
+        {isTrying ? (
+          <span className="stickerHits" aria-live="polite">
+            <span key={hits}>{hits} {hits === 1 ? "hit" : "hits"}</span>
+          </span>
+        ) : null}
+        {isComparing ? <span className="stickerHits">Equipped</span> : null}
+      </div>
+
+      <div className="stickerInfo">
+        <h2>{shownItem?.name}</h2>
+        {shownItem?.description && <p className="stickerDescription">{shownItem.description}</p>}
+        <div className="stickerActions">
+          <button
+            type="button"
+            className={`stickerBuy is-${selectedItemStatus.state ?? "equipped"}`}
+            aria-label={`${actionName}: ${shownItem?.name ?? "cosmetic"}`}
+            onClick={handleSelectedAction}
+            disabled={isActionDisabled}
+          >
+            {actionContent}
+          </button>
+          {itemType !== "profile_image" ? (
+            <button
+              type="button"
+              className="stickerTry"
+              aria-pressed={isTrying}
+              onClick={() => setStageMode(isTrying ? null : "trial")}
             >
-              <span aria-hidden="true">
-                {actionFeedback.kind === "error"
-                  ? "!"
-                  : actionFeedback.kind === "pending"
-                    ? "…"
-                    : <Check size={13} weight="bold" />}
-              </span>
-              {actionFeedback.message}
-            </p>
+              {isTrying ? "Finish" : "Try it"}
+            </button>
           ) : null}
         </div>
-      </section>
+        <div className="stickerNotes">
+          <span>{getItemKindLabel(itemType)}</span>
+          {!isEquipped && equippedItem && equippedItem.id !== selectedItem?.id ? (
+            <button
+              type="button"
+              className="stickerCompare"
+              aria-pressed={isComparing}
+              onClick={() => setStageMode(isComparing ? null : "compare")}
+            >
+              {isComparing ? "Back to preview" : "Compare equipped"}
+            </button>
+          ) : null}
+        </div>
+        {actionFeedback ? (
+          <p
+            className={`stickerSignal is-${actionFeedback.kind}`}
+            role={actionFeedback.kind === "error" ? "alert" : "status"}
+          >
+            {actionFeedback.message}
+          </p>
+        ) : null}
+      </div>
     </section>
   )
 }

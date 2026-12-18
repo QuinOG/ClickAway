@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react"
+import { Link, useInRouterContext, useOutletContext } from "react-router-dom"
+import "../styles/supporting/supporting-pages.css"
 import { FEEDBACK_EVENTS } from "../constants/feedbackEvents.js"
 import { useActionFeedback } from "../hooks/useActionFeedback.js"
 
-import ProgressBar from "../components/achievements/ProgressBar.jsx"
 import AchievementTile from "../components/achievements/AchievementTile.jsx"
 import AchievementsCarousel from "../components/achievements/AchievementsCarousel.jsx"
 import {
@@ -15,14 +16,21 @@ import {
   buildProfileStatsFromLifetime,
 } from "../utils/lifetimeStatsUtils.js"
 import { getModeLabelFromHistoryEntry, isRankedModeEntry } from "../utils/gameModeLabelsAndRankedFilters.js"
-import { getProfileAvatarStyle } from "../utils/profileAvatarStyling.js"
 import PlayerPortrait from "../components/art/PlayerPortrait.jsx"
-import { ArmoryIcon, TrophyIcon } from "../components/art/GameIcons.jsx"
+import { PartEmblem } from "../components/art/GameIcons.jsx"
+import { getPassiveModuleById } from "../constants/buildcraft.js"
 import {
   PLACEMENT_MATCH_COUNT,
   getRankImageSrc,
   getRankToneClassName,
 } from "../utils/rankUtils.js"
+
+const UNRANKED_CREST_SRC = "/art/ranks/unranked.png"
+const MEDAL_TONES = ["isSilver", "isPink", "isGold", "isGold", "isCyan"]
+const MEDAL_WINDOW = 4
+// Tallest bar fills this share of the chart, leaving room for its score label.
+const BAR_PEAK_PERCENT = 73
+const BAR_FLOOR_PERCENT = 6
 
 function toNumber(value) {
   const numericValue = Number(value)
@@ -35,7 +43,7 @@ function formatNumber(value = 0) {
 
 function formatReactionTime(value) {
   const normalizedValue = value === null || value === undefined || value === "" ? NaN : Number(value)
-  if (!Number.isFinite(normalizedValue) || normalizedValue < 0) return "\u2014"
+  if (!Number.isFinite(normalizedValue) || normalizedValue < 0) return "—"
   return `${Math.round(normalizedValue)} ms`
 }
 
@@ -55,66 +63,42 @@ function getRankMetaText(rankProgress = {}) {
   return `${formatNumber(rankProgress.rr)} / ${formatNumber(rankProgress.rrMax)} RR`
 }
 
-function buildRecentForm(roundHistory = []) {
+function buildRecentRounds(roundHistory = []) {
   const recentRounds = (Array.isArray(roundHistory) ? roundHistory : []).slice(0, 7).reverse()
-  const scores = recentRounds.map((round) => toNumber(round?.score))
-  const bars = recentRounds.map((round, index) => ({
+  const rounds = recentRounds.map((round, index) => ({
     id: `${round?.playedAtIso ?? "round"}-${index}`,
-    score: scores[index],
+    score: toNumber(round?.score),
     mode: getModeLabelFromHistoryEntry(round ?? {}),
     rankDelta: toNumber(round?.rankDelta),
     rankResultLabel: round?.rankResultKind === "placement" ? "placement points" : "RR",
     isRanked: isRankedModeEntry(round ?? {}),
   }))
-  const midpoint = Math.max(1, Math.floor(scores.length / 2))
-  const olderAverage = scores.slice(0, midpoint).reduce((sum, score) => sum + score, 0) / midpoint
-  const newerScores = scores.slice(midpoint)
-  const newerAverage = newerScores.length > 0
-    ? newerScores.reduce((sum, score) => sum + score, 0) / newerScores.length
-    : olderAverage
+  const peakScore = Math.max(0, ...rounds.map((round) => round.score))
+  return rounds.map((round) => ({
+    ...round,
+    heightPercent: peakScore > 0
+      ? Math.max(BAR_FLOOR_PERCENT, (round.score / peakScore) * BAR_PEAK_PERCENT)
+      : BAR_FLOOR_PERCENT,
+  }))
+}
 
+function getMedalWindow(roundAchievements = []) {
+  const nextIndex = roundAchievements.findIndex((achievement) => !achievement.isUnlocked)
+  const anchorIndex = nextIndex === -1 ? roundAchievements.length - 1 : nextIndex
+  const start = Math.max(0, Math.min(anchorIndex - (MEDAL_WINDOW - 1), roundAchievements.length - MEDAL_WINDOW))
   return {
-    bars,
-    averageScore: scores.length > 0
-      ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length)
-      : 0,
-    trendPercent: olderAverage > 0
-      ? Math.round(((newerAverage - olderAverage) / olderAverage) * 100)
-      : 0,
+    medals: roundAchievements
+      .map((achievement, index) => ({ achievement, tone: MEDAL_TONES[index] ?? "isGold" }))
+      .slice(start, start + MEDAL_WINDOW),
+    nextMedal: nextIndex === -1 ? null : roundAchievements[nextIndex],
   }
 }
 
-function getStrongestTrait(profileStats, reactionStats) {
-  const traits = [
-    { key: "precision", label: "Precision", score: profileStats.accuracyPercent / 85 },
-    { key: "tempo", label: "Tempo", score: reactionStats.avgReactionMs !== null ? 430 / Math.max(1, reactionStats.avgReactionMs) : 0 },
-    { key: "chain", label: "Combo chain", score: profileStats.bestStreak / 15 },
-  ]
-  return traits.sort((firstTrait, secondTrait) => secondTrait.score - firstTrait.score)[0]
-}
-
-const GAUGE_PIPS = 12
-
-function AttributeRow({ label, value, fill, isStrongest = false }) {
-  const lit = Math.round(Math.max(0, Math.min(1, Number(fill) || 0)) * GAUGE_PIPS)
-  return (
-    <li className={`profileAttribute ${isStrongest ? "isStrongest" : ""}`}>
-      <span className="profileAttributeLabel">
-        <strong>{label}</strong>
-      </span>
-      <svg className="profileAttributeDial" viewBox="0 0 100 58" aria-hidden="true">
-        <path className="profileDialTrack" d="M10 52 A40 40 0 0 1 90 52" pathLength="100" />
-        <path className="profileDialFill" d="M10 52 A40 40 0 0 1 90 52" pathLength="100" strokeDasharray={`${(lit / GAUGE_PIPS) * 100} 100`} />
-        {Array.from({ length: 11 }, (_, index) => (
-          <line key={index} className="profileDialTick" x1="50" y1="5" x2="50" y2={index % 5 === 0 ? 13 : 10} transform={`rotate(${-90 + index * 18} 50 52)`} />
-        ))}
-        <line className="profileDialNeedle" x1="50" y1="52" x2="50" y2="18" transform={`rotate(${-90 + (lit / GAUGE_PIPS) * 180} 50 52)`} />
-        <circle className="profileDialHub" cx="50" cy="52" r="5" />
-      </svg>
-      <strong className="profileAttributeValue">{value}</strong>
-      {isStrongest ? <span className="profileInstrumentTag">Signature</span> : null}
-    </li>
-  )
+// Works inside the app router and in isolated renders that have no router.
+function ProfileLink({ to, state, className, children, ...props }) {
+  const isInRouter = useInRouterContext()
+  if (isInRouter) return <Link to={to} state={state} className={className} {...props}>{children}</Link>
+  return <a href={to} className={className} {...props}>{children}</a>
 }
 
 export default function ProfilePage({
@@ -125,11 +109,14 @@ export default function ProfilePage({
   roundHistory = [],
   lifetimeStats = null,
   loadoutStats = [],
+  savedLoadouts = [],
   equippedProfileImage = null,
   achievementStats = {},
   persistedAchievementIds = [],
 }) {
+  const { onOpenSettings } = useOutletContext() ?? {}
   const safePlayerName = String(playerName || "Player")
+  const displayName = safePlayerName.charAt(0).toUpperCase() + safePlayerName.slice(1)
   const { signalAction } = useActionFeedback()
   const [requestedCategoryKey, setRequestedCategoryKey] = useState(
     DEFAULT_ACHIEVEMENT_CATEGORY_KEY
@@ -193,10 +180,13 @@ export default function ProfilePage({
   const safeLifetimeStats = lifetimeStats ?? {}
   const profileStats = buildProfileStatsFromLifetime(safeLifetimeStats, roundHistory)
   const reactionStats = buildCareerReactionStatsFromLifetime(safeLifetimeStats)
-  const recentForm = buildRecentForm(roundHistory)
-  const strongestTrait = getStrongestTrait(profileStats, reactionStats)
+  const recentRounds = buildRecentRounds(roundHistory)
+  const averageRecentScore = recentRounds.length > 0
+    ? Math.round(recentRounds.reduce((sum, round) => sum + round.score, 0) / recentRounds.length)
+    : 0
+
   const signatureBuild = (Array.isArray(loadoutStats) ? loadoutStats : [])
-    .filter((entry) => toNumber(entry.totalRounds) > 0)
+    .filter((entry) => toNumber(entry?.totalRounds) > 0)
     .sort((firstBuild, secondBuild) => (
       toNumber(secondBuild.totalRounds) - toNumber(firstBuild.totalRounds)
       || toNumber(secondBuild.bestScore) - toNumber(firstBuild.bestScore)
@@ -207,215 +197,264 @@ export default function ProfilePage({
   const buildAccuracy = buildAttempts > 0
     ? Math.round((toNumber(signatureBuild.totalHits) / buildAttempts) * 100)
     : 0
-  const nearestAchievement = [...evaluatedAchievements]
-    .filter((achievement) => !achievement.isUnlocked && achievement.isProgressAvailable !== false)
-    .sort((firstAchievement, secondAchievement) => (
-      toNumber(secondAchievement.percent) - toNumber(firstAchievement.percent)
-    ))[0] ?? evaluatedAchievements.find((achievement) => achievement.isUnlocked) ?? null
+  const signatureLoadout = signatureBuild
+    ? (Array.isArray(savedLoadouts) ? savedLoadouts : []).find((loadout) => loadout?.id === signatureBuild.loadoutId)
+    : null
+  const buildModules = Object.values(signatureLoadout?.moduleIds ?? {})
+    .map((moduleId) => getPassiveModuleById(moduleId))
+    .filter(Boolean)
+  const buildSummary = signatureBuild
+    ? `${formatNumber(signatureBuild.totalRounds)} rounds, ${buildAccuracy}% accuracy, ${formatNumber(signatureBuild.bestScore)} best score`
+    : "Finish a round with a saved loadout to see its stats."
+
+  const roundAchievements = evaluatedAchievements
+    .filter((achievement) => achievement.categoryKey === "rounds" && achievement.type === "metric")
+    .sort((first, second) => toNumber(first.target) - toNumber(second.target))
+  const { medals, nextMedal } = getMedalWindow(roundAchievements)
+  const medalGoal = nextMedal ?? roundAchievements[roundAchievements.length - 1] ?? null
 
   const rankLabel = rankProgress.tierLabel ?? "Unranked"
-  const rankIconSrc = getRankImageSrc(rankLabel)
+  const rankIconSrc = getRankImageSrc(rankLabel) || UNRANKED_CREST_SRC
   const rankToneClass = getRankToneClassName(rankProgress)
   const levelValue = levelProgress.level ?? 1
-  const xpToNextLevel = levelProgress.xpToNextLevel ?? 0
-  const levelProgressPercent = Math.max(0, Math.min(100, levelProgress.progressPercent ?? 0))
-  const nextLevelValue = levelValue + 1
+  const levelProgressPercent = Math.max(0, Math.min(100, toNumber(levelProgress.progressPercent)))
+  const hasXpTotals = Number.isFinite(Number(levelProgress.xpIntoLevel))
+    && Number(levelProgress.xpForNextLevel) > 0
+  const xpText = hasXpTotals
+    ? `${formatNumber(levelProgress.xpIntoLevel)} / ${formatNumber(levelProgress.xpForNextLevel)} XP`
+    : `${formatNumber(levelProgress.xpToNextLevel ?? 0)} XP to go`
   const hasProfileImage = Boolean(equippedProfileImage?.imageSrc)
-  const avatarStyle = hasProfileImage ? undefined : getProfileAvatarStyle(safePlayerName)
-  const avatarClassName = `profileAvatar ${equippedProfileImage?.effectClass ?? ""} ${hasProfileImage ? "hasImage" : ""}`
-  const rankGoal = rankProgress.isUnranked
-    ? `${PLACEMENT_MATCH_COUNT} placements to calibrate`
-    : rankProgress.isPlacement
-      ? `${rankProgress.placementMatchesRemaining} matches to reveal rank`
-      : rankProgress.isTopRank
-        ? "Hold the summit"
-        : `${formatNumber(rankProgress.mmrToNextTier ?? 0)} RR to ${rankProgress.nextTierLabel ?? "next rank"}`
 
   return (
     <div className="pageCenter profilePageCenter">
-      <section className={`profileCockpit ${rankToneClass}`} aria-labelledby="profile-player-name">
-        <div className="profileCockpitGrid" aria-hidden="true" />
-
-        <div className="profileSheet">
-          <aside className="profileCompetitorCard" aria-label={`${rankLabel} rank, level ${levelValue}`}>
-            <div className="profilePortraitSlab">
-              <div className={avatarClassName} style={avatarStyle} aria-hidden="true">
-                {hasProfileImage
-                  ? <img className="profileAvatarImage" src={equippedProfileImage.imageSrc} alt="" width="512" height="512" decoding="async" />
-                  : <PlayerPortrait name={safePlayerName} size={176} />}
-              </div>
-              <div className={`profileRankCrest ${rankProgress.isUnranked ? "isUnranked" : ""}`} aria-hidden="true">
-                {rankIconSrc
-                  ? <img className="profileRankCrestImage" src={rankIconSrc} alt="" width="128" height="128" decoding="async" />
-                  : <span className="profileRankCrestFallback">?</span>}
-              </div>
-            </div>
-            <div className="profileIdentityDetails">
-              <h1 className="profilePlayerName" id="profile-player-name">
-                {safePlayerName.charAt(0).toUpperCase() + safePlayerName.slice(1)}
-              </h1>
-              <div className="profileDivisionPlate">
-                <strong className="profileRankTitle">{rankLabel}</strong>
-                <span>{rankProgress.isUnranked || rankProgress.isPlacement || rankProgress.isTopRank ? rankGoal : `${getRankMetaText(rankProgress)} · next ${rankProgress.nextTierLabel ?? "rank"}`}</span>
-              </div>
-              <div className="profileXpReadout">
-                <span><strong>{levelProgressPercent}%</strong> to LV {nextLevelValue}</span>
-                <span>{formatNumber(xpToNextLevel)} XP to go</span>
-                <ProgressBar percent={levelProgressPercent} label={`XP to level ${nextLevelValue}`} />
-              </div>
-              <div className="profileHeaderResources" role="group" aria-label="Player resources and actions">
-                <button className="profileTextAction" type="button" onClick={onLogout}>Log out</button>
-              </div>
-            </div>
-          </aside>
-
-          <div className="profileSheetMain">
-            <section className="profileAttributes" aria-labelledby="performance-title">
-              <div className="profilePanelHeading">
-                <div>
-                  <h2 id="performance-title">Attributes</h2>
-                </div>
-              </div>
-              <ul className="profileAttributeList">
-                <AttributeRow
-                  label="Accuracy"
-                  value={`${profileStats.accuracyPercent}%`}
-                  fill={profileStats.accuracyPercent / 100}
-                  isStrongest={profileStats.totalRounds > 0 && strongestTrait.key === "precision"}
-                />
-                <AttributeRow
-                  label="Best streak"
-                  value={formatNumber(profileStats.bestStreak)}
-                  fill={profileStats.bestStreak / 30}
-                  isStrongest={profileStats.totalRounds > 0 && strongestTrait.key === "chain"}
-                />
-                <AttributeRow
-                  label="Reaction"
-                  value={formatReactionTime(reactionStats.avgReactionMs)}
-                  fill={reactionStats.avgReactionMs !== null ? (520 - reactionStats.avgReactionMs) / 360 : 0}
-                  isStrongest={profileStats.totalRounds > 0 && strongestTrait.key === "tempo"}
-                />
-                <AttributeRow
-                  label="Peak score"
-                  value={formatNumber(profileStats.bestScore)}
-                  fill={profileStats.bestScore / 1500}
-                />
-              </ul>
-            </section>
-
-            <div className="profileSignalBand">
-              <section className="profileFormPanel" aria-labelledby="recent-form-title">
-                <div className="profileMiniHeading">
-                  <div>
-                    <h2 id="recent-form-title">Last {recentForm.bars.length || 0} rounds</h2>
-                  </div>
-                  <strong className={recentForm.trendPercent >= 0 ? "isPositive" : "isNegative"}>
-                    {recentForm.bars.length > 1 ? `${formatSignedValue(recentForm.trendPercent)}%` : "Calibrating"}
-                  </strong>
-                </div>
-                <ol className="profileFormTokens" aria-label={`Average recent score ${recentForm.averageScore}`}>
-                  {recentForm.bars.length > 0 ? recentForm.bars.map((bar) => (
-                    <li
-                      key={bar.id}
-                      className={`profileFormToken ${bar.isRanked ? "isRanked" : ""} ${bar.mode === "Practice" ? "isPractice" : ""} ${bar.rankDelta < 0 ? "isLoss" : ""}`}
-                      title={`${formatNumber(bar.score)} score${bar.isRanked ? `, ${formatSignedValue(bar.rankDelta)} ${bar.rankResultLabel}` : ""}`}
-                    >
-                      <span className="profileReceiptMode">{bar.mode}</span>
-                      <span className="profileStampScore">{formatNumber(bar.score)}</span>
-                      {bar.isRanked ? <span className="profileStampOutcome">{formatSignedValue(bar.rankDelta)} {bar.rankResultLabel}</span> : null}
-                    </li>
-                  )) : <li className="profileEmptySignal">Play a round to establish form</li>}
-                </ol>
-              </section>
-
-              <section className="profileBuildSignature" aria-labelledby="build-signature-title">
-                <span className="profilePanelEmblem" aria-hidden="true"><ArmoryIcon size={30} /></span>
-                <div>
-                  <span className="profileSectionKicker">Top build</span>
-                  <h2 id="build-signature-title">{signatureBuild?.loadoutName ?? "No field record"}</h2>
-                  {signatureBuild ? (
-                    <p className="profileBuildMetrics">
-                      {formatNumber(signatureBuild.totalRounds)} rounds · {buildAccuracy}% acc · {formatNumber(signatureBuild.bestScore)} peak
-                    </p>
-                  ) : (
-                    <p className="profileEmptySignal">Finish a round with a saved loadout to see its stats.</p>
-                  )}
-                </div>
-              </section>
-
-              <section className="profileNearestGoal" aria-labelledby="nearest-goal-title">
-                <span className="profilePanelEmblem" aria-hidden="true"><TrophyIcon size={30} /></span>
-                <div>
-                  <span className="profileSectionKicker">{nearestAchievement?.isUnlocked ? "Unlocked achievement" : "Nearest achievement"}</span>
-                  <h2 id="nearest-goal-title">{nearestAchievement?.title ?? "Signal unavailable"}</h2>
-                  <ProgressBar percent={nearestAchievement?.percent ?? 0} label="Nearest achievement" progressText={nearestAchievement?.progressText ?? "Awaiting progress"} />
-                </div>
-              </section>
-            </div>
+      <section className={`profileCard ${rankToneClass}`} aria-labelledby="profile-player-name">
+        <div className="profileTop">
+          <div className={`profileHero ${equippedProfileImage?.effectClass ?? ""}`} aria-hidden="true">
+            {hasProfileImage
+              ? <img className="profileHeroImage" src={equippedProfileImage.imageSrc} alt="" width="512" height="512" decoding="async" />
+              : <PlayerPortrait className="profileHeroImage" name={safePlayerName} portrait={equippedProfileImage?.pilotPortrait} size={512} />}
           </div>
+          <ProfileLink className="profilePortraitAction" to="/shop" state={{ categoryId: "profile_images", returnTo: "/profile" }}>
+            Change portrait <span aria-hidden="true">{"↗"}</span>
+          </ProfileLink>
+
+          <article className="profileSummary">
+            <div className="profileIdentity" role="group" aria-label={`${rankLabel} rank, level ${levelValue}`}>
+              <h1 className="profilePlayerName" id="profile-player-name">{displayName}</h1>
+              <div className="profileRank" title={getRankMetaText(rankProgress)}>
+                <img className="profileRankCrest" src={rankIconSrc} alt="" width="128" height="128" decoding="async" />
+                <div>
+                  <small>Ranked</small>
+                  <span className="profileRankTitle">{rankLabel}</span>
+                  <span className="uiVisuallyHidden">, {getRankMetaText(rankProgress)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="profileXp">
+              <div className="profileXpLabel">
+                <span>Level {levelValue}</span>
+                <small>{xpText}</small>
+              </div>
+              <div
+                className="profileTrack"
+                role="progressbar"
+                aria-label={`XP to level ${levelValue + 1}`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={levelProgressPercent}
+                aria-valuetext={xpText}
+              >
+                <i style={{ width: `${levelProgressPercent}%` }} />
+              </div>
+            </div>
+
+            <dl className="profileStats">
+              <div className="profileAttribute">
+                <dt><small>Accuracy</small></dt>
+                <dd className="profileAttributeValue">{profileStats.accuracyPercent}%</dd>
+              </div>
+              <div className="profileAttribute">
+                <dt><small>Best streak</small></dt>
+                <dd className="profileAttributeValue">{formatNumber(profileStats.bestStreak)}</dd>
+              </div>
+              <div className="profileAttribute">
+                <dt><small>High score</small></dt>
+                <dd className="profileAttributeValue">{formatNumber(profileStats.bestScore)}</dd>
+              </div>
+              <div className="profileAttribute">
+                <dt><small>Avg reaction</small></dt>
+                <dd className="profileAttributeValue">{formatReactionTime(reactionStats.avgReactionMs)}</dd>
+              </div>
+            </dl>
+
+            <section className="profileBuild" aria-labelledby="build-signature-title" title={buildSummary}>
+              <div className="profileBuildName">
+                <small>Top loadout</small>
+                <h2 id="build-signature-title">{signatureBuild?.loadoutName ?? "No field record"}</h2>
+                <span className="uiVisuallyHidden">{buildSummary}</span>
+              </div>
+              {buildModules.length > 0 ? (
+                <ul className="profileBuildParts" aria-label="Loadout parts">
+                  {buildModules.map((module) => (
+                    <li key={module.id} title={module.label}>
+                      <PartEmblem partId={module.id} slotId={module.slotId} size={64} />
+                      <span className="uiVisuallyHidden">{module.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <ProfileLink className="profileLink" to="/armory">Armory <span aria-hidden="true">{"›"}</span></ProfileLink>
+            </section>
+          </article>
         </div>
 
-        <section
-          className="profileStatsSection profileAchievementsSection"
-          id="achievement-constellation"
-          aria-label="Achievement constellation"
-        >
-          <div className="achievementHeaderRow">
-            <div className="achievementHeaderText">
-              <h2 className="profileStatsSectionTitle">Achievement constellation</h2>
+        <div className="profileLower">
+          <section className="profileForm" aria-labelledby="recent-form-title">
+            <div className="profileRow">
+              <h2 id="recent-form-title">Last {recentRounds.length} rounds</h2>
+              <ProfileLink className="profileLink" to="/history">Match history <span aria-hidden="true">{"›"}</span></ProfileLink>
             </div>
-            <div className="achievementCategoryTabs" role="tablist" aria-label="Achievement categories">
-              {availableAchievementCategories.map((category, categoryIndex) => {
-                const isSelected = category.key === selectedCategoryKey
-                return (
-                  <button
-                    key={category.key}
-                    type="button"
-                    role="tab"
-                    id={`achievement-tab-${category.key}`}
-                    aria-controls="achievement-panel"
-                    aria-selected={isSelected}
-                    tabIndex={isSelected ? 0 : -1}
-                    onKeyDown={(event) => {
-                      const count = availableAchievementCategories.length
-                      const nextIndex = event.key === "ArrowRight" ? (categoryIndex + 1) % count
-                        : event.key === "ArrowLeft" ? (categoryIndex - 1 + count) % count
-                          : event.key === "Home" ? 0 : event.key === "End" ? count - 1 : null
-                      if (nextIndex === null) return
-                      event.preventDefault()
-                      const nextTab = event.currentTarget.parentElement.querySelectorAll('[role="tab"]')[nextIndex]
-                      nextTab.focus()
-                      nextTab.click()
-                    }}
-                    className={`achievementCategoryTab ${isSelected ? "isSelected" : ""}`}
-                    onClick={(event) => {
-                      setRequestedCategoryKey(category.key)
-                      signalAction(event.currentTarget, {
-                        eventName: FEEDBACK_EVENTS.FILTER,
-                        eventId: `achievement-filter-${category.key}`,
-                      })
-                    }}
-                  >
-                    {category.label}
-                  </button>
-                )
-              })}
+            {recentRounds.length > 0 ? (
+              <ol className="profileBars" aria-label={`Average recent score ${averageRecentScore}`}>
+                {recentRounds.map((round) => {
+                  const outcome = round.isRanked ? `${formatSignedValue(round.rankDelta)} ${round.rankResultLabel}` : ""
+                  return (
+                    <li
+                      key={round.id}
+                      className={`profileFormToken ${round.isRanked ? "isRanked" : ""} ${round.rankDelta < 0 ? "isLoss" : ""}`}
+                      title={`${formatNumber(round.score)} score${outcome ? `, ${outcome}` : ""}`}
+                    >
+                      <span className="profileBarSlot">
+                        <span className="profileBar" style={{ height: `${round.heightPercent}%` }}>
+                          <span className="profileBarScore">{formatNumber(round.score)}</span>
+                        </span>
+                      </span>
+                      <small className="profileBarMode">{round.mode}</small>
+                      {outcome ? <span className="uiVisuallyHidden">{outcome}</span> : null}
+                    </li>
+                  )
+                })}
+              </ol>
+            ) : (
+              <p className="profileEmptySignal">Play a round to establish form</p>
+            )}
+          </section>
+
+          <section className="profileMedals" aria-labelledby="round-medals-title">
+            <div className="profileRow">
+              <h2 id="round-medals-title">Round medals</h2>
+              <b>{nextMedal ? `Next ${formatNumber(nextMedal.target)}` : "All earned"}</b>
             </div>
+            <ol className="profileMedalList">
+              {medals.map(({ achievement, tone }) => (
+                <li
+                  key={achievement.id}
+                  className={`profileCoin ${tone} ${achievement.isUnlocked ? "" : "isLocked"}`}
+                  title={`${achievement.title}: ${achievement.description}`}
+                >
+                  <span aria-hidden="true">{formatNumber(achievement.target)}</span>
+                  <span className="uiVisuallyHidden">
+                    {achievement.title}, {formatNumber(achievement.target)} rounds, {achievement.isUnlocked ? "earned" : "locked"}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            {medalGoal ? (
+              <>
+                <div className="profileRow profileMedalGoal">
+                  <span>{medalGoal.title}</span>
+                  <b>{formatNumber(Math.min(toNumber(medalGoal.current), toNumber(medalGoal.target)))} / {formatNumber(medalGoal.target)} rounds</b>
+                </div>
+                <div
+                  className="profileTrack profileMedalTrack"
+                  role="progressbar"
+                  aria-label={`${medalGoal.title} progress`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={toNumber(medalGoal.percent)}
+                >
+                  <i style={{ width: `${toNumber(medalGoal.percent)}%` }} />
+                </div>
+              </>
+            ) : null}
+          </section>
+        </div>
+
+        <footer className="profileFooter">
+          <div className="profileFooterActions">
+            {onOpenSettings ? (
+              <>
+                <button className="profileTextAction" type="button" onClick={(event) => onOpenSettings(event)}>Settings</button>
+                <span aria-hidden="true">/</span>
+              </>
+            ) : null}
+            <button className="profileTextAction" type="button" onClick={onLogout}>Log out</button>
           </div>
-          <div id="achievement-panel" role="tabpanel" aria-labelledby={`achievement-tab-${selectedCategoryKey}`}>
-            <div className="achievementFeaturedBannerWrap" aria-label="Featured master achievement">
-              {featuredMasterAchievement
-                ? <AchievementTile achievement={featuredMasterAchievement} variant="featuredBanner" />
-                : <p className="achievementsEmptyState">No master achievement found.</p>}
-            </div>
-            <div className="achievementsMainArea">
-              <AchievementsCarousel
-                key={`achievements-${selectedCategoryKey}`}
-                achievements={carouselAchievements}
-              />
-            </div>
+          <a className="profileLink" href="#achievement-constellation">Achievements <span aria-hidden="true">{"›"}</span></a>
+        </footer>
+      </section>
+
+      <section
+        className="profileStatsSection profileAchievementsSection"
+        id="achievement-constellation"
+        aria-label="Achievement constellation"
+      >
+        <div className="achievementHeaderRow">
+          <div className="achievementHeaderText">
+            <h2 className="profileStatsSectionTitle">Achievement constellation</h2>
           </div>
-        </section>
+          <div className="achievementCategoryTabs" role="tablist" aria-label="Achievement categories">
+            {availableAchievementCategories.map((category, categoryIndex) => {
+              const isSelected = category.key === selectedCategoryKey
+              return (
+                <button
+                  key={category.key}
+                  type="button"
+                  role="tab"
+                  id={`achievement-tab-${category.key}`}
+                  aria-controls="achievement-panel"
+                  aria-selected={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
+                  onKeyDown={(event) => {
+                    const count = availableAchievementCategories.length
+                    const nextIndex = event.key === "ArrowRight" ? (categoryIndex + 1) % count
+                      : event.key === "ArrowLeft" ? (categoryIndex - 1 + count) % count
+                        : event.key === "Home" ? 0 : event.key === "End" ? count - 1 : null
+                    if (nextIndex === null) return
+                    event.preventDefault()
+                    const nextTab = event.currentTarget.parentElement.querySelectorAll('[role="tab"]')[nextIndex]
+                    nextTab.focus()
+                    nextTab.click()
+                  }}
+                  className={`achievementCategoryTab ${isSelected ? "isSelected" : ""}`}
+                  onClick={(event) => {
+                    setRequestedCategoryKey(category.key)
+                    signalAction(event.currentTarget, {
+                      eventName: FEEDBACK_EVENTS.FILTER,
+                      eventId: `achievement-filter-${category.key}`,
+                    })
+                  }}
+                >
+                  {category.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        <div id="achievement-panel" role="tabpanel" aria-labelledby={`achievement-tab-${selectedCategoryKey}`}>
+          <div className="achievementFeaturedBannerWrap" aria-label="Featured master achievement">
+            {featuredMasterAchievement
+              ? <AchievementTile achievement={featuredMasterAchievement} variant="featuredBanner" />
+              : <p className="achievementsEmptyState">No master achievement found.</p>}
+          </div>
+          <div className="achievementsMainArea">
+            <AchievementsCarousel
+              key={`achievements-${selectedCategoryKey}`}
+              achievements={carouselAchievements}
+            />
+          </div>
+        </div>
       </section>
     </div>
   )

@@ -1,0 +1,440 @@
+/* Hot streak 01: rank reveal and rewards scenes (docs/mockups/loop-round-3.html).
+   Sizes use cqw against .hsSceneFrame, so the scene scales as one piece. */
+
+
+.hsSceneFrame {
+  --hs-l: #d2ff26;
+  --hs-y: #ffce47;
+  --hs-c: #fff8df;
+  --hs-b: #13081e;
+  --hs-a: #5ceaff;
+  --hs-ease: cubic-bezier(.17, .76, .29, 1);
+  container-type: inline-size;
+  flex: none;
+  width: min(1100px, 100%);
+  width: min(1100px, 100%, calc((100dvh - 32px) * 1.786));
+  min-width: 280px;
+  margin: auto;
+}
+
+.hsScene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  min-height: 56cqw;
+  border-radius: 15px;
+  color: var(--hs-c);
+  font: 2.5cqw/1 "Shop Bold", Impact, sans-serif;
+  background:
+    linear-gradient(#10072494, #17062b80 48%, #0d051ced),
+    url("/art/arena/stadium.webp") center / cover,
+    #120722;
+  box-shadow: 0 24px 60px #05010dcc;
+}
+
+.hsScene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 40%, #681b93aa, #16082466 56%, #0d041bd9 90%);
+}
+
+.hsScene h2,
+.hsScene p { margin: 0; font-weight: 400; }
+
+/* ---- Backdrop layers ---------------------------------------------------- */
+
+.hsStreak, .hsPoster, .hsBlast, .hsSparks, .hsPortrait, .hsFlash {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hsStreak {
+  inset: -7% -6% 32%;
+  opacity: .75;
+  transform: rotate(-6deg);
+  background: linear-gradient(112deg, #ee0a71, #97128e 47%, #461784 80%, #ec167d);
+  clip-path: polygon(0 17%, 21% 20%, 9% 15%, 53% 15%, 41% 12%, 93% 14%, 77% 17%, 100% 19%, 100% 82%, 86% 81%, 100% 85%, 58% 83%, 71% 86%, 27% 82%, 5% 86%, 18% 81%, 0 81%);
+}
+
+.hsStreak::before,
+.hsBlast::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#09031f88 .12cqw, transparent .14cqw) 0 0 / .52cqw .52cqw;
+}
+
+.hsStreak::before { opacity: .7; background-size: .7cqw .7cqw; }
+
+.hsStreak::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(178deg, transparent 0 1.1cqw, #fff3 1.12cqw 1.23cqw, transparent 1.28cqw 2.9cqw);
+  mask-image: linear-gradient(90deg, #000, transparent 33% 67%, #000);
+}
+
+.hsPoster {
+  inset: 6% 0 40%;
+  background: var(--hs-art) center 28% / cover;
+  clip-path: polygon(0 12%, 100% 1%, 100% 78%, 0 95%);
+  mask-image: linear-gradient(90deg, #000a, transparent 44% 56%, #000a);
+  filter: saturate(1.5);
+}
+
+.hsBlast {
+  inset: -6% 0 16%;
+  background: repeating-conic-gradient(at 50% 35%, #fff9ce56 0 3deg, transparent 4deg 11deg);
+  mask-image: radial-gradient(ellipse, #000 8%, transparent 71%);
+}
+
+.hsSparks { width: 83%; top: 1%; left: 8.5%; }
+
+.hsPortrait {
+  top: 1.2cqw;
+  left: 50%;
+  width: 20cqw;
+  translate: -50% 0;
+  filter: drop-shadow(0 0 .32cqw #fffadd) drop-shadow(0 .6cqw #100421);
+}
+
+.hsPortrait > img,
+.hsPortrait > svg { display: block; width: 100%; height: auto; }
+
+.hsScene.isRewards .hsPortrait { width: 18cqw; }
+
+.hsFlash {
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(#ffe690b0, transparent 65%);
+}
+
+/* ---- Panel -------------------------------------------------------------- */
+
+.hsPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  gap: 1.1cqw;
+  padding: 16.3cqw 0 2.4cqw;
+  text-align: center;
+}
+
+.hsTag {
+  position: absolute;
+  top: 2.3cqw;
+  left: 3cqw;
+  display: flex;
+  align-items: center;
+  gap: .85cqw;
+  padding: .5cqw 1.4cqw;
+  background: var(--hs-b);
+  color: var(--hs-c);
+  font-size: max(1.95cqw, 11px);
+  letter-spacing: .13cqw;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: skew(-8deg);
+}
+
+.hsTag img { width: max(3.1cqw, 18px); height: auto; }
+
+.hsTitle {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  display: inline-block;
+  padding: 0 3cqw;
+  color: var(--hs-b);
+  font: max(4.3cqw, 22px)/1.1 "Shop Marker", "Comic Sans MS", cursive;
+  white-space: nowrap;
+  transform: rotate(-4deg);
+}
+
+.hsTitle::after {
+  content: "";
+  position: absolute;
+  inset: -7% -6%;
+  z-index: -1;
+  background: var(--hs-l);
+  clip-path: polygon(0 9%, 80% 0, 68% 6%, 100% 3%, 95% 25%, 100% 22%, 94% 85%, 99% 84%, 45% 100%, 55% 94%, 0 100%, 6% 75%, 1% 79%, 7% 16%);
+}
+
+.hsScore {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+}
+
+.hsHero {
+  color: var(--hs-c);
+  font: italic max(8.4cqw, 30px)/.91 "Shop Bold", Impact, sans-serif;
+  letter-spacing: -.4cqw;
+  white-space: nowrap;
+  paint-order: stroke fill;
+  -webkit-text-stroke: max(1.1cqw, 4px) var(--hs-b);
+  text-shadow: .24cqw .62cqw var(--hs-b);
+}
+
+.hsScore b {
+  align-self: center;
+  margin-top: 1cqw;
+  color: var(--hs-l);
+  font: italic max(3.4cqw, 15px) "Shop Bold", Impact, sans-serif;
+  white-space: nowrap;
+}
+
+.hsScene.isRewards .hsScore b { color: var(--hs-y); }
+
+.hsScore b img {
+  display: inline-block;
+  height: max(3.7cqw, 16px);
+  width: auto;
+  margin-right: .6cqw;
+  vertical-align: middle;
+}
+
+/* Progress track */
+.hsTrack {
+  position: relative;
+  display: grid;
+  gap: .8cqw;
+  width: 49%;
+  margin: .5cqw auto .4cqw;
+}
+
+.hsTrackLine {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2cqw;
+  color: #fff6e3;
+  font: max(2.2cqw, 12px) "Shop Bold", Impact, sans-serif;
+}
+
+.hsTrackLine strong {
+  color: var(--hs-y);
+  font: italic max(2.35cqw, 13px) "Shop Bold", Impact, sans-serif;
+}
+
+.hsTrackLine span + span { margin-left: .9cqw; }
+
+.hsBar {
+  position: relative;
+  overflow: hidden;
+  height: max(1.55cqw, 8px);
+  background: #503861;
+  border: max(.18cqw, 1px) solid #876999;
+  transform: skew(-14deg);
+}
+
+.hsBar i {
+  display: block;
+  width: var(--hs-pct, 0%);
+  height: 100%;
+  background: linear-gradient(90deg, #ff8732, #ffe150);
+  transform-origin: left;
+}
+
+.hsBar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 9.6%, #160525aa 9.6% 10%);
+}
+
+.hsLevelUp {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + .6cqw);
+  color: var(--hs-l);
+  font: italic max(2.4cqw, 13px) "Shop Bold", Impact, sans-serif;
+  text-shadow: 0 .25cqw var(--hs-b);
+  opacity: 0;
+}
+
+.hsLevelUp.isVisible { opacity: 1; animation: hsPop 360ms var(--hs-ease) both; }
+
+.hsSummary {
+  color: #e6d4f7;
+  font: max(2cqw, 12px)/1.3 "Shop Bold", Impact, sans-serif;
+  letter-spacing: .03cqw;
+}
+
+.hsSummary span + span::before { content: "\00b7"; margin: 0 1.2cqw; }
+
+/* Rank strip on the rewards scene (ranked rounds only) */
+.hsStats {
+  display: flex;
+  justify-content: space-around;
+  width: 62%;
+  padding: .8cqw 0;
+  background: linear-gradient(90deg, transparent, #120821dc 13% 87%, transparent);
+  border-block: 1px solid;
+  border-image: linear-gradient(90deg, transparent, #d2b2ee70, transparent) 1;
+  text-align: center;
+}
+
+.hsStats > div { flex: 1; display: grid; gap: .4cqw; justify-items: center; padding: 0 1cqw; }
+.hsStats > div + div { border-left: 1px solid #e1b8ff40; }
+
+.hsStats small {
+  display: block;
+  color: #d4bddf;
+  font: max(1.6cqw, 11px)/1.25 "Shop Bold", Impact, sans-serif;
+  letter-spacing: .065cqw;
+  text-transform: uppercase;
+}
+
+.hsStats b {
+  color: var(--hs-c);
+  font: italic max(2.6cqw, 14px)/1.15 "Shop Bold", Impact, sans-serif;
+  white-space: nowrap;
+}
+
+.hsStats b.isGain { color: var(--hs-l); }
+
+/* Actions */
+.hsActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6cqw;
+  width: 51%;
+  margin-top: 1cqw;
+}
+
+.hsButton {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .8cqw;
+  flex: 1.2;
+  min-width: 0;
+  height: max(6.4cqw, 44px);
+  padding: 0 1.6cqw;
+  border: 0;
+  background: var(--hs-l);
+  color: var(--hs-b);
+  font: italic max(3.1cqw, 15px)/1 "Shop Bold", Impact, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+  transition: transform .15s, filter .15s;
+}
+
+.hsButton svg { width: max(2cqw, 12px); height: auto; }
+
+.hsButton:hover { filter: brightness(1.1); transform: translateY(-2px); }
+.hsButton:active { transform: translateY(1px); }
+
+.hsButton.isSecondary {
+  flex: 1;
+  background: var(--hs-c);
+  color: var(--hs-c);
+  font-size: max(2.55cqw, 14px);
+}
+
+.hsButton.isSecondary::before {
+  content: "";
+  position: absolute;
+  inset: max(.24cqw, 2px);
+  z-index: -1;
+  background: #1b0e29;
+  clip-path: inherit;
+}
+
+/* clip-path hides outlines, so focus repaints the button itself. */
+.hsButton:focus-visible { outline: none; background: var(--hs-a); text-decoration: underline; text-underline-offset: .3em; }
+.hsButton.isSecondary:focus-visible::before { background: #2d1747; }
+
+/* ---- Motion (timings from the mockup's v1 sequence) --------------------- */
+
+@keyframes hsSlide { from { translate: -105% 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+@keyframes hsFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hsPop { 0% { scale: .58; opacity: 0; } 72% { scale: 1.1; opacity: 1; } 100% { scale: 1; opacity: 1; } }
+@keyframes hsSpark { 0% { scale: .45; opacity: 0; } 58% { scale: .95; opacity: 1; } 100% { scale: 1; opacity: 1; } }
+@keyframes hsFlash { 0% { opacity: 0; } 26% { opacity: .8; } 100% { opacity: 0; } }
+@keyframes hsRise { from { translate: 0 16px; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+@keyframes hsFill { from { scale: 0 1; } to { scale: 1 1; } }
+
+.hsScene .hsStreak { animation: hsSlide 340ms var(--hs-ease) both; }
+.hsScene .hsPoster { animation: hsFade 480ms var(--hs-ease) 80ms both; }
+.hsScene .hsPortrait > * { animation: hsPop 490ms var(--hs-ease) 90ms both; }
+.hsScene .hsSparks { animation: hsSpark 920ms var(--hs-ease) 270ms both; }
+.hsScene .hsFlash { animation: hsFlash 510ms var(--hs-ease) 300ms both; }
+.hsScene .hsTitle { animation: hsPop 410ms var(--hs-ease) 340ms both; }
+.hsScene .hsScore { animation: hsPop 430ms var(--hs-ease) 520ms both; }
+.hsScene .hsTrack { animation: hsRise 300ms var(--hs-ease) 840ms both; }
+.hsScene.isRank .hsBar i { animation: hsFill 820ms var(--hs-ease) 990ms both; }
+.hsScene .hsStats { animation: hsRise 320ms var(--hs-ease) 1000ms both; }
+.hsScene .hsSummary { animation: hsRise 350ms var(--hs-ease) 1140ms both; }
+.hsScene .hsActions { animation: hsRise 370ms var(--hs-ease) 1230ms both; }
+
+.hsSceneFrame.isReducedMotion *,
+.hsSceneFrame.isReducedMotion *::before,
+.hsSceneFrame.isReducedMotion *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hsSceneFrame *,
+  .hsSceneFrame *::before,
+  .hsSceneFrame *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---- Narrow screens: keep text readable, let the scene grow ------------- */
+
+@container (max-width: 620px) {
+  .hsScene { border-radius: 12px; }
+  .hsTag { top: 10px; left: 50%; translate: -50% 0; }
+  .hsPortrait, .hsScene.isRewards .hsPortrait { top: 44px; width: 24cqw; }
+  .hsPanel { gap: 10px; padding: calc(56px + 24cqw) 14px 18px; }
+  .hsTrack { width: 86%; }
+  .hsStats { width: 100%; flex-wrap: wrap; row-gap: 8px; }
+  .hsStats > div { flex: 1 1 40%; }
+  .hsActions { width: 100%; gap: 10px; }
+}
+
+.hsSceneFrame .hsSrOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.hsSceneFrame .hsTitle { font-family: "Shop Marker", sans-serif; }
+.hsSceneFrame .hsStats .tierBadge { justify-self: center; }
+@container (min-width: 621px) {
+  .hsScene.isRewards .hsPortrait { width: 14cqw; top: 1.2cqw; }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  .gameOverlay .hsSceneFrame { width: min(100%, 820px); }
+  .hsSceneFrame .hsScene { min-height: 0; }
+  .hsSceneFrame .hsPanel { padding: 12px 12px 12px 33%; gap: 6px; }
+  .hsSceneFrame .hsScene .hsPortrait { left: 17%; top: 52%; translate: -50% -50%; width: 20cqw; }
+  .hsSceneFrame .hsTag { left: 3%; top: 8px; translate: none; font-size: 11px; }
+  .hsSceneFrame .hsTitle { font-size: 23px; }
+  .hsSceneFrame .hsHero { font-size: 38px; }
+  .hsSceneFrame .hsTrack, .hsSceneFrame .hsActions, .hsSceneFrame .hsStats { width: 95%; }
+  .hsSceneFrame .hsStats > div { flex: 1; }
+  .hsSceneFrame .hsButton { height: 44px; font-size: 18px; }
+}

@@ -1,0 +1,110 @@
+/*
+ * Auth design pass. Login and signup load eagerly, so this file is injected
+ * before app.css. Rules are scoped under .authArrival so their extra class
+ * outranks the later legacy layers. !important appears only where a later
+ * layer already uses it (title and button type, pass padding).
+ */
+.authArrival .authPanel .authCard {
+    border: 1px solid rgb(255 201 74 / 34%);
+    border-radius: 14px;
+    background: linear-gradient(180deg, #0f1c33, #0a1426);
+    box-shadow: none;
+}
+.authArrival .authTitle {
+    font-family: "Russo One", var(--ca-font-display), sans-serif !important;
+    color: #ffc94a !important;
+    letter-spacing: 0.01em !important;
+}
+.authArrival .authSubtitle,
+.authArrival .authLabel {
+    font-family: var(--ca-font-ui);
+    color: #d7e0ee;
+}
+.authArrival .authForm .authInputRow:focus-within {
+    outline: 2px solid #5fe0ff;
+    outline-offset: 2px;
+}
+.authArrival .authForm .authButton {
+    font-family: "Russo One", var(--ca-font-display), sans-serif !important;
+    color: #1a1204 !important;
+}
+.authArrival .authFooterLink { color: #5fe0ff; }
+
+/*
+ * Phones: the form is the first thing in view. The title screen shrinks to
+ * one row (mark + wordmark), the pass stub gets shorter, and the competitor
+ * portrait moves below the form as a compact strip.
+ */
+@media (max-width: 720px) {
+    .authArrival .authTitleScreen {
+        grid-auto-flow: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+    .authArrival .authTitleMark {
+        width: 36px;
+        height: 36px;
+        box-shadow: inset 0 2px 0 rgb(255 255 255 / 18%), 0 0 0 3px #c98a24, 0 0 0 5px #040912;
+    }
+    .authArrival .authTitleMark img { width: 24px; height: 24px; }
+    .authArrival .authWordmark { font-size: 30px; }
+    .authArrival .authTagline { display: none; }
+
+    .authArrival .authPanel {
+        min-height: 0;
+        row-gap: 12px;
+    }
+    .authArrival .authPanel.authPass { padding: 50px 14px 16px !important; }
+    .authArrival .authPassStub { height: 34px; }
+    .authArrival .authPassStub b { font-size: 14px; }
+
+    .authArrival .authPanelHeader { order: 1; }
+    .authArrival .authPanel .authCard { order: 2; }
+
+    .authArrival .authIdentity {
+        order: 3;
+        min-height: 0;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 10px 12px;
+    }
+    .authArrival .authCredentialDetail { display: none; }
+    .authArrival .authPortrait {
+        flex: none;
+        width: 56px;
+        height: 56px;
+        border-width: 3px;
+        box-shadow: 0 0 0 3px #101923;
+    }
+    .authArrival .authIdentityCopy {
+        min-width: 0;
+        margin-top: 0;
+        gap: 2px;
+        text-align: left;
+    }
+    .authArrival .authIdentityCopy strong { font-size: 18px; }
+    .authArrival .authIdentityCopy > span { display: none; }
+}
+
+/*
+ * Narrow phones (320-480px): the submit button must be in view on first load.
+ * The subtitle repeats the heading, so it is dropped here. Panel and card
+ * padding shrink so the inputs gain about 40px of width, which keeps the
+ * placeholders clear of the Show toggle and keeps the button label on one line.
+ */
+@media (max-width: 480px) {
+    .authArrival .authSubtitle { display: none; }
+    .authArrival .authPanel.authPass {
+        row-gap: 12px;
+        padding: 46px 6px 12px !important;
+    }
+    .authArrival .authPanel .authCard { padding: 10px !important; }
+    .authArrival .authPanel .authForm { gap: 8px !important; }
+    .authArrival .authField { gap: 5px; }
+    .authArrival .authPanel .authFooter { margin-top: 8px; padding-top: 10px; }
+    .authArrival .authForm .authInput { padding-left: 12px; }
+    .authArrival .authInputRow.gfField .authInput { padding-inline: 12px !important; }
+    .authArrival .authForm .authInputRow .authInputWithToggle { padding-right: 76px !important; padding-left: 12px !important; }
+}

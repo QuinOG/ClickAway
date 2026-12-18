@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react"
 
+import { PartEmblem } from "../../../components/art/GameIcons.jsx"
+import { getPassiveModuleById } from "../../../constants/buildcraft.js"
 import GameArena from "../../game/components/GameArena.jsx"
 import PowerupTray from "../../game/components/PowerupTray.jsx"
+import { useOverlayDismiss } from "../useOverlayDismiss.js"
 import { RANGE_DURATION_SECONDS, RANGE_PHASE, useArmoryRangeRound } from "../hooks/useArmoryRangeRound.js"
 
 function RangeReadout({ range }) {
@@ -118,15 +121,15 @@ function RangeResults({ results, previous, partsChanged, runNumber, loadoutName,
         })}
       </div>
       <p className="armoryRangeResultsNote">
-        {!previous ? "Run again for a baseline, or swap a part and test to compare builds." : partsChanged ? "Compared with this build's last run before the part swap." : "Swap a part and test again to compare builds."}
+        {!previous ? "Run again to compare scores, or swap a part in Armory." : partsChanged ? "Compared with this loadout's last run before the part swap." : "Swap a part and test again to compare loadouts."}
         {" "}No XP, coins, or rank.
       </p>
       <div className="armoryRangeResultsActions">
-        <button type="button" className="primaryButton" onClick={onRunAgain}>
+        <button type="button" className="primaryButton" autoFocus onClick={onRunAgain}>
           Run it again
         </button>
         <button type="button" className="secondaryButton" onClick={onExit}>
-          Adjust build
+          Adjust loadout
         </button>
       </div>
     </div>
@@ -151,7 +154,8 @@ export default function ArmoryTestRange({
   buttonSkinImageScale = 100,
   arenaThemeClass = "theme-default",
 }) {
-  const range = useArmoryRangeRound({ roundRules, isActive: isOpen, runToken, onExit })
+  const rangeRef = useOverlayDismiss(isOpen, onExit)
+  const range = useArmoryRangeRound({ roundRules, isActive: isOpen, runToken })
   // runToken restarts at 1 each time the Armory mounts, but the history below
   // lives for the whole session, so tag runs with this mount's id as well.
   const [mountId] = useState(() => { rangeMountCounter += 1; return rangeMountCounter })
@@ -186,12 +190,19 @@ export default function ArmoryTestRange({
   const isCountingDown = range.phase === RANGE_PHASE.COUNTDOWN
 
   return (
-    <div className="armoryRange" role="group" aria-label="Test range">
+    <div ref={rangeRef} className="armoryRange" role="group" tabIndex={-1} aria-label="Test range">
       <header className="armoryRangeHeader">
         <div className="armoryRangeHeaderCopy">
           <p className="armoryRangeEyebrow">Test Range</p>
           <h2 className="armoryRangeTitle">{loadoutName} · {modeLabel}</h2>
         </div>
+        <ul className="armoryRangeParts" aria-label="Installed parts">
+          {Object.values(roundRules?.loadoutSnapshot?.moduleIds ?? {}).map(getPassiveModuleById).filter(Boolean).map((part) => (
+            <li key={part.id} title={part.label} aria-label={part.label}>
+              <PartEmblem partId={part.id} slotId={part.slotId} size={38} />
+            </li>
+          ))}
+        </ul>
         <button type="button" className="secondaryButton" onClick={onExit}>
           Exit Range
         </button>
@@ -219,7 +230,7 @@ export default function ArmoryTestRange({
           ) : null}
         </div>
 
-        <PowerupTray {...range.powerupTrayProps} />
+        <PowerupTray {...range.powerupTrayProps} variant="arcade" />
       </div>
     </div>
   )

@@ -1,9 +1,9 @@
-import { ArrowRight, Check, PaperPlaneTilt, Play } from "@phosphor-icons/react"
+import { ArrowRight, Check, Play, Plus } from "@phosphor-icons/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 
-import { CommandHeader } from "../components/RouteScene.jsx"
-import PlayerPortrait from "../components/art/PlayerPortrait.jsx"
+import { OverlayDialog } from "../components/ui/overlays/OverlayDialog.jsx"
+import { getDefaultPilotPortraitKey, getPilotPortraitSrc } from "../constants/pilotPortraits.js"
 import { FEEDBACK_EVENTS } from "../constants/feedbackEvents.js"
 import { useActionFeedback } from "../hooks/useActionFeedback.js"
 import { getModeLabel } from "../utils/gameModeLabelsAndRankedFilters.js"
@@ -19,6 +19,24 @@ const FILTERS = [
   { id: "incoming", label: "Incoming" },
   { id: "outgoing", label: "Sent" },
 ]
+const DUEL_DRAFT_STORAGE_KEY = "clickaway.duel-composer-draft"
+
+// Challenges carry only usernames, so a rival's art follows the same name rule
+// as their pilot portrait. Each pilot gets the Shop poster that matches it.
+const PILOT_POSTERS = {
+  helmet: "/art/shop/earth-poster.webp",
+  goggles: "/art/shop/melon-poster.webp",
+  hood: "/art/shop/neon-poster.webp",
+  headset: "/art/shop/cd-poster.webp",
+}
+const GENERIC_RIVAL_POSTER = "/art/shop/button-poster.webp"
+const RACCOON_ART = { portraitSrc: "/skins/racoon.png", posterSrc: "/art/duels/rook.webp" }
+
+function getRivalArt(name) {
+  if (/rook|rac+oon/i.test(String(name))) return RACCOON_ART
+  const key = getDefaultPilotPortraitKey(name)
+  return { portraitSrc: getPilotPortraitSrc(key), posterSrc: PILOT_POSTERS[key] ?? GENERIC_RIVAL_POSTER }
+}
 
 function isSameUserId(a, b) {
   const first = String(a ?? "").trim()
@@ -41,8 +59,10 @@ function formatTimestamp(value) {
   return parsed.toLocaleDateString()
 }
 
-// How one duel reads from the viewer's side: the rival, which plate it sits on
-// and the score line.
+const formatScore = (value) => Number(value || 0).toLocaleString()
+
+// How one duel reads from the viewer's side: the rival, its state, the score
+// line and the sentence under it.
 function describeDuel(challenge, currentUserId) {
   const isIncoming = isSameUserId(challenge.opponentUserId, currentUserId)
   const rival = (isIncoming ? challenge.challengerUsername : challenge.opponentUsername) || "Rival"
@@ -50,94 +70,166 @@ function describeDuel(challenge, currentUserId) {
     isIncoming,
     rival,
     mode: getModeLabel({ modeId: challenge.modeId, fallback: challenge.modeId }),
-    score: Number(challenge.replayScore || 0).toLocaleString(),
-    scoreLabel: isIncoming ? "to beat" : "your run",
-    tone: "idle",
+    score: formatScore(challenge.replayScore),
+    scoreLabel: isIncoming ? "Score to beat" : "Your run",
+    isLive: false,
   }
-  if (challenge.status === "completed") {
+  const { status } = challenge
+
+  if (status === "completed") {
     const won = isIncoming ? !challenge.challengerWon : Boolean(challenge.challengerWon)
-    const mine = isIncoming ? challenge.opponentReplayScore : challenge.replayScore
-    const theirs = isIncoming ? challenge.replayScore : challenge.opponentReplayScore
+    const mine = Number((isIncoming ? challenge.opponentReplayScore : challenge.replayScore) || 0)
+    const theirs = Number((isIncoming ? challenge.replayScore : challenge.opponentReplayScore) || 0)
+    const margin = Math.abs(mine - theirs)
     return {
       ...base,
-      tone: won ? "won" : "lost",
-      score: `${Number(mine || 0).toLocaleString()} - ${Number(theirs || 0).toLocaleString()}`,
-      scoreLabel: won ? "You won" : "You lost",
+      state: won ? "Won" : "Lost",
+      score: `${formatScore(mine)} : ${formatScore(theirs)}`,
+      scoreLabel: "Final",
+      note: margin === 0
+        ? "Level on points."
+        : `You ${won ? "won" : "lost"} by ${margin.toLocaleString()} point${margin === 1 ? "" : "s"}.`,
     }
   }
-  if (isIncoming && challenge.status === "pending") return { ...base, tone: "incoming" }
-  if (challenge.status === "accepted" || challenge.status === "racing") return { ...base, tone: "accepted" }
-  return base
+  if (status === "pending") {
+    return isIncoming
+      ? { ...base, state: "Incoming", isLive: true, note: challenge.message ? `“${challenge.message}”` : `${rival} wants you to beat this run.` }
+      : { ...base, state: "Sent", note: `Waiting for ${rival} to race your run.` }
+  }
+  if (status === "accepted") {
+    return isIncoming
+      ? { ...base, state: "Ready", isLive: true, note: "You get one race. Leaving counts as a loss." }
+      : { ...base, state: "Accepted", note: `${rival} accepted. Waiting for their race.` }
+  }
+  if (status === "racing") return { ...base, state: "Racing", note: "Race in progress." }
+  if (status === "declined") return { ...base, state: "Declined", note: isIncoming ? "You declined this duel." : `${rival} declined.` }
+  if (status === "expired") return { ...base, state: "Expired", note: "This duel expired." }
+  return { ...base, state: status ? status[0].toUpperCase() + status.slice(1) : "Unknown", note: "" }
 }
 
-function ChallengeCard({ challenge, currentUserId, currentUsername, onRespond, onRaceGhost, isResponding = false }) {
-  const duel = describeDuel(challenge, currentUserId)
-  const { isIncoming, rival } = duel
-  const status = !isIncoming && challenge.status === "pending"
-    ? `Waiting for ${rival}`
-    : challenge.status === "racing" ? "Race in progress"
-      : ["accepted", "declined", "expired"].includes(challenge.status) ? challenge.status : ""
+function DuelHero({ challenge, duel, hasDuplicateRival = false, isResponding, respondError, onRespond, onRaceGhost, onChallengeAgain, heroState }) {
+  const art = duel ? getRivalArt(duel.rival) : { posterSrc: GENERIC_RIVAL_POSTER }
+  const canRespond = duel?.isIncoming && challenge.status === "pending"
+  const canRace = duel?.isIncoming && challenge.status === "accepted"
 
   return (
-    <article className={`duelRow is-${duel.tone}`} data-status={challenge.status}>
-      <div className="duelFace" aria-hidden="true">
-        <PlayerPortrait name={currentUsername} size={72} />
-        <b>VS</b>
-        <PlayerPortrait name={rival} size={72} />
-      </div>
-      <div className="duelInfo">
-        <p className="duelKind">{isIncoming ? "Incoming" : "Sent"} · {duel.mode} · {formatTimestamp(challenge.createdAt)}</p>
-        <h3>{rival}</h3>
-        {challenge.message ? <p className="duelNote">“{challenge.message}”</p> : null}
-      </div>
-      <p
-        className="duelScore"
-        aria-label={`${challenge.modeId} ${challenge.status === "completed" ? "result" : "target score"} ${duel.score}`}
-      >
-        <strong>{duel.score}</strong>
-        <span>{duel.scoreLabel}</span>
-      </p>
-      <div className="duelAction">
-        {isIncoming && challenge.status === "pending" ? (
+    <section className="duelHero" id="duel-hero" aria-labelledby="duel-hero-title" aria-live="polite">
+      <div className="duelHeroPaint" style={{ "--art": `url("${art.posterSrc}")` }} aria-hidden="true" />
+      {duel ? (
+        <span className="duelHeroFlag">
+          {duel.state} / {duel.mode}{hasDuplicateRival ? ` / #${challenge.id}` : ""}
+        </span>
+      ) : null}
+      <div className="duelHeroInfo">
+        {duel ? (
           <>
-            <button
-              type="button"
-              className="primaryButton"
-              disabled={isResponding}
-              onClick={(event) => onRespond(challenge.id, "accept", event.currentTarget)}
-            >
-              <Check weight="bold" aria-hidden="true" /> Accept
-            </button>
-            <button
-              type="button"
-              className="secondaryButton"
-              disabled={isResponding}
-              onClick={(event) => onRespond(challenge.id, "decline", event.currentTarget)}
-            >
-              Decline
-            </button>
+            <h2 id="duel-hero-title">{duel.rival}</h2>
+            {hasDuplicateRival ? (
+              <p className="duelHeroMeta">
+                {duel.isIncoming ? "Incoming" : "Sent"} duel #{challenge.id} · {formatTimestamp(challenge.createdAt)}
+              </p>
+            ) : null}
+            <p className="duelHeroScore">
+              <strong>{duel.score}</strong>
+              <span>{duel.scoreLabel}</span>
+            </p>
+            {duel.note ? <p className="duelHeroNote">{duel.note}</p> : null}
+            <div className="duelActions">
+              {canRespond ? (
+                <>
+                  <button
+                    type="button"
+                    className="duelCta"
+                    disabled={isResponding}
+                    onClick={(event) => onRespond(challenge.id, "accept", event.currentTarget)}
+                  >
+                    <Check weight="bold" aria-hidden="true" /> Accept
+                  </button>
+                  <button
+                    type="button"
+                    className="duelAlt"
+                    disabled={isResponding}
+                    onClick={(event) => onRespond(challenge.id, "decline", event.currentTarget)}
+                  >
+                    Decline
+                  </button>
+                </>
+              ) : canRace ? (
+                <button type="button" className="duelCta" onClick={() => onRaceGhost(challenge)}>
+                  <Play weight="fill" aria-hidden="true" /> Race Ghost
+                </button>
+              ) : challenge.status !== "racing" ? (
+                <button type="button" className="duelAlt" onClick={() => onChallengeAgain(duel.rival)}>
+                  Challenge again
+                </button>
+              ) : null}
+            </div>
+            {respondError ? <p className="duelError" role="alert">{respondError}</p> : null}
           </>
-        ) : null}
-        {isIncoming && challenge.status === "accepted" ? (
+        ) : (
           <>
-            <button type="button" className="primaryButton" onClick={() => onRaceGhost(challenge)}>
-              <Play weight="fill" aria-hidden="true" /> Race Ghost
-            </button>
-            <span className="duelRule">You get one race. Leaving counts as a loss.</span>
+            <h2 id="duel-hero-title">{heroState.title}</h2>
+            <p className="duelHeroNote">{heroState.note}</p>
           </>
-        ) : <span className="duelStatus">{status}</span>}
+        )}
       </div>
-    </article>
+    </section>
   )
+}
+
+function sanitizeRivalUsername(value, currentUsername) {
+  const rival = String(value ?? "").trim()
+  if (rival.length < 3 || rival.length > 32) return ""
+  if (rival.toLowerCase() === String(currentUsername ?? "").trim().toLowerCase()) return ""
+  return rival
 }
 
 // A rival handed over from the Ladder (?rival=name). Names outside the server's
 // 3-32 character rule, or your own name, are ignored rather than pre-filled.
 function getLadderRival(searchParams, currentUsername) {
-  const rival = String(searchParams.get("rival") ?? "").trim()
-  if (rival.length < 3 || rival.length > 32) return ""
-  if (rival.toLowerCase() === String(currentUsername ?? "").trim().toLowerCase()) return ""
-  return rival
+  return sanitizeRivalUsername(searchParams.get("rival"), currentUsername)
+}
+
+function saveDuelDraft({ currentUserId, opponentUsername, message }) {
+  try {
+    if (typeof sessionStorage === "undefined") return
+    sessionStorage.setItem(DUEL_DRAFT_STORAGE_KEY, JSON.stringify({
+      opponentUsername: String(opponentUsername ?? "").trim().slice(0, 32),
+      message: String(message ?? "").slice(0, 280),
+      owner: String(currentUserId),
+    }))
+  } catch {
+    // Ignore storage errors in restricted browsing contexts.
+  }
+}
+
+function clearDuelDraft() {
+  try {
+    if (typeof sessionStorage === "undefined") return
+    sessionStorage.removeItem(DUEL_DRAFT_STORAGE_KEY)
+  } catch {
+    // Ignore storage cleanup errors.
+  }
+}
+
+function consumeDuelDraft(currentUserId, currentUsername) {
+  try {
+    if (typeof sessionStorage === "undefined") return null
+    const raw = sessionStorage.getItem(DUEL_DRAFT_STORAGE_KEY)
+    sessionStorage.removeItem(DUEL_DRAFT_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (parsed?.owner !== String(currentUserId)) return null
+    const rawRival = String(parsed.opponentUsername ?? "").trim().slice(0, 32)
+    const isSelf = rawRival.toLowerCase() === String(currentUsername ?? "").trim().toLowerCase()
+    return {
+      opponentUsername: isSelf ? "" : rawRival,
+      message: String(parsed.message ?? "").slice(0, 280),
+    }
+  } catch {
+    clearDuelDraft()
+    return null
+  }
 }
 
 export default function ChallengesPage({ currentUserId = "", currentUsername = "Player" }) {
@@ -145,19 +237,48 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
   const [searchParams, setSearchParams] = useSearchParams()
   const [ladderRival] = useState(() => getLadderRival(searchParams, currentUsername))
   const ladderRivalNoteRef = useRef(null)
+  const rivalInputRef = useRef(null)
   const { signalAction } = useActionFeedback()
   const [challenges, setChallenges] = useState([])
   const [replays, setReplays] = useState([])
   const [filter, setFilter] = useState("all")
+  const [selectedId, setSelectedId] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
   const [replayLoadError, setReplayLoadError] = useState("")
   const [respondingChallengeIds, setRespondingChallengeIds] = useState(() => new Set())
-  const [respondError, setRespondError] = useState("")
+  const [respondError, setRespondError] = useState(null)
+  // A Ladder handoff opens the composer straight away.
+  const [isComposerOpen, setIsComposerOpen] = useState(Boolean(ladderRival))
+  const [resumedFromRecord, setResumedFromRecord] = useState(false)
+  const resumedDraftRef = useRef(undefined)
   const [sendForm, setSendForm] = useState({ opponentUsername: ladderRival, replayId: "", message: "" })
   const [sendError, setSendError] = useState("")
   const [sendSuccess, setSendSuccess] = useState("")
   const [isSending, setIsSending] = useState(false)
+
+  // Returning from /game?recordDuel=1 via /challenges?resumeDuel=1 restores the
+  // saved rival/message draft once and clears both storage and the URL param.
+  useEffect(() => {
+    if (searchParams.get("resumeDuel") !== "1") return
+    if (resumedDraftRef.current === undefined) {
+      resumedDraftRef.current = consumeDuelDraft(currentUserId, currentUsername)
+    }
+    const draft = resumedDraftRef.current
+    if (draft) {
+      setSendForm((current) => ({
+        ...current,
+        opponentUsername: draft.opponentUsername || current.opponentUsername,
+        message: draft.message || current.message,
+      }))
+    }
+    setResumedFromRecord(Boolean(draft))
+    setSendError("")
+    setIsComposerOpen(true)
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.delete("resumeDuel")
+    setSearchParams(nextParams, { replace: true })
+  }, [currentUserId, currentUsername, searchParams, setSearchParams])
 
   // Only the newest request may update the list (switching filters quickly).
   const requestGenerationRef = useRef(0)
@@ -168,7 +289,7 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
 
     setIsLoading(true)
     setLoadError("")
-    setRespondError("")
+    setRespondError(null)
     setReplayLoadError("")
     try {
       const [challengeResponse, replayResponse] = await Promise.allSettled([
@@ -192,7 +313,7 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
       if (!isCurrent()) return false
       setChallenges([])
       setReplays([])
-      setLoadError(error.message || "Unable to load challenges.")
+      setLoadError(error?.message || "Unable to load challenges.")
       return false
     } finally {
       if (isCurrent()) setIsLoading(false)
@@ -202,21 +323,6 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
   useEffect(() => {
     loadChallenges()
   }, [loadChallenges])
-
-  // Arriving with a rival: bring the composer into view and confirm the choice,
-  // since on phones it sits below the inbox. Runs once the composer has rendered.
-  const hasRevealedRivalRef = useRef(false)
-  useEffect(() => {
-    if (!ladderRival || isLoading || hasRevealedRivalRef.current) return
-    const note = ladderRivalNoteRef.current
-    if (!note) return
-    hasRevealedRivalRef.current = true
-    // Never pull focus away from a player who has already started typing or choosing.
-    const active = document.activeElement
-    if (active && active !== document.body) return
-    note.scrollIntoView?.({ block: "center" })
-    note.focus({ preventScroll: true })
-  }, [ladderRival, isLoading])
 
   const pendingIncomingCount = useMemo(
     () => challenges.filter(
@@ -229,6 +335,23 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
     if (filter === "outgoing") return challenges.filter((challenge) => isSameUserId(challenge.challengerUserId, currentUserId))
     return challenges
   }, [challenges, currentUserId, filter])
+  const rivalCounts = useMemo(() => {
+    const counts = new Map()
+    for (const challenge of visibleChallenges) {
+      const key = describeDuel(challenge, currentUserId).rival.toLowerCase()
+      counts.set(key, (counts.get(key) || 0) + 1)
+    }
+    return counts
+  }, [visibleChallenges, currentUserId])
+  // The poster shows the picked duel, or the first one on the current tab.
+  const selectedChallenge = visibleChallenges.find((challenge) => challenge.id === selectedId) ?? visibleChallenges[0] ?? null
+  const selectedDuel = selectedChallenge ? describeDuel(selectedChallenge, currentUserId) : null
+  const selectedHasDuplicateRival = Boolean(
+    selectedDuel && (rivalCounts.get(selectedDuel.rival.toLowerCase()) || 0) > 1
+  )
+  const activeRespondError = respondError && selectedChallenge && respondError.challengeId === selectedChallenge.id
+    ? respondError.message
+    : ""
 
   const selectedReplay = useMemo(
     () => replays.find((replay) => String(replay.id) === String(sendForm.replayId)) ?? null,
@@ -238,7 +361,7 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
 
   async function handleRespond(challengeId, action, source) {
     setRespondingChallengeIds((current) => new Set(current).add(challengeId))
-    setRespondError("")
+    setRespondError(null)
     signalAction(source, { state: "pending", silent: true })
     try {
       await respondToChallenge(challengeId, action)
@@ -248,7 +371,10 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
         eventId: `duel-${action}-${challengeId}`,
       })
     } catch (error) {
-      setRespondError(error.message || "Unable to update challenge.")
+      setRespondError({
+        challengeId,
+        message: error?.message || "Unable to update challenge.",
+      })
       signalAction(source, { state: "denied", eventName: FEEDBACK_EVENTS.ACTION_DENY })
     } finally {
       setRespondingChallengeIds((current) => {
@@ -260,7 +386,32 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
   }
 
   function handleRaceGhost(challenge) {
+    if (!challenge?.id || !challenge?.replayId) {
+      setRespondError({
+        challengeId: challenge?.id ?? null,
+        message: "This duel is missing its ghost replay and cannot be raced.",
+      })
+      return
+    }
     navigate(`/game?challengeId=${challenge.id}&replayId=${challenge.replayId}`)
+  }
+
+  function handleRecordRun() {
+    resumedDraftRef.current = undefined
+    saveDuelDraft({
+      opponentUsername: sendForm.opponentUsername,
+      message: sendForm.message,
+      currentUserId,
+    })
+    navigate("/game?recordDuel=1")
+  }
+
+  function openComposer(rival = "") {
+    setSendError("")
+    setSendSuccess("")
+    setResumedFromRecord(false)
+    setSendForm((current) => ({ ...current, opponentUsername: rival }))
+    setIsComposerOpen(true)
   }
 
   async function handleSendChallenge(event) {
@@ -268,26 +419,46 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
     const source = event.nativeEvent?.submitter ?? event.currentTarget
     setSendError("")
     setSendSuccess("")
+    const opponentUsername = sendForm.opponentUsername.trim()
+    if (opponentUsername.length < 3) {
+      setSendError("Enter a rival username (at least 3 characters).")
+      signalAction(source, { state: "denied", eventName: FEEDBACK_EVENTS.ACTION_DENY })
+      return
+    }
+    if (opponentUsername.toLowerCase() === String(currentUsername ?? "").trim().toLowerCase()) {
+      setSendError("You cannot challenge yourself.")
+      signalAction(source, { state: "denied", eventName: FEEDBACK_EVENTS.ACTION_DENY })
+      return
+    }
     setIsSending(true)
     signalAction(source, { state: "pending", silent: true })
 
     try {
-      const opponentUsername = sendForm.opponentUsername.trim()
       await sendChallenge({
         opponentUsername,
         replayId: Number(sendForm.replayId),
         message: sendForm.message.trim(),
       })
+      clearDuelDraft()
+      setResumedFromRecord(false)
       setSendSuccess(opponentUsername)
       setSendForm({ opponentUsername: "", replayId: "", message: "" })
-      if (searchParams.has("rival")) setSearchParams({}, { replace: true })
-      await loadChallenges()
+      if (searchParams.has("rival") || searchParams.has("resumeDuel")) {
+        const nextParams = new URLSearchParams(searchParams)
+        nextParams.delete("rival")
+        nextParams.delete("resumeDuel")
+        setSearchParams(nextParams, { replace: true })
+      }
       signalAction(source, {
         eventName: FEEDBACK_EVENTS.DUEL_LAUNCH,
         eventId: `duel-launch-${opponentUsername}`,
       })
+      setIsComposerOpen(false)
+      setFilter("outgoing")
+      setSelectedId(null)
+      await loadChallenges()
     } catch (error) {
-      setSendError(error.message || "Unable to send challenge.")
+      setSendError(error?.message || "Unable to send challenge.")
       signalAction(source, { state: "denied", eventName: FEEDBACK_EVENTS.ACTION_DENY })
     } finally {
       setIsSending(false)
@@ -296,161 +467,212 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
 
   const rivalName = sendForm.opponentUsername.trim()
   const emptyCopy = filter === "incoming"
-    ? "No incoming duels. Nobody has challenged you yet."
+    ? ["No incoming duels.", "Nobody has challenged you yet."]
     : filter === "outgoing"
-      ? "No sent duels. Pick a rival below to start one."
-      : "No duels yet. Pick a rival below to start one."
+      ? ["No sent duels.", "Start one with New duel."]
+      : ["No duels yet.", "Start one with New duel."]
+  const heroState = isLoading
+    ? { title: "Scanning", note: "Looking for rivals on the line." }
+    : loadError
+      ? { title: "Offline", note: "Duels will show here once the rival network is back." }
+      : { title: "No rival", note: "Pick a run and put a score on the line." }
 
   return (
-    <div className="duelPage pageCenter">
-      <CommandHeader
-        routeId="duels"
-        eyebrow="Ghost network"
-        title="Duel command"
-        subtitle="Lock a rival. Choose your run. Put a score on the line."
-      />
+    <div className="duelPoster">
+      <div className="duelPosterMain">
+        <DuelHero
+          challenge={selectedChallenge}
+          duel={selectedDuel}
+          hasDuplicateRival={selectedHasDuplicateRival}
+          heroState={heroState}
+          isResponding={selectedChallenge ? respondingChallengeIds.has(selectedChallenge.id) : false}
+          respondError={activeRespondError}
+          onRespond={handleRespond}
+          onRaceGhost={handleRaceGhost}
+          onChallengeAgain={openComposer}
+        />
 
-      <section className="duelInbox" aria-labelledby="duel-inbox-title">
-        <h2 className="uiVisuallyHidden" id="duel-inbox-title">Duel signals</h2>
-        <div className="leaderboardBoardTabs" role="tablist" aria-label="Challenge filters">
-          {FILTERS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              role="tab"
-              id={`duel-filter-${option.id}`}
-              aria-controls="duel-inbox-panel"
-              aria-selected={filter === option.id}
-              tabIndex={filter === option.id ? 0 : -1}
-              className={`leaderboardBoardTab${filter === option.id ? " isActive" : ""}`}
-              onKeyDown={(event) => {
-                const index = FILTERS.findIndex((item) => item.id === option.id)
-                const nextIndex = event.key === "ArrowRight" ? (index + 1) % FILTERS.length
-                  : event.key === "ArrowLeft" ? (index - 1 + FILTERS.length) % FILTERS.length
-                    : event.key === "Home" ? 0
-                      : event.key === "End" ? FILTERS.length - 1 : null
-                if (nextIndex === null) return
-                event.preventDefault()
-                const nextTab = document.getElementById(`duel-filter-${FILTERS[nextIndex].id}`)
-                nextTab?.focus()
-                nextTab?.click()
-              }}
-              onClick={(event) => {
-                setFilter(option.id)
-                signalAction(event.currentTarget, {
-                  eventName: FEEDBACK_EVENTS.FILTER,
-                  eventId: `duel-filter-${option.id}`,
-                })
-              }}
-            >
-              {option.id === "incoming" && pendingIncomingCount > 0 ? `Incoming · ${pendingIncomingCount}` : option.label}
+        <section className="duelRoster" aria-labelledby="duel-title">
+          <div className="duelRosterTop">
+            <h1 id="duel-title">Duels</h1>
+            <button type="button" className="duelCta" onClick={() => openComposer("")}>
+              <Plus weight="bold" aria-hidden="true" /> New duel
             </button>
-          ))}
-        </div>
+          </div>
 
-        <div id="duel-inbox-panel" role="tabpanel" aria-labelledby={`duel-filter-${filter}`}>
-          {respondError ? <p className="duelStakeNote" role="alert">{respondError}</p> : null}
-
-          {isLoading ? (
-            <div className="duelRow duelNotice" role="status" aria-live="polite">
-              <strong>Scanning rival channels</strong>
-            </div>
-          ) : null}
-
-          {!isLoading && loadError ? (
-            <div className="duelRow duelNotice" role="alert">
-              <img src="/art/duels/rival-masked.png" alt="" width="320" height="317" decoding="async" />
-              <div>
-                <strong>Rival network unavailable</strong>
-                <p>{loadError}</p>
-              </div>
+          <div className="duelTabs" role="tablist" aria-label="Challenge filters">
+            {FILTERS.map((option) => (
               <button
+                key={option.id}
                 type="button"
-                className="secondaryButton"
-                onClick={async (event) => {
-                  const source = event.currentTarget
-                  signalAction(source, { state: "pending", eventName: FEEDBACK_EVENTS.RETRY })
-                  const succeeded = await loadChallenges()
-                  signalAction(source, {
-                    state: succeeded ? "confirmed" : "denied",
-                    eventName: succeeded ? FEEDBACK_EVENTS.ACTION_CONFIRM : FEEDBACK_EVENTS.ACTION_DENY,
+                role="tab"
+                id={`duel-filter-${option.id}`}
+                aria-controls="duel-inbox-panel"
+                aria-selected={filter === option.id}
+                tabIndex={filter === option.id ? 0 : -1}
+                className={filter === option.id ? "isActive" : ""}
+                onKeyDown={(event) => {
+                  const index = FILTERS.findIndex((item) => item.id === option.id)
+                  const nextIndex = event.key === "ArrowRight" ? (index + 1) % FILTERS.length
+                    : event.key === "ArrowLeft" ? (index - 1 + FILTERS.length) % FILTERS.length
+                      : event.key === "Home" ? 0
+                        : event.key === "End" ? FILTERS.length - 1 : null
+                  if (nextIndex === null) return
+                  event.preventDefault()
+                  const nextTab = document.getElementById(`duel-filter-${FILTERS[nextIndex].id}`)
+                  nextTab?.focus()
+                  nextTab?.click()
+                }}
+                onClick={(event) => {
+                  setFilter(option.id)
+                  signalAction(event.currentTarget, {
+                    eventName: FEEDBACK_EVENTS.FILTER,
+                    eventId: `duel-filter-${option.id}`,
                   })
                 }}
-              >Reload duels</button>
-            </div>
-          ) : null}
-
-          {!isLoading && !loadError && visibleChallenges.length === 0 ? (
-            <div className="duelRow duelNotice" role="status">
-              <img src="/art/duels/rival-masked.png" alt="" width="320" height="317" decoding="async" />
-              <div>
-                <strong>{emptyCopy.split(". ")[0]}.</strong>
-                <p>{emptyCopy.split(". ")[1]}</p>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="duelRows">
-            {visibleChallenges.map((challenge) => (
-              <ChallengeCard
-                key={challenge.id}
-                challenge={challenge}
-                currentUserId={currentUserId}
-                currentUsername={currentUsername}
-                onRespond={handleRespond}
-                onRaceGhost={handleRaceGhost}
-                isResponding={respondingChallengeIds.has(challenge.id)}
-              />
+              >
+                {option.id === "incoming" && pendingIncomingCount > 0 ? `Incoming · ${pendingIncomingCount}` : option.label}
+              </button>
             ))}
           </div>
-        </div>
-      </section>
 
-      <section className="duelComposer" aria-labelledby="duel-composer-title">
+          <div id="duel-inbox-panel" role="tabpanel" aria-labelledby={`duel-filter-${filter}`}>
+            {sendSuccess ? (
+              <p className="duelSuccess" role="status">
+                <Check weight="bold" aria-hidden="true" /> Duel transmitted to {sendSuccess}
+              </p>
+            ) : null}
+
+            {isLoading ? (
+              <p className="duelNotice" role="status" aria-live="polite"><strong>Scanning rival channels</strong></p>
+            ) : null}
+
+            {!isLoading && loadError ? (
+              <div className="duelNotice" role="alert">
+                <strong>Rival network unavailable</strong>
+                <p>{loadError}</p>
+                <button
+                  type="button"
+                  className="duelAlt"
+                  onClick={async (event) => {
+                    const source = event.currentTarget
+                    signalAction(source, { state: "pending", eventName: FEEDBACK_EVENTS.RETRY })
+                    const succeeded = await loadChallenges()
+                    signalAction(source, {
+                      state: succeeded ? "confirmed" : "denied",
+                      eventName: succeeded ? FEEDBACK_EVENTS.ACTION_CONFIRM : FEEDBACK_EVENTS.ACTION_DENY,
+                    })
+                  }}
+                >Reload duels</button>
+              </div>
+            ) : null}
+
+            {!isLoading && !loadError && visibleChallenges.length === 0 ? (
+              <div className="duelNotice" role="status">
+                <strong>{emptyCopy[0]}</strong>
+                <p>{emptyCopy[1]}</p>
+              </div>
+            ) : null}
+
+            {visibleChallenges.length > 0 ? (
+              <ul className="duelRows" aria-label="Duels">
+                {visibleChallenges.map((challenge) => {
+                  const duel = describeDuel(challenge, currentUserId)
+                  const isSelected = challenge.id === selectedChallenge?.id
+                  const hasDuplicateRival = (rivalCounts.get(duel.rival.toLowerCase()) || 0) > 1
+                  const rowMetaParts = [duel.mode]
+                  if (hasDuplicateRival) {
+                    const direction = duel.isIncoming ? "Incoming" : "Sent"
+                    if (duel.state !== direction) rowMetaParts.push(direction)
+                    rowMetaParts.push(`#${challenge.id}`)
+                  }
+                  rowMetaParts.push(formatTimestamp(challenge.createdAt))
+                  return (
+                    <li key={challenge.id}>
+                      <button
+                        type="button"
+                        className={`duelRow${isSelected ? " isSelected" : ""}`}
+                        data-status={challenge.status}
+                        aria-pressed={isSelected}
+                        aria-controls="duel-hero"
+                        onClick={() => setSelectedId(challenge.id)}
+                      >
+                        <img src={getRivalArt(duel.rival).portraitSrc} alt="" width="96" height="96" decoding="async" draggable="false" />
+                        <span>
+                          <b>{duel.rival}</b>
+                          <small>{rowMetaParts.join(" · ")}</small>
+                        </span>
+                        <span className="duelRowScore">
+                          <b>{duel.score}</b>
+                          <small className={duel.isLive ? "isLive" : ""}>{duel.state}</small>
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : null}
+          </div>
+        </section>
+      </div>
+
+      <OverlayDialog
+        open={isComposerOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setIsComposerOpen(false)
+            setResumedFromRecord(false)
+          }
+        }}
+        title="New duel"
+        closeLabel="Close new duel"
+        initialFocusRef={ladderRival && rivalName === ladderRival ? ladderRivalNoteRef : rivalInputRef}
+        className="duelModalLayer"
+        surfaceClassName="duelModal"
+        size="sm"
+      >
         <form className="duelForm" onSubmit={handleSendChallenge}>
-          <h2 className="uiVisuallyHidden" id="duel-composer-title">Create a ghost duel</h2>
-
-          <div className="duelFaceoff">
-            <PlayerPortrait className="duelYouArt" name={currentUsername} size={124} />
-            <strong className="duelYouName">{currentUsername || "You"}</strong>
-            <b className="duelVs" aria-hidden="true">VS</b>
-            <p className={`duelStake${selectedReplay ? " isLocked" : ""}`}>
-              <small>{selectedReplay ? getModeLabel({ modeId: selectedReplay.modeId, fallback: selectedReplay.modeId }) : "Score to beat"}</small>
-              <strong>{selectedReplay ? Number(selectedReplay.score || 0).toLocaleString() : "?"}</strong>
+          {ladderRival && rivalName === ladderRival ? (
+            <p className="duelLadderRivalNote" ref={ladderRivalNoteRef} tabIndex={-1}>
+              Rival set to {ladderRival}. Choose a replay or change the rival.
             </p>
-            {rivalName
-              ? <PlayerPortrait className="duelRivalArt" name={rivalName} size={124} />
-              : <img className="duelRivalArt" src="/art/duels/rival-masked.png" alt="" width="320" height="317" decoding="async" />}
+          ) : resumedFromRecord ? (
+            <p className="duelLadderRivalNote" ref={ladderRivalNoteRef} tabIndex={-1}>
+              {rivalName
+                ? `Draft restored for ${rivalName}. Choose a public replay to send.`
+                : "Choose a rival and a public replay."}
+            </p>
+          ) : null}
+
+          <label className="duelField">
+            Rival
             <input
-              className="duelField duelRivalInput"
+              ref={rivalInputRef}
               type="text"
               value={sendForm.opponentUsername}
               onChange={(event) => {
+                setSendError("")
                 setSendSuccess("")
                 setSendForm((current) => ({ ...current, opponentUsername: event.target.value }))
               }}
-              placeholder="Enter rival’s username"
-              aria-label="Opponent username"
+              placeholder="Username"
+              maxLength={32}
+              autoComplete="off"
               required
             />
-          </div>
-          {ladderRival && rivalName === ladderRival ? (
-            <p className="duelLadderRivalNote" ref={ladderRivalNoteRef} tabIndex={-1}>
-              Rival set to {ladderRival}. Pick a run to stake, or type another name.
-            </p>
-          ) : null}
+          </label>
 
-          <fieldset className="duelStakes">
-            <legend>Stake a run</legend>
+          <fieldset className="duelRuns">
+            <legend>Choose a public replay</legend>
             {replayLoadError ? (
-              <div role="alert" className="duelStakeNote">
+              <div role="alert" className="duelRunsNote">
                 <p>{replayLoadError}</p>
-                <button type="button" className="secondaryButton" onClick={loadChallenges}>Retry runs</button>
+                <button type="button" className="duelAlt" onClick={loadChallenges}>Retry runs</button>
               </div>
             ) : isLoading ? (
-              <p role="status" className="duelStakeNote">Loading your runs…</p>
+              <p role="status" className="duelRunsNote">Loading your runs…</p>
             ) : replays.length > 0 ? (
-              <div className="duelTokens" role="radiogroup" aria-label="Choose a replay">
+              <div className="duelRunList" role="radiogroup" aria-label="Choose a replay">
                 {replays.map((replay) => {
                   const isSelected = String(replay.id) === String(sendForm.replayId)
                   return (
@@ -459,9 +681,10 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      className={`duelToken ${isSelected ? "isSelected" : ""}`}
+                      className={isSelected ? "isSelected" : ""}
                       data-mode={String(replay.modeId || "").toLowerCase()}
                       onClick={(event) => {
+                        setSendError("")
                         setSendSuccess("")
                         setSendForm((current) => ({ ...current, replayId: String(replay.id) }))
                         signalAction(event.currentTarget, {
@@ -471,14 +694,14 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
                       }}
                     >
                       <span>{getModeLabel({ modeId: replay.modeId, fallback: replay.modeId })}</span>
-                      <strong>{Number(replay.score || 0).toLocaleString()}</strong>
+                      <strong>{formatScore(replay.score)}</strong>
                       <span className="uiVisuallyHidden"> Score</span>
                     </button>
                   )
                 })}
               </div>
             ) : (
-              <button type="button" className="duelNoReplay" onClick={() => navigate("/game")}>
+              <button type="button" className="duelNoReplay" onClick={handleRecordRun}>
                 <Play weight="fill" aria-hidden="true" />
                 <span><strong>Record a run</strong><small>Finish a round to create a challenge replay.</small></span>
                 <ArrowRight weight="bold" aria-hidden="true" />
@@ -486,37 +709,35 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
             )}
           </fieldset>
 
-          <div className="duelSend">
-            <label>
-              <span className="uiVisuallyHidden">Message (optional)</span>
-              <input
-                className="duelField"
-                type="text"
-                maxLength={280}
-                value={sendForm.message}
-                onChange={(event) => setSendForm((current) => ({ ...current, message: event.target.value }))}
-                placeholder="Add a taunt (optional)"
-              />
-            </label>
-            <button type="submit" className="primaryButton" disabled={isSending || !launchReady}>
-              <PaperPlaneTilt weight="fill" aria-hidden="true" />
-              {isSending ? "Transmitting" : "Send duel"}
-            </button>
-          </div>
+          <label className="duelField">
+            Message
+            <input
+              type="text"
+              maxLength={280}
+              value={sendForm.message}
+              onChange={(event) => {
+                setSendError("")
+                setSendForm((current) => ({ ...current, message: event.target.value }))
+              }}
+              placeholder="Optional"
+            />
+          </label>
 
-          {!launchReady && !sendSuccess ? (
+          {!launchReady ? (
             <p className="duelHint">
               {rivalName ? "Choose a run to send the duel." : selectedReplay ? "Enter your rival’s username." : "Pick a rival and a run to send the duel."}
             </p>
           ) : null}
-          {sendError ? <p className="formError duelHint is-error" role="alert">{sendError}</p> : null}
-          {sendSuccess ? (
-            <p className="duelHint is-success" role="status">
-              <Check weight="bold" aria-hidden="true" /> Duel transmitted to {sendSuccess}
-            </p>
-          ) : null}
+          {sendError ? <p className="duelError" role="alert">{sendError}</p> : null}
+
+          <div className="duelActions">
+            <button type="submit" className="duelCta" disabled={isSending || !launchReady}>
+              {isSending ? "Transmitting" : "Send duel"}
+            </button>
+            <button type="button" className="duelAlt" onClick={() => setIsComposerOpen(false)}>Cancel</button>
+          </div>
         </form>
-      </section>
+      </OverlayDialog>
     </div>
   )
 }

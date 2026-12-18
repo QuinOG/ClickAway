@@ -16,16 +16,16 @@ for (const [name, viewport] of [["desktop", { width: 1440, height: 900 }], ["pho
     await page.evaluate(async () => {
       await Promise.all([...document.images].map(img => img.decode().catch(() => {})))
     })
-    await expect(page.locator(".shopInspectStage")).toBeVisible()
+    await expect(page.locator(".stickerLead")).toBeVisible()
     await page.screenshot({ path: path.join(out, `${phase}-preview-${name}.png`), animations: "disabled" })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     if (name === "desktop") {
-      await page.locator('[data-shop-family="button_skins"] .shopGrid').evaluate(grid => { grid.style.zoom = "0.6" })
-      await page.locator('[data-shop-family="button_skins"] .shopGrid').scrollIntoViewIfNeeded()
+      const catalog = page.locator('[data-shop-family="button_skins"]')
+      await catalog.evaluate(element => { element.style.zoom = "0.6" })
+      await catalog.scrollIntoViewIfNeeded()
       await page.screenshot({ path: path.join(out, `${phase}-podiums-desktop.png`), animations: "disabled" })
-      for (const rarity of ["common", "rare", "epic", "legendary"]) {
-        await expect(page.locator(`.shopItemCard.rarity-${rarity}`).first()).toBeVisible()
-      }
+      await expect(catalog.locator(".stickerTile")).toHaveCount(12)
+      await expect(catalog.locator('.stickerTile[data-selected="true"]')).toBeVisible()
     }
   })
 }

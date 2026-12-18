@@ -29,7 +29,7 @@ for (const width of [1440, 768, 390, 320]) {
     await mkdir(out, { recursive: true })
     await page.setViewportSize({ width, height: 900 })
     await prepareDeterministicPage(page)
-    await gotoRoute(page, { path: "/leaderboard", heading: "Climb the field" })
+    await gotoRoute(page, { path: "/leaderboard", heading: "Ladder" })
     await expect(page.locator(".ladderPlate")).toHaveCount(5)
     await capture(page, `default-${width}`)
     if (width === 768) return
@@ -58,7 +58,7 @@ for (const width of [1440, 768, 390, 320]) {
         return route.fulfill({ json: { rows, page: 1, totalPages: rows.length ? 1 : 0, totalCount: rows.length, selfRank: 4 } })
       })
       await page.reload({ waitUntil: 'commit' })
-      await expect(page.getByRole("heading", { name: "Climb the field" })).toBeVisible()
+      await expect(page.getByRole("heading", { name: "Ladder", exact: true })).toBeVisible()
       if (state === "tiers") await expect(page.locator(".ladderPlate")).toHaveCount(6)
       if (state === "empty") await expect(page.getByText("No ranked players yet.")).toBeVisible()
       if (state === "error") await expect(page.getByText("Ladder unavailable")).toBeVisible()

@@ -70,23 +70,27 @@ test(`${route.id} has no serious or critical automated accessibility violations`
 })
 }
 
-for (const state of ["gallery", "range", "compare bench", "unlock wall"]) {
+for (const state of ["bay wall", "powerups", "range", "compare bench", "unlock wall"]) {
   test(`armory ${state} has no serious or critical accessibility violations`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await prepareDeterministicPage(page)
     await gotoRoute(page, { path: "/armory", heading: "Armory" })
-    if (state === "gallery") {
-      await page.getByRole("button", { name: /Powerups/i }).click()
-      await expect(page.getByRole("group", { name: "Powerups", exact: true })).toBeVisible()
+    if (state === "bay wall") {
+      const buildBays = page.getByRole("group", { name: "Saved loadouts" })
+      await expect(buildBays).toBeVisible()
+      await expect(buildBays.getByRole("button")).toHaveCount(3)
+      await expect(page.getByRole("group", { name: "Active loadout" })).toBeVisible()
+    } else if (state === "powerups") {
+      await page.getByRole("button", { name: "Edit", exact: true }).click()
+      await expect(page.getByRole("dialog", { name: "Powers" })).toBeVisible()
     } else if (state === "range") {
-      await page.getByRole("button", { name: /Test Run/i }).click()
       await page.getByRole("button", { name: "Start test run" }).click()
       await expect(page.getByRole("group", { name: "Test range", exact: true })).toBeVisible()
     } else if (state === "compare bench") {
-      await page.getByRole("button", { name: "Compare with active" }).first().click()
+      await page.getByRole("button", { name: "Compare loadouts" }).click()
       await expect(page.getByRole("dialog", { name: "Compare bench" })).toBeVisible()
     } else {
-      await page.getByRole("button", { name: "Unlock Wall" }).click()
+      await page.getByRole("button", { name: "Unlocks", exact: true }).click()
       await expect(page.getByRole("dialog", { name: "Unlock wall" })).toBeVisible()
     }
     const results = await new AxeBuilder({ page }).analyze()
@@ -114,15 +118,17 @@ test("keyboard navigation, mobile More, and settings focus restoration stay cohe
   await historyLink.focus()
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/\/history$/)
-  await expect(page.getByRole("heading", { name: "Match history" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "History" })).toBeVisible()
 
   const activeMore = page.getByRole("button", { name: "History" })
   await activeMore.click()
   await page.getByRole("button", { name: /Settings/ }).last().click()
   const settingsDialog = page.getByRole("dialog", { name: "Feedback settings" })
   await expect(settingsDialog).toBeVisible()
+  await settingsDialog.getByText("Audio", { exact: true }).click()
   await page.getByLabel("Mute all sound").focus()
   await page.keyboard.press("Space")
+  await settingsDialog.getByText("Arena feedback", { exact: true }).click()
   await page.getByLabel("Touch vibration").focus()
   await page.keyboard.press("Space")
   await page.getByRole("button", { name: "Apply" }).click()
@@ -148,6 +154,10 @@ test("touch and pointer inputs expose the same navigation and mode detail", asyn
   await touchPage.getByRole("button", { name: "Select Ranked" }).tap()
   await expect(touchPage.getByRole("button", { name: "Select Ranked" }))
     .toHaveAttribute("aria-pressed", "true")
+  const touchRule = touchPage.getByRole("button", { name: "Select Ranked" }).locator(".a2PickRule")
+  await expect(touchRule).toBeVisible()
+  await expect(touchRule).toContainText("15 sec")
+  const rankedRule = await touchRule.innerText()
   await touchPage.getByRole("button", { name: "More" }).tap()
   await expect(touchPage.getByRole("dialog", { name: "More", exact: true })).toBeVisible()
   await touchContext.close()
@@ -155,8 +165,10 @@ test("touch and pointer inputs expose the same navigation and mode detail", asyn
   await page.setViewportSize({ width: 1440, height: 1000 })
   await prepareDeterministicPage(page)
   await gotoRoute(page, AUTHENTICATED_ROUTES[0])
-  await page.getByRole("button", { name: "Select Ranked" }).hover()
-  await expect(page.getByRole("tooltip")).toContainText("15s")
+  const ranked = page.getByRole("button", { name: "Select Ranked" })
+  await ranked.hover()
+  await expect(ranked.locator(".a2PickRule")).toBeVisible()
+  await expect(ranked.locator(".a2PickRule")).toHaveText(rankedRule)
 })
 
 test("account restore, login, and logout preserve the route contract", async ({ page }) => {
@@ -172,7 +184,7 @@ test("account restore, login, and logout preserve the route contract", async ({ 
   await expect(page).toHaveURL(/\/profile$/)
   await page.getByRole("button", { name: "Log out" }).click()
   await expect(page).toHaveURL(/\/login$/)
-  await expect(page.getByRole("heading", { name: "Return to the arena." })).toBeVisible()
+  await expect(page.getByRole("heading", { name: /welcome back/i })).toBeVisible()
 })
 
 test("shop unlock-to-equip and duel response journeys keep inline continuity", async ({ page }) => {
@@ -186,11 +198,12 @@ test("shop unlock-to-equip and duel response journeys keep inline continuity", a
   await expect(page.getByText("Fireball equipped. Your live loadout is updated.")).toBeVisible()
 
   await page.goto("/challenges")
-  await expect(page.getByRole("heading", { name: "Duel command" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Duels", exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Accept" }).click()
   await expect(page.getByRole("button", { name: "Race Ghost" })).toBeVisible()
 
-  await page.getByLabel("Opponent username").fill("Prism")
+  await page.getByRole("button", { name: "New duel" }).click()
+  await page.getByLabel("Rival").fill("Prism")
   await page.getByRole("radio", { name: /920 Score/ }).check()
   await page.getByRole("button", { name: "Send duel" }).click()
   await expect(page.getByText(/Duel transmitted to Prism/i)).toBeVisible()
@@ -199,6 +212,7 @@ test("shop unlock-to-equip and duel response journeys keep inline continuity", a
 test("history pagination and Ladder filtering remain recoverable", async ({ page }) => {
   await prepareDeterministicPage(page)
   await page.goto("/history")
+  await page.getByRole("button", { name: "Older page" }).click()
   await page.getByRole("button", { name: "Load older rounds" }).click()
   await expect(page.getByRole("button", { name: "Load older rounds" })).toBeHidden()
 
@@ -210,23 +224,26 @@ test("history pagination and Ladder filtering remain recoverable", async ({ page
   await expect(page.getByRole("button", { name: "Around Me" })).toHaveAttribute("aria-pressed", "true")
 })
 
-test("Armory install and factory reset persist their visible build state", async ({ page }) => {
+test("Armory bay switching and installs preserve the active build state", async ({ page }) => {
   await prepareDeterministicPage(page)
   await page.goto("/armory")
   await expect(page.getByRole("heading", { name: "Armory" })).toBeVisible()
 
-  const overdrive = page.locator('[data-part-id="tempo_overdrive"]')
-  // Clicking a part previews it; the featured panel's button installs it.
-  await overdrive.click()
-  await page.getByRole("button", { name: "Install Overdrive" }).click()
-  await expect(overdrive).toHaveAttribute("aria-pressed", "true")
-  await expect(overdrive).toHaveAttribute("data-armory-state", "installed")
-
-  await page.getByText("Build options").click()
-  await page.getByRole("button", { name: "Strip to Factory Spec" }).click()
-  await page.getByRole("button", { name: "Confirm Strip" }).click()
-  await expect(page.locator('[data-part-id="tempo_balanced"]'))
-    .toHaveAttribute("data-armory-state", "installed")
+  const bays = page.getByRole("group", { name: "Saved loadouts" })
+  await expect(bays.getByRole("button")).toHaveCount(3)
+  const bayButtons = bays.getByRole("button")
+  await bayButtons.nth(1).click()
+  await expect(bayButtons.nth(1)).toHaveAttribute("aria-pressed", "true")
+  await expect(bayButtons.nth(0)).toHaveAttribute("aria-pressed", "false")
+  const momentum = page.getByRole("button", { name: /^Momentum/i })
+  await momentum.click()
+  const install = page.getByRole("button", { name: /Install Momentum/i })
+  await expect(install).toBeEnabled()
+  await install.click()
+  await expect(page.getByRole("button", { name: /^Momentum/i })).toHaveAttribute("aria-pressed", "true")
+  await bayButtons.nth(0).click()
+  await bayButtons.nth(1).click()
+  await expect(page.getByRole("button", { name: /^Momentum/i })).toHaveAttribute("aria-pressed", "true")
 })
 
 test("session loading remains explicit until authentication resolves", async ({ page }) => {
@@ -238,7 +255,7 @@ test("session loading remains explicit until authentication resolves", async ({ 
     await route.fallback()
   })
   const navigation = page.goto("/game")
-  await expect(page.getByRole("heading", { name: "Calibrating your session" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Opening ClickAway" })).toBeVisible()
   releaseAuth()
   await navigation
   await expect(page.getByRole("heading", { name: "Enter the arena" })).toBeVisible()
@@ -251,7 +268,7 @@ for (const dataState of ["sparse", "empty", "error"]) {
     await prepareDeterministicPage(scenarioPage, { dataState })
 
     await scenarioPage.goto("/leaderboard")
-    await expect(scenarioPage.getByRole("heading", { name: "Climb the field" })).toBeVisible()
+    await expect(scenarioPage.getByRole("heading", { name: "Ladder", exact: true })).toBeVisible()
     if (dataState === "error") {
       await expect(scenarioPage.getByRole("alert")).toContainText("temporarily unavailable")
       await expect(scenarioPage.getByRole("button", { name: /retry/i })).toBeVisible()
@@ -262,7 +279,7 @@ for (const dataState of ["sparse", "empty", "error"]) {
     }
 
     await scenarioPage.goto("/challenges")
-    await expect(scenarioPage.getByRole("heading", { name: "Duel command" })).toBeVisible()
+    await expect(scenarioPage.getByRole("heading", { name: "Duels", exact: true })).toBeVisible()
     if (dataState === "error") {
       await expect(scenarioPage.getByRole("alert")).toContainText("offline")
       await expect(scenarioPage.getByRole("button", { name: "Reload duels" })).toBeVisible()
@@ -282,11 +299,11 @@ test("a cold lazy route keeps its destination-shaped loading scene", async ({ pa
   })
 
   const navigation = page.goto("/history")
-  await expect(page.getByText("Reconstructing match data", { exact: true })).toBeVisible()
+  await expect(page.getByText("Loading match history", { exact: true })).toBeVisible()
   await expect(page.locator(".routeFallback")).toHaveAttribute("aria-busy", "true")
   releaseRoute()
   await navigation
-  await expect(page.getByRole("heading", { name: "Match history" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "History" })).toBeVisible()
 })
 
 test("Practice can be selected and entered with keyboard input under reduced feedback", async ({ page }) => {
@@ -309,7 +326,19 @@ test("Practice can be selected and entered with keyboard input under reduced fee
 test("Armory overlays contain keyboard focus and restore their opener", async ({ page }) => {
   await prepareDeterministicPage(page)
   await gotoRoute(page, { path: "/armory", heading: "Armory" })
-  for (const [label, name] of [["Spec Sheet", "Build spec sheet"], ["Compare Modes", "Compare bench"], ["Unlock Wall", "Unlock wall"]]) {
+  await page.getByRole("button", { name: "Compare loadouts" }).click()
+  const compare = page.getByRole("dialog", { name: "Compare bench" })
+  await expect(compare).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(compare).toBeHidden()
+  await page.getByRole("button", { name: "Unlocks", exact: true }).click()
+  const unlocks = page.getByRole("dialog", { name: "Unlock wall" })
+  await expect(unlocks).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(unlocks).toBeHidden()
+  const menu = page.locator(".armoryMoreMenu")
+  for (const [label, name] of [["Spec sheet", "Loadout spec sheet"], ["Compare modes", "Compare bench"]]) {
+    await menu.locator("summary").click()
     const opener = page.getByRole("button", { name: label, exact: true })
     await opener.click()
     const dialog = page.getByRole("dialog", { name, exact: true })
@@ -322,7 +351,7 @@ test("Armory overlays contain keyboard focus and restore their opener", async ({
     await expect(buttons.last()).toBeFocused()
     await page.keyboard.press("Escape")
     await expect(dialog).toBeHidden()
-    await expect(opener).toBeFocused()
+    await expect(menu.locator("summary")).toBeFocused()
   }
 })
 

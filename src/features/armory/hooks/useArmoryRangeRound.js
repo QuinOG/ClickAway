@@ -62,7 +62,6 @@ export function useArmoryRangeRound({
   roundRules,
   isActive,
   runToken,
-  onExit,
 }) {
   const arenaRef = useRef(null)
   const [logicalDimensions, setLogicalDimensions] = useState(null)
@@ -503,17 +502,13 @@ export function useArmoryRangeRound({
         endRound()
         return
       }
-      if (event.key === "Escape") {
-        onExit?.()
-        return
-      }
       const powerup = roundRules.equippedPowerups.find((item) => item.slotKey === event.key)
       if (powerup) handleUsePowerup(powerup.id)
     }
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [endRound, handleUsePowerup, isActive, isPlaying, onExit, roundRules.equippedPowerups])
+  }, [endRound, handleUsePowerup, isActive, isPlaying, roundRules.equippedPowerups])
 
   useEffect(() => () => {
     clearFeedbackTimeouts()

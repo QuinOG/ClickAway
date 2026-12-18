@@ -131,3 +131,17 @@ test("board tabs rove focus and selection with arrows, Home and End", async () =
     })
   }
 })
+
+test("placed players do not see placement advice while Ladder is loading or on error", async () => {
+  let rejectLoad
+  fetchLeaderboard.mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectLoad = reject }))
+  show()
+  const standing = screen.getByRole("region", { name: "Your leaderboard standing" })
+  expect(within(standing).getByText("Checking standing")).toBeTruthy()
+  expect(within(standing).queryByText(/Finish placement|Outside the placed ladder|Complete placement/)).toBeNull()
+
+  rejectLoad(new Error("Network offline"))
+  await screen.findByText("Network offline")
+  expect(within(standing).getByText("Standing unavailable")).toBeTruthy()
+  expect(within(standing).queryByText(/Finish placement|Outside the placed ladder|Complete placement/)).toBeNull()
+})

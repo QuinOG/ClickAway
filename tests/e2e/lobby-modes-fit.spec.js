@@ -6,7 +6,7 @@
 import { expect, test } from "@playwright/test"
 import { AUTHENTICATED_ROUTES, gotoRoute, installApiMocks } from "./fixtures.js"
 
-const PANEL_BY_MODE = { Casual: ".lobbyModeRecord", Ranked: ".rankedPreflight", Practice: ".practiceDrawer" }
+const PANEL_BY_MODE = { Casual: ".a2Record", Ranked: ".a2Ranked", Practice: ".a2Practice" }
 
 for (const [width, height] of [[390, 844], [360, 640], [820, 1180]]) {
   for (const mode of Object.keys(PANEL_BY_MODE)) {
@@ -15,7 +15,7 @@ for (const [width, height] of [[390, 844], [360, 640], [820, 1180]]) {
       const page = await context.newPage()
       await installApiMocks(page)
       await gotoRoute(page, AUTHENTICATED_ROUTES.find((route) => route.id === "play"))
-      await page.locator(".lobbyModeChoice", { hasText: mode }).first().click()
+      await page.locator(".a2Pick", { hasText: mode }).first().click()
       await expect(page.locator(PANEL_BY_MODE[mode])).toBeVisible()
 
       const layout = await page.evaluate((panelSelector) => {
@@ -23,17 +23,19 @@ for (const [width, height] of [[390, 844], [360, 640], [820, 1180]]) {
           const element = document.querySelector(selector)
           if (!element || getComputedStyle(element).display === "none") return null
           const rect = element.getBoundingClientRect()
-          return { top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width }
+          // Compare layout widths before the Start button's decorative skew.
+          return { top: rect.top, bottom: rect.bottom, left: rect.left, width: element.offsetWidth }
         }
         return {
-          start: box(".arenaLobbyStart"),
-          stack: [box(panelSelector), box(".lobbyDailyGoalsSummary"), box(".arenaLobbyDailyBonus"), box(".arenaLobbyStart")].filter(Boolean),
+          panel: box(panelSelector),
+          start: box(".a2Start"),
+          stack: [box(".a2Boost"), box(panelSelector), box(".a2Goal"), box(".a2Start")].filter(Boolean),
           pageWidth: document.documentElement.scrollWidth,
         }
       }, PANEL_BY_MODE[mode])
 
       expect(layout.pageWidth).toBeLessThanOrEqual(width)
-      const [panel] = layout.stack
+      const panel = layout.panel
       expect(panel.width).toBeGreaterThanOrEqual(layout.start.width - 4)
       expect(Math.abs(panel.left - layout.start.left)).toBeLessThanOrEqual(4)
       for (let index = 1; index < layout.stack.length; index += 1) {
@@ -53,8 +55,8 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1024, 768], [1280, 800
       const page = await context.newPage()
       await installApiMocks(page)
       await gotoRoute(page, AUTHENTICATED_ROUTES.find((route) => route.id === "play"))
-      await page.locator(".lobbyModeChoice", { hasText: mode }).first().click()
-      const start = page.locator(".arenaLobbyStart")
+      await page.locator(".a2Pick", { hasText: mode }).first().click()
+      const start = page.locator(".a2Start")
       const box = await start.boundingBox()
       expect(box.y + box.height).toBeLessThanOrEqual(height)
       const isOnTop = await start.evaluate((element) => {
@@ -62,6 +64,38 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1024, 768], [1280, 800
         return element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2))
       })
       expect(isOnTop).toBe(true)
+      await context.close()
+    })
+  }
+}
+
+// Short phones: the lobby scrolls above the fixed mobile dock. Start sits fully
+// above the dock and is clickable on first load in every mode, still after the
+// mode panel. At 320x640 Start Casual spanned y565-629 while the dock began at 576.
+for (const [width, height] of [[320, 640], [375, 667]]) {
+  for (const mode of Object.keys(PANEL_BY_MODE)) {
+    test(`${mode} Start clears the dock at ${width}x${height}`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" })
+      const page = await context.newPage()
+      await installApiMocks(page)
+      await gotoRoute(page, AUTHENTICATED_ROUTES.find((route) => route.id === "play"))
+      await page.locator(".a2Pick", { hasText: mode }).first().click()
+      await expect(page.locator(PANEL_BY_MODE[mode])).toBeVisible()
+
+      const layout = await page.evaluate((panelSelector) => {
+        const start = document.querySelector(".a2Start").getBoundingClientRect()
+        const centerHit = document.elementFromPoint(start.left + start.width / 2, start.top + start.height / 2)
+        return {
+          start: { top: start.top, bottom: start.bottom },
+          dockTop: document.querySelector(".mobileDock").getBoundingClientRect().top,
+          panelBottom: document.querySelector(panelSelector).getBoundingClientRect().bottom,
+          isOnTop: document.querySelector(".a2Start").contains(centerHit),
+        }
+      }, PANEL_BY_MODE[mode])
+
+      expect(layout.start.bottom).toBeLessThanOrEqual(layout.dockTop)
+      expect(layout.start.top).toBeGreaterThanOrEqual(layout.panelBottom - 1)
+      expect(layout.isOnTop).toBe(true)
       await context.close()
     })
   }

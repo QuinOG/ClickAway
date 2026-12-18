@@ -81,7 +81,7 @@ export default function ArmoryUnlockCeremony({
         <h2 className="armoryCeremonyTitle">{part.label}</h2>
         <p className="armoryCeremonyDescription">{part.description}</p>
         <ArmoryStateEmblem state="owned" label="Added to collection" />
-        <p className="armoryCeremonyOwnershipNote">Already yours. Installing only changes the active build.</p>
+        <p className="armoryCeremonyOwnershipNote">Already yours. Installing only changes the active loadout.</p>
 
         <div className="armoryCeremonyActions">
           <button type="button" className="primaryButton" onClick={() => onInstallNow(part)}>

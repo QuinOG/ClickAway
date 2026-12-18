@@ -1,4 +1,5 @@
-import "./roundResultsArt.css"
+import "./hotStreakProgression.css"
+import { Play } from "@phosphor-icons/react"
 import { CrestIcon } from "../../../../components/art/GameIcons.jsx"
 import {
   cancelCelebrationEffects,
@@ -6,90 +7,25 @@ import {
 } from "../../../../services/celebrationEffects.js"
 import { motion } from "motion/react"
 import { useEffect, useMemo, useRef } from "react"
-import { RANK_DIVISIONS, getRankImageSrc } from "../../../../utils/rankUtils.js"
+import { getRankImageSrc } from "../../../../utils/rankUtils.js"
 import { useFeedbackPreferences } from "../../../../app/useFeedbackPreferences.js"
 import { FEEDBACK_EVENTS } from "../../../../constants/feedbackEvents.js"
+import { DIFFICULTY_IDS } from "../../../../constants/gameModesConfig.js"
 import { usePrefersReducedMotion } from "./gameRoundOverlayMotionHooks.js"
+import { HotStreakBackdrop, HotStreakModeTag } from "./hotStreakSceneParts.jsx"
 
-const MotionDiv = motion.div
 const MotionSection = motion.section
 
-const OVERLAY_EASE = [0.22, 1, 0.36, 1]
-
-// Card springs in from below — weighted, deliberate, not casual.
-function getCardVariants(prefersReducedMotion) {
+// The scene choreographs its own layers in CSS; the frame only fades.
+function getFrameVariants(prefersReducedMotion) {
   if (prefersReducedMotion) {
-    return {
-      hidden: { opacity: 1, scale: 1, y: 0 },
-      visible: { opacity: 1, scale: 1, y: 0 },
-      exit: { opacity: 1, scale: 1, y: 0 },
-    }
-  }
-
-  return {
-    hidden: { opacity: 0, scale: 0.86, y: 56 },
-    visible: {
-      opacity: 1,
-      scale: 1,
-      y: 0,
-      transition: {
-        type: "spring",
-        stiffness: 260,
-        damping: 26,
-        delayChildren: 0.08,
-        staggerChildren: 0.12,
-      },
-    },
-    exit: {
-      opacity: 0,
-      scale: 0.97,
-      y: 12,
-      transition: { duration: 0.2, ease: [0.4, 0, 1, 1] },
-    },
-  }
-}
-
-// Text items cascade in top-to-bottom.
-function getItemVariants(prefersReducedMotion) {
-  if (prefersReducedMotion) {
-    return { hidden: { opacity: 1, y: 0 }, visible: { opacity: 1, y: 0 } }
-  }
-
-  return {
-    hidden: { opacity: 0, y: 16 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.32, ease: OVERLAY_EASE } },
-  }
-}
-
-// Badge row container — orchestrates badge stagger independently.
-function getBadgeRowVariants(prefersReducedMotion) {
-  if (prefersReducedMotion) {
-    return { hidden: { opacity: 1 }, visible: { opacity: 1 } }
+    return { hidden: { opacity: 1 }, visible: { opacity: 1 }, exit: { opacity: 1 } }
   }
 
   return {
     hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { delayChildren: 0, staggerChildren: 0.15 },
-    },
-  }
-}
-
-// Previous badge: fades in quietly, stays subdued.
-function getNewBadgeVariants(prefersReducedMotion) {
-  if (prefersReducedMotion) {
-    return { hidden: { opacity: 1, scale: 1, y: 0 }, visible: { opacity: 1, scale: 1, y: 0 } }
-  }
-
-  return {
-    hidden: { opacity: 0, scale: 0.72, y: 8 },
-    visible: {
-      opacity: 1,
-      scale: 1,
-      y: 0,
-      transition: { type: "spring", stiffness: 240, damping: 20 },
-    },
+    visible: { opacity: 1, transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] } },
+    exit: { opacity: 0, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } },
   }
 }
 
@@ -98,53 +34,38 @@ function getCrestToneFromLabel(label = "") {
   return ["gold", "silver", "bronze", "platinum", "diamond", "deadeye"].includes(tier) ? tier : "unranked"
 }
 
-function DivisionMetalwork({ label }) {
-  const division = RANK_DIVISIONS.find((rank) => rank.label === label)?.division
-  if (!division || division < 2) return null
-  return <img className={`divisionMetalwork divisionMetalwork-${division}`} src="/art/game-results/division-frame.png" alt="" aria-hidden="true" />
+function formatNumber(value = 0) {
+  return Number(value).toLocaleString()
 }
 
-const LADDER_WINDOW = 7
-
-// The climb on the division ladder: a seven-node window around the new rank,
-// the divisions just gained lit along the rail, the new one crowned.
-function DivisionLadder({ fromLabel, toLabel }) {
-  const toIndex = RANK_DIVISIONS.findIndex((division) => division.label === toLabel)
-  if (toIndex === -1) return null
-  const foundFrom = RANK_DIVISIONS.findIndex((division) => division.label === fromLabel)
-  const fromIndex = foundFrom === -1 ? toIndex : foundFrom
-  const start = Math.max(0, Math.min(RANK_DIVISIONS.length - LADDER_WINDOW, toIndex - 4))
-  const nodes = RANK_DIVISIONS.slice(start, start + LADDER_WINDOW)
-
-  return (
-    <div className="promotionLadder" style={{ "--ladder-count": nodes.length }}>
-      {nodes.map((division) => {
-        const state = division.order === toIndex
-          ? "isCurrent"
-          : division.order === fromIndex
-            ? "isFrom"
-            : division.order > fromIndex && division.order < toIndex
-              ? "isClimbed"
-              : division.order < fromIndex
-                ? "isPassed"
-                : "isFuture"
-        const railLit = division.order <= toIndex && division.order > Math.min(fromIndex, toIndex)
-        return (
-          <span key={division.id} className={`promotionLadderNode tier-${division.majorTierId} ${state} ${railLit ? "isRailLit" : ""}`}>
-            <i>{getRankImageSrc(division.label) ? <img src={getRankImageSrc(division.label)} alt="" width="40" height="40" decoding="async" /> : null}</i>
-            <b>{division.majorTierLabel}</b>
-            <small>{division.divisionLabel}</small>
-          </span>
-        )
-      })}
-    </div>
-  )
+// Progress inside the new division, when the flow passes it. Labels alone
+// (older callers) still render the title, rank and summary.
+function getDivisionTrack(projectedRankProgress, projectedRankLabel) {
+  if (!projectedRankProgress || projectedRankProgress.tierLabel !== projectedRankLabel) return null
+  const { mmr, rr, rrMax, isTopRank, nextTierLabel, mmrToNextTier } = projectedRankProgress
+  if (!Number.isFinite(Number(mmr))) return null
+  if (isTopRank) {
+    return { fromText: `${projectedRankLabel}`, toText: "Top rank", value: formatNumber(mmr), percent: 100, toNext: null, nextTierLabel: null }
+  }
+  if (!Number.isFinite(Number(rr)) || !Number(rrMax)) return null
+  const toNext = Math.max(0, Number(mmrToNextTier) || 0)
+  return {
+    fromText: projectedRankLabel,
+    value: formatNumber(mmr),
+    toText: nextTierLabel,
+    toValue: formatNumber(Number(mmr) + toNext),
+    percent: Math.max(0, Math.min(100, (Number(rr) / Number(rrMax)) * 100)),
+    toNext,
+    nextTierLabel,
+  }
 }
 
 export default function PromotionModal({
   isPlacementReveal,
   currentRankLabel,
   projectedRankLabel,
+  roundRankDelta = null,
+  projectedRankProgress = null,
   buttonLabel = "Continue",
   onContinue,
   secondaryLabel = null,
@@ -154,10 +75,10 @@ export default function PromotionModal({
   const prefersReducedMotion = usePrefersReducedMotion()
   const buttonRef = useRef(null)
 
-  const cardVariants = useMemo(() => getCardVariants(prefersReducedMotion), [prefersReducedMotion])
-  const itemVariants = useMemo(() => getItemVariants(prefersReducedMotion), [prefersReducedMotion])
-  const badgeRowVariants = useMemo(() => getBadgeRowVariants(prefersReducedMotion), [prefersReducedMotion])
-  const newBadgeVariants = useMemo(() => getNewBadgeVariants(prefersReducedMotion), [prefersReducedMotion])
+  const frameVariants = useMemo(() => getFrameVariants(prefersReducedMotion), [prefersReducedMotion])
+  const track = getDivisionTrack(projectedRankProgress, projectedRankLabel)
+  const rankImageSrc = getRankImageSrc(projectedRankLabel)
+  const showsDelta = !isPlacementReveal && Number.isFinite(Number(roundRankDelta)) && Number(roundRankDelta) > 0
 
   useEffect(() => {
     emitFeedback(FEEDBACK_EVENTS.RANK_CHANGE, {
@@ -187,7 +108,7 @@ export default function PromotionModal({
         startVelocity: 44,
         decay: 0.9,
         origin,
-        colors: ["#f3c966", "#ffd700", "#ffe566", "#ffb800", "#ffffff", "#4ab8ff"],
+        colors: ["#ffa81d", "#d5ff23", "#fff5af", "#ff538a", "#ffce47", "#ffffff"],
         zIndex: 9999,
       })
 
@@ -202,72 +123,80 @@ export default function PromotionModal({
     }
   }, [effectivePreferences.flashes, prefersReducedMotion])
 
+  const summary = isPlacementReveal
+    ? [`Your first visible rank is ${projectedRankLabel}`]
+    : [`Promoted from ${currentRankLabel}`]
+  if (track?.toNext != null && track.nextTierLabel) {
+    summary.push(`${formatNumber(track.toNext)} RR to ${track.nextTierLabel}`)
+  }
+
   return (
     <MotionSection
-      className="gameOverPromotionCard rankCeremony"
+      className={`hsSceneFrame${prefersReducedMotion ? " isReducedMotion" : ""}`}
       data-tier={getCrestToneFromLabel(projectedRankLabel)}
       aria-labelledby="promotion-modal-title"
       aria-live="polite"
-      variants={cardVariants}
+      variants={frameVariants}
       initial="hidden"
       animate="visible"
       exit="exit"
     >
-      <div className="rankCeremonyCannon isLeft" aria-hidden="true" />
-      <div className="rankCeremonyCannon isRight" aria-hidden="true" />
-      <MotionDiv variants={itemVariants}>
-        <p className="gameOverPromotionEyebrow">
-          {isPlacementReveal ? "Placement Complete" : "Rank Promotion"}
-        </p>
-      </MotionDiv>
+      <div className="hsScene isRank">
+        <HotStreakBackdrop
+          posterSrc="/art/shop/button-poster.webp"
+          showFlash={effectivePreferences.flashes !== false}
+          portrait={rankImageSrc
+            ? <img src={rankImageSrc} alt="" width="220" height="220" decoding="async" />
+            : <CrestIcon tone={getCrestToneFromLabel(projectedRankLabel)} size={220} />}
+        />
 
-      <MotionDiv variants={itemVariants}>
-        <h2 id="promotion-modal-title" className="gameOverPromotionTitle">
-          {isPlacementReveal ? "Rank Revealed" : "Promotion Secured"}
-        </h2>
-      </MotionDiv>
+        <div className="hsPanel">
+          <HotStreakModeTag modeId={DIFFICULTY_IDS.HARD} />
 
-      <MotionDiv className="gameOverPromotionEmblem" aria-hidden="true" variants={newBadgeVariants}>
-        <span className="gameOverPromotionRays" />
-        <span className="gameOverPromotionPedestal" />
-        {!isPlacementReveal && getRankImageSrc(currentRankLabel) && (
-          <div className="rankCeremonyPrevious"><div className="divisionCrest"><img src={getRankImageSrc(currentRankLabel)} alt="" width="128" height="128" /><DivisionMetalwork label={currentRankLabel} /></div><span>{currentRankLabel}</span></div>
-        )}
-        {getRankImageSrc(projectedRankLabel) ? (
-          <div className="divisionCrest divisionCrestNew"><img className="gameOverPromotionMedal" src={getRankImageSrc(projectedRankLabel)} alt="" width="220" height="220" decoding="async" /><DivisionMetalwork label={projectedRankLabel} /></div>
-        ) : (
-          <CrestIcon tone={getCrestToneFromLabel(projectedRankLabel)} size={220} />
-        )}
-        <strong className="gameOverPromotionEmblemLabel gameOverPromotionRibbon"><span>{projectedRankLabel}</span></strong>
-      </MotionDiv>
+          <h2 id="promotion-modal-title" className="hsTitle">
+            {isPlacementReveal ? "Rank revealed!" : "Rank up!"}
+          </h2>
 
-      <MotionDiv className="gameOverPromotionTierRow isLadder" aria-hidden="true" variants={badgeRowVariants}>
-        <DivisionLadder fromLabel={isPlacementReveal ? projectedRankLabel : currentRankLabel} toLabel={projectedRankLabel} />
-      </MotionDiv>
+          <div className="hsScore">
+            <p className="hsHero">{projectedRankLabel}</p>
+            {showsDelta ? <b>+{formatNumber(roundRankDelta)} RR</b> : null}
+          </div>
 
-      <MotionDiv variants={itemVariants}>
-        <p className="gameOverPromotionLead">
-          {isPlacementReveal
-            ? `Your first visible rank is ${projectedRankLabel}.`
-            : `You climbed from ${currentRankLabel} to ${projectedRankLabel}.`}
-        </p>
-      </MotionDiv>
+          {track ? (
+            <div className="hsTrack" aria-hidden="true">
+              <div className="hsTrackLine">
+                <span><span>{track.fromText}</span><span>{track.value}</span></span>
+                <strong>
+                  <span>{track.toText}</span>
+                  {track.toValue ? <span>{track.toValue}</span> : null}
+                </strong>
+              </div>
+              <div className="hsBar"><i style={{ "--hs-pct": `${track.percent}%` }} /></div>
+            </div>
+          ) : null}
 
-      <MotionDiv className="gameOverPromotionActions" variants={itemVariants}>
-        <button
-          ref={buttonRef}
-          type="button"
-          className="primaryButton primaryButton-lg gameOverPromotionButton"
-          onClick={onContinue}
-        >
-          {buttonLabel}
-        </button>
-        {secondaryLabel && onSecondary ? (
-          <button type="button" className="secondaryButton gameOverRematch" onClick={onSecondary}>
-            {secondaryLabel}
-          </button>
-        ) : null}
-      </MotionDiv>
+          <p className="hsSummary">
+            {summary.map((part) => <span key={part}>{part}</span>)}
+          </p>
+
+          <div className="hsActions">
+            {secondaryLabel && onSecondary ? (
+              <button type="button" className="hsButton isSecondary" onClick={onSecondary}>
+                {secondaryLabel}
+              </button>
+            ) : null}
+            <button
+              ref={buttonRef}
+              type="button"
+              className="hsButton isPrimary"
+              onClick={onContinue}
+            >
+              {/^play/i.test(buttonLabel) ? <Play weight="fill" aria-hidden="true" /> : null}
+              {buttonLabel}
+            </button>
+          </div>
+        </div>
+      </div>
     </MotionSection>
   )
 }

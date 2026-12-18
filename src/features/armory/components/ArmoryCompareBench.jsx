@@ -2,30 +2,24 @@ import { useId } from "react"
 import {
   BuildIdentityGlyph,
 } from "../../buildcraft/loadoutBuildcraftGlyphIcons.jsx"
-import { PartEmblem } from "../../../components/art/GameIcons.jsx"
 import { getExactMetric } from "../armoryExactMetrics.js"
 import ArmoryModeManifest from "./ArmoryModeManifest.jsx"
+import ArmoryCollectionPartRow from "./ArmoryCollectionPartRow.jsx"
 import { useOverlayDismiss } from "../useOverlayDismiss.js"
 
-function GhostMachine({ label, loadout, presentation, isGhost = false }) {
-  const targetSize = Math.max(56, Math.min(80, Math.round(presentation.roundRules.initialButtonSize * 0.66)))
+function CompareBuild({ label, loadout, presentation, isCompared = false }) {
   return (
-    <div className={`armoryCompareMachine ${isGhost ? "isGhost" : ""}`} data-lead={label}>
-      <span className="armoryCompareMachineLabel">{label}</span>
-      <div className="armoryCompareRig">
-        <div className="armoryCompareRigMechanics" aria-hidden="true">
-          <span className="armoryCompareRigConnector left" /><span className="armoryCompareRigConnector right" /><span className="armoryCompareRigConnector top" />
-          <span className="armoryCompareRigBase" />
-          <span className="armoryCompareRigHub"><span className="armoryCompareRigCore" style={{ width: targetSize, height: targetSize }}>
-            <img className="armoryCompareRigTarget" src="/art/compare/hub-target.png" alt="" width="320" height="320" decoding="async" />
-          </span></span>
-          {presentation.moduleStack.map((module) => <span key={module.slotId} className={`armoryCompareRigModule slot-${module.slotId}`}><PartEmblem partId={module.moduleId} slotId={module.slotId} size={32} /></span>)}
-        </div>
-        <div className="armoryCompareRigLabels">{presentation.moduleStack.map((module) => <span key={module.slotId} className={`armoryCompareRigModuleLabel slot-${module.slotId}`}><b>{module.slotLabel}</b><br />{module.label}</span>)}</div>
-      </div>
-      <strong className="armoryCompareMachineName">{loadout.name}</strong>
-      <span className="armoryCompareMachineIdentity"><span className="armoryCompareMachineIdentityGlyph" aria-hidden="true"><BuildIdentityGlyph identity={presentation.identity.label} /></span>{presentation.titleLine}</span>
-    </div>
+    <article className={`armoryCompareMachine acxBuild ${isCompared ? "isGhost isCompared" : "isActive"}`} data-lead={label}>
+      <header className="acxBuildHead">
+        <span className="acxBuildTag">{label}</span>
+        <strong className="acxBuildName">{loadout.name}</strong>
+        <span className="acxBuildIdentity">
+          <span className="acxBuildIdentityGlyph" aria-hidden="true"><BuildIdentityGlyph identity={presentation.identity.label} /></span>
+          {presentation.titleLine}
+        </span>
+      </header>
+      <ArmoryCollectionPartRow moduleStack={presentation.moduleStack} size={64} label={`${loadout.name} parts`} />
+    </article>
   )
 }
 
@@ -59,90 +53,100 @@ const COMPARE_ROWS = [
   },
 ]
 
-function CompareNumbers({ activeRules, ghostRules }) {
-  return <div className="armoryCompareInstrumentGrid" aria-label="Exact rules, active versus ghost">
-    {COMPARE_ROWS.map((row) => {
-      const read = row.metric ?? ((rules) => getExactMetric(row.label, rules))
-      const active = read(activeRules ?? {})
-      const ghost = read(ghostRules ?? {})
-      const diff = Number((ghost.value - active.value).toFixed(active.digits))
-      const tone = diff === 0 ? "is-same" : (row.better === "higher" ? diff > 0 : diff < 0) ? "is-gain" : "is-cost"
-      const sign = diff > 0 ? "+" : "−"
-      const max = Math.max(Math.abs(active.value), Math.abs(ghost.value))
-      const counts = [active, ghost].map((item) => max ? Math.round(10 * Math.abs(item.value) / max) : 0)
-      return <section key={row.label} className="armoryCompareInstrument">
-        <div className="armoryCompareInstrumentLead" aria-hidden="true" />
-        <div className="armoryCompareInstrumentLabel">{row.label}</div>
-        <span className={`armoryCompareInstrumentDelta ${tone}`}>{diff === 0 ? "Same" : `${sign}${Math.abs(diff).toFixed(active.digits)}${active.suffix}`}</span>
-        <dl className="armoryCompareInstrumentValues">{[active, ghost].map((item, index) => <div key={index}>
-          <dt>{index ? "Ghost" : "Active"}</dt><dd>{item.text}</dd>
-          <span className="armoryCompareInstrumentGauge" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} aria-hidden="true" className={`${i < counts[index] ? "filled" : ""} ${i >= counts[1-index] ? tone : ""}`} />)}</span>
-        </div>)}</dl>
-      </section>
-    })}
-  </div>
+const TONE_COPY = { "is-gain": "Compared loadout is better", "is-cost": "Compared loadout is worse", "is-same": "No change" }
+
+function CompareNumbers({ activeName, comparedName, activeRules, comparedRules }) {
+  return (
+    <table className="acxStatTable" aria-label="Exact rules, active versus compared loadout">
+      <thead>
+        <tr className="acxStatHead">
+          <th scope="col">Rule</th>
+          <th scope="col"><span className="acxStatHeadTag">Active</span>{activeName}</th>
+          <th scope="col"><span className="acxStatHeadTag">Compared</span>{comparedName}</th>
+          <th scope="col">Change</th>
+        </tr>
+      </thead>
+      <tbody>
+        {COMPARE_ROWS.map((row) => {
+          const read = row.metric ?? ((rules) => getExactMetric(row.label, rules))
+          const active = read(activeRules ?? {})
+          const compared = read(comparedRules ?? {})
+          const diff = Number((compared.value - active.value).toFixed(active.digits))
+          const tone = diff === 0 ? "is-same" : (row.better === "higher" ? diff > 0 : diff < 0) ? "is-gain" : "is-cost"
+          const sign = diff > 0 ? "+" : "−"
+          return (
+            <tr key={row.label} className={`armoryCompareInstrument acxStatRow ${tone}`}>
+              <th scope="row" className="acxStatLabel">{row.label}</th>
+              <td className="acxStatValue" data-side="Active">{active.text}</td>
+              <td className="acxStatValue isGhost isCompared" data-side="Compared">{compared.text}</td>
+              <td className="acxStatChange">
+                <span className={`armoryCompareInstrumentDelta acxDelta ${tone}`} title={TONE_COPY[tone]}>
+                  {diff === 0 ? "Same" : `${sign}${Math.abs(diff).toFixed(active.digits)}${active.suffix}`}
+                </span>
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
 }
 
-function BayCompareView({ activeLoadout, activePresentation, ghostLoadout, ghostPresentation }) {
-  if (!ghostLoadout || !ghostPresentation) {
+function LoadoutCompareView({ activeLoadout, activePresentation, comparedLoadout, comparedPresentation }) {
+  if (!comparedLoadout || !comparedPresentation) {
     return (
-      <p className="armoryCompareEmpty">
-        Choose "Compare with active" on a bay to summon it here.
+      <p className="acxEmpty">
+        Choose another loadout to compare against your active loadout.
       </p>
     )
   }
 
   return (
-    <>
-      <div className="armoryCompareMachines">
-        <GhostMachine label="Active" loadout={activeLoadout} presentation={activePresentation} />
-        <GhostMachine label="Ghost" loadout={ghostLoadout} presentation={ghostPresentation} isGhost />
+    <div className="acxBay">
+      <div className="acxBuilds">
+        <CompareBuild label="Active" loadout={activeLoadout} presentation={activePresentation} />
+        <span className="acxVersus" aria-hidden="true">VS</span>
+        <CompareBuild label="Compared" loadout={comparedLoadout} presentation={comparedPresentation} isCompared />
       </div>
 
       <CompareNumbers
         activeName={activeLoadout.name}
-        ghostName={ghostLoadout.name}
+        comparedName={comparedLoadout.name}
         activeRules={activePresentation.roundRules}
-        ghostRules={ghostPresentation.roundRules}
+        comparedRules={comparedPresentation.roundRules}
       />
 
-      <div className="armoryCompareSpecColumns">
+      <div className="acxTraitColumns">
         {[
-          { slotKey: "active", label: activeLoadout.name, presentation: activePresentation },
-          { slotKey: "ghost", label: ghostLoadout.name, presentation: ghostPresentation },
-        ].map(({ slotKey, label, presentation }) => (
-          <div key={slotKey} className="armoryCompareSpecColumn">
-            <span className="armoryCompareSpecColumnTitle">{label}</span>
-            <div className="armoryCompareSpecColumnBody">
-              <div>
-                <span className="armorySpecSheetPanelTitle">Strengths</span>
-                <div className="armoryChipRow">
-                  {presentation.strengths.map((item) => (
-                    <span key={item} className="armorySnapshotChip tone-good">{item}</span>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <span className="armorySpecSheetPanelTitle">Tradeoffs</span>
-                <div className="armoryChipRow">
-                  {presentation.tradeoffs.map((item) => (
-                    <span key={item} className="armorySnapshotChip tone-risk">{item}</span>
-                  ))}
-                </div>
-              </div>
+          { slotKey: "active", label: activeLoadout.name, tag: "Active", presentation: activePresentation },
+          { slotKey: "compared", label: comparedLoadout.name, tag: "Compared", presentation: comparedPresentation },
+        ].map(({ slotKey, label, tag, presentation }) => (
+          <section key={slotKey} className={`acxTraitColumn is-${slotKey}`}>
+            <h3 className="armoryCompareSpecColumnTitle acxTraitTitle"><span className="acxBuildTag">{tag}</span>{label}</h3>
+            <div className="acxTraitGroup">
+              <span className="acxKicker">Strengths</span>
+              <ul className="acxChips">
+                {presentation.strengths.map((item) => <li key={item} className="acxChip is-gain">{item}</li>)}
+              </ul>
             </div>
-          </div>
+            <div className="acxTraitGroup">
+              <span className="acxKicker">Tradeoffs</span>
+              <ul className="acxChips">
+                {presentation.tradeoffs.map((item) => <li key={item} className="acxChip is-cost">{item}</li>)}
+              </ul>
+            </div>
+          </section>
         ))}
       </div>
-    </>
+    </div>
   )
 }
 
 /**
- * The Compare Bench (Phase 8): reads which build wins for which mode without
- * ever rendering a KPI table. Presentation derivation stays pure here â€” the
- * bench holds no state of its own beyond which view/ghost the controller
- * points it at, so nothing about a comparison is ever persisted.
+ * The Compare Bench (Phase 8): reads which loadout wins for which mode without
+ * a cluttered KPI wall. Presentation derivation stays pure here — the bench
+ * holds no state of its own beyond which view and compared loadout the
+ * controller points it at, so nothing about a comparison is ever persisted.
  */
 export default function ArmoryCompareBench({
   isOpen,
@@ -152,12 +156,16 @@ export default function ArmoryCompareBench({
   modeLabel,
   activeLoadout,
   activePresentation,
+  comparedLoadout,
+  comparedPresentation,
   ghostLoadout,
   ghostPresentation,
   modePresentations,
 }) {
   const dialogRef = useOverlayDismiss(isOpen, onClose)
   const tabsId = useId()
+  const resolvedComparedLoadout = comparedLoadout ?? ghostLoadout ?? null
+  const resolvedComparedPresentation = comparedPresentation ?? ghostPresentation ?? null
   function handleTabKeyDown(event) {
     const tabs = ["bay", "matrix"]
     const index = tabs.indexOf(view)
@@ -172,18 +180,19 @@ export default function ArmoryCompareBench({
   return (
     <>
       <div className="armoryCompareScrim" onClick={onClose} aria-hidden="true" />
-      <section className="armoryCompareBench armoryCompareWorkshop" ref={dialogRef} tabIndex={-1} aria-modal="true" role="dialog" aria-label="Compare bench">
+      <section className="armoryCompareBench" ref={dialogRef} tabIndex={-1} aria-modal="true" role="dialog" aria-label="Compare bench">
         <header className="armoryCompareHeader">
           <div>
             <p className="armoryCompareEyebrow">Compare Bench · {modeLabel}</p>
-            <h2 className="armoryCompareTitle">Which build, for which mode?</h2>
+            <h2 className="armoryCompareTitle">Which loadout, for which mode?</h2>
           </div>
           <button type="button" className="secondaryButton" onClick={onClose}>
             Close
           </button>
         </header>
 
-        <div className="armoryCompareTabs" role="tablist" aria-label="Compare view">
+        <div className="acx acxCompare">
+        <div className="acxTabs" role="tablist" aria-label="Compare view">
           <button
             type="button"
             role="tab"
@@ -192,10 +201,10 @@ export default function ArmoryCompareBench({
             tabIndex={view === "bay" ? 0 : -1}
             onKeyDown={handleTabKeyDown}
             aria-selected={view === "bay"}
-            className={`armoryCompareTab ${view === "bay" ? "isActive" : ""}`}
+            className={`acxTab ${view === "bay" ? "isActive" : ""}`}
             onClick={() => onChangeView("bay")}
           >
-            Bay vs. Bay
+            Loadout vs. Loadout
           </button>
           <button
             type="button"
@@ -205,24 +214,25 @@ export default function ArmoryCompareBench({
             tabIndex={view === "matrix" ? 0 : -1}
             onKeyDown={handleTabKeyDown}
             aria-selected={view === "matrix"}
-            className={`armoryCompareTab ${view === "matrix" ? "isActive" : ""}`}
+            className={`acxTab ${view === "matrix" ? "isActive" : ""}`}
             onClick={() => onChangeView("matrix")}
           >
             Mode Matrix
           </button>
         </div>
 
-        <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${view}`} style={{ display: "grid", gap: "inherit" }}>
+        <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${view}`} className="acxPanel">
         {view === "matrix" ? (
           <ArmoryModeManifest loadoutName={activeLoadout.name} modePresentations={modePresentations} />
         ) : (
-          <BayCompareView
+          <LoadoutCompareView
             activeLoadout={activeLoadout}
             activePresentation={activePresentation}
-            ghostLoadout={ghostLoadout}
-            ghostPresentation={ghostPresentation}
+            comparedLoadout={resolvedComparedLoadout}
+            comparedPresentation={resolvedComparedPresentation}
           />
         )}
+        </div>
         </div>
       </section>
     </>

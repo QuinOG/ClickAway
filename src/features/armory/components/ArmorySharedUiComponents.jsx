@@ -135,6 +135,11 @@ export function ArmoryHotbarButton({
   return (
     <button
       type="button"
+      id={`power-key-${index}`}
+      role="tab"
+      aria-selected={isActive}
+      aria-controls={isActive ? "power-key-gallery" : undefined}
+      tabIndex={isActive ? 0 : -1}
       className={`armoryHotbarButton ${isActive ? "isActive" : ""} ${isDragging ? "isDragging" : ""}`}
       onClick={onClick}
       title="Drag onto another key to swap"

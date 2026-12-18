@@ -48,9 +48,9 @@ function RouteFallback({ route }) {
 }
 
 const TOAST_STYLE = {
-  background: "rgba(11, 18, 36, 0.97)",
-  color: "#ddeeff",
-  border: "1px solid rgba(74, 168, 255, 0.28)",
+  background: "var(--cs-raised)",
+  color: "var(--cs-ivory)",
+  border: "1px solid var(--cs-line-strong)",
   borderRadius: "12px",
   fontSize: "13px",
   fontFamily: "inherit",
@@ -82,9 +82,9 @@ export default function Layout({
   onOpenSettings,
 }) {
   const location = useLocation()
-  const outlet = useOutlet()
+  const outlet = useOutlet({ onOpenSettings: handleOpenSettings })
   const { pathname } = location
-  const { emitFeedback, stopFeedback } = useFeedbackPreferences()
+  const { emitFeedback, stopFeedback, effectivePreferences } = useFeedbackPreferences()
   const settingsTriggerRef = useRef(null)
   const [settingsOrigin, setSettingsOrigin] = useState(null)
   const currentRoute = getRouteMetadata(pathname)
@@ -195,7 +195,7 @@ export default function Layout({
         {currentRoute ? `${currentRoute.label} page` : "Page changed"}
       </div>
 
-      <main className={mainClassName}>
+      <main key={pathname} className={mainClassName}>
         <RouteSceneBackdrop route={currentRoute} isLiveRound={isLiveRound} />
         <Suspense
           fallback={(
@@ -205,11 +205,10 @@ export default function Layout({
           )}
         >
           <MotionDiv
-            key={pathname}
             className="routeOutlet"
             data-transition-tone={currentRoute?.transitionTone ?? "utility"}
             variants={routeMotion.variants}
-            initial="initial"
+            initial={effectivePreferences.reduceMotion ? false : "initial"}
             animate="animate"
             transition={routeMotion.transition}
           >
@@ -226,7 +225,7 @@ export default function Layout({
           duration: 2800,
           style: TOAST_STYLE,
           success: {
-            iconTheme: { primary: "#53d7b3", secondary: "#081a14" },
+            iconTheme: { primary: "var(--cs-accent)", secondary: "#081a14" },
           },
           error: {
             iconTheme: { primary: "#ff6a75", secondary: "#1a0808" },

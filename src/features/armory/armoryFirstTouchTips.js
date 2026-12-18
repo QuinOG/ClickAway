@@ -12,10 +12,10 @@ export const FIRST_TOUCH_TIP_IDS = Object.freeze([
 ])
 
 export const FIRST_TOUCH_TIP_MESSAGES = Object.freeze({
-  baySwitch: "This bay is now your active build — Ready always launches whichever bay is active here.",
+  baySwitch: "This loadout is now active. Play always launches whichever loadout is active here.",
   lockedPart: "Locked parts unlock as you level up. Everything you already have stays fully usable.",
-  compare: "Ghost another bay against your active build, or read one build across all three modes.",
-  blueprint: "Blueprint codes are a compact copy of a build — paste one in to try someone else's bay.",
+  compare: "Compare another loadout against your active loadout, or read one loadout across all three modes.",
+  blueprint: "Blueprint codes are a compact copy of a loadout. Paste one in to try someone else's loadout.",
 })
 
 export function normalizeFirstTouchTipIds(value) {

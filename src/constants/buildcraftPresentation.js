@@ -344,7 +344,7 @@ export function buildLoadoutPresentation(mode = {}, loadout = {}) {
     label: powerup.label,
     slotKey: powerup.slotKey,
     awardEvery: powerup.awardEvery,
-    cadenceLabel: `Every ${powerup.awardEvery} streak`,
+    cadenceLabel: `Every ${powerup.awardEvery} in a row`,
     ...getPowerupOptionPresentation(powerup.id),
   }))
   const moduleStack = MODULE_SLOTS.map((slot) => {

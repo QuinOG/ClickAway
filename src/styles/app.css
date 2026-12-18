@@ -11,8 +11,6 @@
 @import "./components/game.css";
 @import "./components/forms.css";
 @import "./components/tables.css";
-@import "./components/history.css";
-@import "./components/shop.css";
 @import "./components/help.css";
 @import "./components/duels.css";
 @import "./components/ladder.css";
@@ -33,6 +31,11 @@
 
 /* Unslop polish for every screen except Armory; loads last so it wins. */
 @import "./unslop.css";
+
+/* Shared shell: top rail, mobile dock, More sheet, player card, settings. */
+@import "./console-shell.css";
+@import "./arcade-shell.css";
+@import "./components/history.css";
 
 /*
  * Fontsource variable packages expose `* Variable` family names. These aliases

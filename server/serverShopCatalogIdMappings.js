@@ -52,6 +52,11 @@ const MYSQL_ITEM_IDS_BY_FRONTEND_ID = {
   profile_ghost: 5,
   profile_grape: 6,
   profile_flashlight: 7,
+  profile_pilot_helmet: 8,
+  profile_pilot_goggles: 9,
+  profile_pilot_hood: 10,
+  profile_pilot_knight: 11,
+  profile_pilot_headset: 12,
 }
 
 const SHOP_ITEM_DB_MAP = Object.fromEntries(

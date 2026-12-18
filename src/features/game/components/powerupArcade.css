@@ -1,0 +1,304 @@
+/*
+ * A2 angled powerup tray (docs/mockups/gameplay-approved.html).
+ *
+ * Everything is scoped to .powerupHotbar.arcadeTray. The inner elements use
+ * their own class names (arcadePower*), so the legacy .powerupTray/.powerupItem
+ * rules in game.css, game-play.css, game-feel.css and game-design-pass.css do
+ * not reach them.
+ *
+ * Sizing: the hotbar is a size container. One mockup unit (--m) is the tray
+ * width / 68, clamped to 4.4px..11px. A slot is 21m x 7m, skewed -10deg, and
+ * the art rises 2.4m above it. The parent only has to give the hotbar a width.
+ */
+
+section.powerupHotbar.arcadeTray {
+  container: arcade-tray / inline-size;
+  display: block;
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  position: relative;
+  z-index: 2;
+
+  --arcade-gold: #ffd55a;
+  --arcade-lime: #caff5a;
+  --arcade-cyan: #65ebff;
+  --arcade-active: #80edff;
+  --arcade-ink: #20112c;
+  --arcade-cream: #fff9e6;
+}
+
+.powerupHotbar.arcadeTray .arcadeTrayRow {
+  --m: clamp(4.4px, calc(100cqw / 68), 11px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: calc(var(--m) * 1.1);
+  /* Room for the art that rises above the slot and the skewed corners. */
+  padding: calc(var(--m) * 2.6) calc(var(--m) * 1.4) calc(var(--m) * 0.9);
+}
+
+/* ---- Slot ---------------------------------------------------------------- */
+
+.powerupHotbar.arcadeTray .arcadePower {
+  --tint: var(--arcade-gold);
+  appearance: none;
+  position: relative;
+  flex: 0 1 calc(var(--m) * 21);
+  min-width: 0;
+  height: calc(var(--m) * 7);
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 calc(var(--m) * 0.9) 0 calc(var(--m) * 8);
+  border: calc(var(--m) * 0.2) solid #725c90;
+  border-radius: calc(var(--m) * 0.9);
+  background: linear-gradient(#3a2354, #221436);
+  box-shadow: inset 0 calc(var(--m) * 0.22) #ffffff14, 0 calc(var(--m) * 0.45) #0a041b;
+  color: var(--arcade-cream);
+  font: inherit;
+  text-align: left;
+  transform: skewX(-10deg);
+  transition: filter 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.powerupHotbar.arcadeTray .arcadePower:nth-child(3n + 2) { --tint: var(--arcade-lime); }
+.powerupHotbar.arcadeTray .arcadePower:nth-child(3n + 3) { --tint: var(--arcade-cyan); }
+
+.powerupHotbar.arcadeTray .arcadePower:disabled { cursor: default; }
+
+.powerupHotbar.arcadeTray .arcadePower:focus-visible {
+  outline: calc(var(--m) * 0.32) solid #fff;
+  outline-offset: calc(var(--m) * 0.4);
+}
+
+/* ---- Art ----------------------------------------------------------------- */
+
+.powerupHotbar.arcadeTray .arcadePowerArt {
+  position: absolute;
+  left: calc(var(--m) * -1);
+  bottom: calc(var(--m) * 0.1);
+  width: calc(var(--m) * 8.6);
+  height: calc(var(--m) * 9.4);
+  display: grid;
+  place-items: center;
+  transform: skewX(10deg) rotate(-9deg);
+  pointer-events: none;
+}
+
+.powerupHotbar.arcadeTray .arcadePowerArt .gameIcon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 calc(var(--m) * 0.28) calc(var(--m) * 0.1) #0a051a);
+}
+
+.powerupHotbar.arcadeTray .arcadePower.is-idle .arcadePowerArt .gameIcon {
+  filter: saturate(0.55) drop-shadow(0 calc(var(--m) * 0.28) calc(var(--m) * 0.1) #0a051a);
+  opacity: 0.72;
+}
+
+/* ---- Copy ---------------------------------------------------------------- */
+
+.powerupHotbar.arcadeTray .arcadePowerCopy {
+  display: block;
+  min-width: 0;
+}
+
+.powerupHotbar.arcadeTray .arcadePowerLabel {
+  display: block;
+  overflow: hidden;
+  font: 400 calc(var(--m) * 2.2) / 1 "Shop Bold", sans-serif;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+
+/* Names over 9 characters ("Magnet Center") drop a size and may take two lines. */
+.powerupHotbar.arcadeTray .arcadePower.isLongLabel .arcadePowerLabel {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: calc(var(--m) * 1.75);
+  line-height: 0.95;
+  white-space: normal;
+}
+
+.powerupHotbar.arcadeTray .arcadePower.isLongLabel .arcadePowerStatus { margin-top: calc(var(--m) * 0.4); }
+
+.powerupHotbar.arcadeTray .arcadePowerStatus {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--m) * 0.5);
+  margin-top: calc(var(--m) * 0.55);
+  font: 400 calc(var(--m) * 1.55) / 1 "Shop Bold", sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #c3b3dc;
+}
+
+.powerupHotbar.arcadeTray .arcadePowerCharge {
+  display: flex;
+  gap: calc(var(--m) * 0.32);
+  margin-top: calc(var(--m) * 0.52);
+}
+
+.powerupHotbar.arcadeTray .arcadePowerCharge i {
+  width: calc(var(--m) * 1.45);
+  height: calc(var(--m) * 0.45);
+  border-radius: calc(var(--m) * 0.2);
+  background: #ffffff26;
+}
+
+.powerupHotbar.arcadeTray .arcadePowerCharge i.on { background: #c3acee; }
+
+/* ---- Key cap ------------------------------------------------------------- */
+
+.powerupHotbar.arcadeTray .arcadePowerKey {
+  position: absolute;
+  right: calc(var(--m) * 0.9);
+  top: calc(var(--m) * 0.75);
+  width: calc(var(--m) * 2.1);
+  border: calc(var(--m) * 0.12) solid #ab98cc88;
+  border-radius: calc(var(--m) * 0.46);
+  background: #100921;
+  box-shadow: 0 calc(var(--m) * 0.19) #09041a;
+  color: #eee5ff;
+  font: 400 calc(var(--m) * 1.68) / calc(var(--m) * 1.95) "Shop Bold", sans-serif;
+  text-align: center;
+}
+
+/* ---- Ready: the slot fills with its own tint ------------------------------ */
+
+.powerupHotbar.arcadeTray .arcadePower.is-ready {
+  border-color: #fffbdd;
+  background: linear-gradient(115deg, var(--tint) 32%, color-mix(in srgb, var(--tint) 74%, #fff));
+  box-shadow:
+    0 calc(var(--m) * 0.45) color-mix(in srgb, var(--tint) 55%, #271635),
+    0 calc(var(--m) * 0.85) #130922;
+  color: var(--arcade-ink);
+}
+
+.powerupHotbar.arcadeTray .arcadePower.is-ready .arcadePowerStatus { color: #28193b; }
+.powerupHotbar.arcadeTray .arcadePower.is-ready .arcadePowerKey {
+  border-color: transparent;
+  background: #261539;
+  color: #fff;
+}
+.powerupHotbar.arcadeTray .arcadePower.is-ready .arcadePowerCharge i { background: #301a40; }
+
+@media (hover: hover) {
+  .powerupHotbar.arcadeTray .arcadePower.is-ready:hover { filter: brightness(1.12); }
+}
+
+.powerupHotbar.arcadeTray .arcadePower.is-ready:active { transform: skewX(-10deg) translateY(calc(var(--m) * 0.3)); }
+
+/* ---- Active: a power is running ------------------------------------------ */
+
+.powerupHotbar.arcadeTray .arcadePower.is-active {
+  border-color: var(--arcade-active);
+  background: linear-gradient(125deg, #215378, #181530);
+  box-shadow: inset 0 calc(var(--m) * 0.22) #ffffff1f, 0 calc(var(--m) * 0.45) #0a041b, 0 0 calc(var(--m) * 1.6) #80edff40;
+}
+
+.powerupHotbar.arcadeTray .arcadePower.is-active .arcadePowerStatus { color: var(--arcade-active); }
+.powerupHotbar.arcadeTray .arcadePower.is-active .arcadePowerCharge i.on { background: var(--arcade-active); }
+
+/* Drain ring for timed powers; runs over the real duration. */
+@property --arcade-p { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+
+.powerupHotbar.arcadeTray .arcadePowerRing {
+  --arcade-p: 100%;
+  flex: none;
+  width: calc(var(--m) * 1.4);
+  height: calc(var(--m) * 1.4);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #181530 42%, transparent 46%),
+    conic-gradient(var(--arcade-active) var(--arcade-p), #80edff33 0);
+  animation: arcadePowerDrain var(--active-ms, 1000ms) linear forwards;
+}
+
+@keyframes arcadePowerDrain { from { --arcade-p: 100%; } to { --arcade-p: 0%; } }
+
+/* Use feedback: a short press-in pop on the slot that fired. */
+.powerupHotbar.arcadeTray .arcadePower.justActivated {
+  animation: arcadePowerFire 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes arcadePowerFire {
+  0% { transform: skewX(-10deg) scale(0.94); filter: brightness(1.6); }
+  100% { transform: skewX(-10deg) scale(1); filter: none; }
+}
+
+/* ---- Coach line: screen readers only (the mockup shows no caption) -------- */
+
+.powerupHotbar.arcadeTray .powerupCoach {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Narrow trays (phones) ------------------------------------------------
+ * Under 460px the 3:1 slot gets too short to read, so the slot grows taller,
+ * the art shrinks into the left edge and the status/charge stay legible. */
+@container arcade-tray (max-width: 460px) {
+  .powerupHotbar.arcadeTray .arcadeTrayRow {
+    --m: clamp(4.2px, calc(100cqw / 64), 6.6px);
+    padding-top: calc(var(--m) * 2.2);
+  }
+  .powerupHotbar.arcadeTray .arcadePower {
+    height: calc(var(--m) * 9.4);
+    padding-left: calc(var(--m) * 6);
+    padding-right: calc(var(--m) * 3);
+  }
+  .powerupHotbar.arcadeTray .arcadePowerArt {
+    left: calc(var(--m) * -0.9);
+    width: calc(var(--m) * 6.6);
+    height: calc(var(--m) * 8);
+  }
+  .powerupHotbar.arcadeTray .arcadePowerLabel { font-size: calc(var(--m) * 2.3); }
+  .powerupHotbar.arcadeTray .arcadePower.isLongLabel .arcadePowerLabel { font-size: calc(var(--m) * 1.9); }
+  .powerupHotbar.arcadeTray .arcadePowerStatus { font-size: calc(var(--m) * 1.85); margin-top: calc(var(--m) * 0.7); }
+  .powerupHotbar.arcadeTray .arcadePowerCharge i { width: calc(var(--m) * 1.3); height: calc(var(--m) * 0.6); }
+  .powerupHotbar.arcadeTray .arcadePowerKey {
+    right: calc(var(--m) * 0.6);
+    top: calc(var(--m) * 0.6);
+    width: calc(var(--m) * 2.3);
+    font-size: calc(var(--m) * 1.7);
+    line-height: calc(var(--m) * 2.1);
+  }
+}
+
+/* game-feel.css squeezes the hotbar on short landscape phones with !important;
+   the art still needs its headroom. */
+@media (orientation: landscape) and (max-height: 500px) {
+  section.powerupHotbar.arcadeTray { padding-block: 0 !important; }
+  .powerupHotbar.arcadeTray .arcadeTrayRow { --m: clamp(4.2px, calc(100cqw / 68), 7px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .powerupHotbar.arcadeTray .arcadePower { transition: none; }
+  .powerupHotbar.arcadeTray .arcadePower.justActivated,
+  .powerupHotbar.arcadeTray .arcadePowerRing { animation: none; }
+}
+
+@media (forced-colors: active) {
+  .powerupHotbar.arcadeTray .arcadePower { border-color: ButtonText; }
+  .powerupHotbar.arcadeTray .arcadePower.is-ready { border-color: Highlight; }
+}

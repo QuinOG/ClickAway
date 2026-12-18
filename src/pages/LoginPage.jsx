@@ -1,4 +1,3 @@
-import { LockKey, UserCircle } from "@phosphor-icons/react"
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 
@@ -99,76 +98,70 @@ export default function LoginPage({ onLogin }) {
   }
 
   return (
-    <AuthArenaArrival mode="login">
-      <div className="authCard">
-        <form onSubmit={handleSubmit} className="authForm" noValidate>
-          <AuthInputField
-            label="Username"
-            icon={<UserCircle weight="fill" />}
-            name="username"
-            value={username}
-            onChange={(event) => {
-              setUsername(event.target.value)
-              setSubmitError("")
-            }}
-            onBlur={() => markFieldTouched("username")}
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder="Enter username"
-            error={usernameError}
-            hint={usernameHint.text}
-            hintTone={usernameHint.tone}
-            autoFocus
-            required
-            disabled={isSubmitting}
-          />
+    <AuthArenaArrival mode="login" name={username}>
+      <form onSubmit={handleSubmit} className="authStubForm" noValidate>
+        <AuthInputField
+          label="Username"
+          name="username"
+          value={username}
+          onChange={(event) => {
+            setUsername(event.target.value)
+            setSubmitError("")
+          }}
+          onBlur={() => markFieldTouched("username")}
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="Enter username"
+          error={usernameError}
+          hint={usernameHint.text}
+          hintTone={usernameHint.tone}
+          autoFocus
+          required
+          disabled={isSubmitting}
+        />
 
-          <AuthInputField
-            label="Password"
-            icon={<LockKey weight="fill" />}
-            name="password"
-            type="password"
-            value={password}
-            onChange={(event) => {
-              setPassword(event.target.value)
-              setSubmitError("")
-            }}
-            onBlur={() => markFieldTouched("password")}
-            autoComplete="current-password"
-            placeholder="Enter password"
-            error={passwordError}
-            hint={passwordHint.text}
-            hintTone={passwordHint.tone}
-            required
-            disabled={isSubmitting}
-          />
+        <AuthInputField
+          label="Password"
+          name="password"
+          type="password"
+          value={password}
+          onChange={(event) => {
+            setPassword(event.target.value)
+            setSubmitError("")
+          }}
+          onBlur={() => markFieldTouched("password")}
+          autoComplete="current-password"
+          placeholder="Password"
+          error={passwordError}
+          hint={passwordHint.text}
+          hintTone={passwordHint.tone}
+          required
+          disabled={isSubmitting}
+        />
 
-          <ActionButton
-            className="authButton"
-            type="submit"
-            intent="primary"
-            size="lg"
-            isLoading={isSubmitting}
-            loadingLabel="Entering arena…"
-          >
-            Enter arena
-          </ActionButton>
+        <ActionButton
+          className="authStubCta"
+          type="submit"
+          intent="primary"
+          size="lg"
+          isLoading={isSubmitting}
+          loadingLabel="Entering arena…"
+        >
+          Enter arena
+        </ActionButton>
 
-          {submitError ? (
-            <p className="authHint authHint-error" role="alert">
-              {submitError}
-            </p>
-          ) : null}
-        </form>
+        {submitError ? (
+          <p className="authHint authHint-error authStubAlert" role="alert">
+            {submitError}
+          </p>
+        ) : null}
 
-        <div className="authFooter">
-          <Link className="authFooterLink" to="/signup">
-            Create account
-          </Link>
-        </div>
-      </div>
+        <Link className="authStubSwitch" to="/signup">
+          New here? <strong>Create account</strong>
+        </Link>
+      </form>
     </AuthArenaArrival>
   )
 }

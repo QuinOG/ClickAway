@@ -87,7 +87,7 @@ export function buildSwappedPowerupIds(powerupIds = [], targetIndex = 0, powerup
 export function getPowerupExactChips(powerup = null, adjustedAwardEvery = 0) {
   if (!powerup) return ["Choose a power to see the exact behavior."]
 
-  const cadenceChip = `Charge every ${adjustedAwardEvery || powerup.awardEvery} streak`
+  const cadenceChip = `Charge every ${adjustedAwardEvery || powerup.awardEvery} hits in a row`
 
   if (powerup.effectType === "time_boost") return ["+2 seconds in timed rounds", cadenceChip]
   if (powerup.effectType === "size_boost") return ["+10 current size", "Stops at round start size", cadenceChip]
@@ -115,12 +115,12 @@ export function getPowerupExactChips(powerup = null, adjustedAwardEvery = 0) {
 }
 
 export function getStepSummary(stepId, activeLoadout, activePresentation, selectedMode) {
-  if (stepId === "slot") return activeLoadout?.name || "Saved build"
+  if (stepId === "slot") return activeLoadout?.name || "Saved loadout"
   if (stepId === "passives") {
     return activePresentation?.moduleStack?.map((module) => module.label).join(" / ") || "3 passive systems"
   }
   if (stepId === "hotbar") {
-    return activePresentation?.powerSlots?.map((powerSlot) => `${powerSlot.slotKey}: ${powerSlot.label}`).join(" / ") || "3 powerups"
+    return activePresentation?.powerSlots?.map((powerSlot) => `${powerSlot.slotKey}: ${powerSlot.label}`).join(" / ") || "3 powers"
   }
 
   return selectedMode?.label ? `${selectedMode.label} test run` : "Current mode test run"
@@ -159,7 +159,7 @@ const DELTA_STATS = [
   { key: "minButtonSize", label: "Min target", better: "up", format: (v) => `${v > 0 ? "+" : ""}${v}px` },
   { key: "shrinkFactor", label: "Shrink", better: "up", format: (v) => (v > 0 ? "slower" : "faster") },
   { key: "scoreMultiplier", label: "Score", better: "up", base: 1, format: (v) => `${v > 0 ? "+" : ""}${Math.round(v * 100)}%` },
-  { key: "comboStep", label: "Combo", better: "down", format: (v) => (v < 0 ? `${Math.abs(v)} hit${Math.abs(v) === 1 ? "" : "s"} sooner` : `${v} hit${v === 1 ? "" : "s"} later`) },
+  { key: "comboStep", label: "Combo", better: "down", format: (v) => `${Math.abs(v)} ${Math.abs(v) === 1 ? "hit" : "hits"} ${v < 0 ? "sooner" : "later"}` },
   { key: "missPenalty", label: "Miss cost", better: "down", format: (v) => `${v > 0 ? "+" : ""}${v}` },
   { key: "powerupAwardMultiplier", label: "Charges", better: "down", base: 1, format: (v) => (v < 0 ? `${Math.round(Math.abs(v) * 100)}% faster` : `${Math.round(v * 100)}% slower`) },
   { key: "startingPowerupCharges", label: "Start charges", better: "up", format: (v) => `${v > 0 ? "+" : ""}${v}` },

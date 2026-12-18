@@ -32,7 +32,6 @@ import { encodeBlueprint, importBlueprint } from "../../../utils/blueprintCodeUt
 export function useArmoryScreenController({
   modes = [],
   selectedModeId = "",
-  onModeChange,
   playerLevel = 1,
   savedLoadouts = [],
   activeLoadoutId = "",
@@ -58,9 +57,13 @@ export function useArmoryScreenController({
   const reviewPanelRef = useRef(null)
   const [localSavedLoadouts, setLocalSavedLoadouts] = useState(savedLoadouts)
   const [localActiveLoadoutId, setLocalActiveLoadoutId] = useState(activeLoadoutId)
+  // Keep stats-mode inspection local to Armory so returning to Play keeps the
+  // player's chosen mode intact.
+  const [previewModeId, setPreviewModeId] = useState(selectedModeId)
   const [activeStepId, setActiveStepId] = useState(DEFAULT_ARMORY_STEP_ID)
   const [activeModuleSlotId, setActiveModuleSlotId] = useState(MODULE_SLOTS[0]?.id ?? "tempoCore")
   const [editingPowerSlotIndex, setEditingPowerSlotIndex] = useState(0)
+  const [partHighlightCleared, setPartHighlightCleared] = useState(false)
   const [nameDraft, setNameDraft] = useState("")
   const [isEditingNameplate, setIsEditingNameplate] = useState(false)
   // One pending workshop confirm at a time: { type: "reset" } or { type: "copy", targetLoadoutId }.
@@ -106,9 +109,16 @@ export function useArmoryScreenController({
     setLocalActiveLoadoutId(activeLoadoutId)
   }, [activeLoadoutId])
 
+  useEffect(() => {
+    setPreviewModeId(selectedModeId)
+  }, [selectedModeId])
+
   const selectedMode = useMemo(() => (
-    modes.find((mode) => mode.id === selectedModeId) ?? modes[0] ?? null
-  ), [modes, selectedModeId])
+    modes.find((mode) => mode.id === previewModeId)
+      ?? modes.find((mode) => mode.id === selectedModeId)
+      ?? modes[0]
+      ?? null
+  ), [modes, previewModeId, selectedModeId])
 
   const moduleOptionsBySlot = useMemo(() => (
     Object.fromEntries(
@@ -216,7 +226,9 @@ export function useArmoryScreenController({
     [localSavedLoadouts]
   )
 
-  useArmoryUrlState({
+  const clearDeepLinkedPart = useCallback(() => setPartHighlightCleared(true), [])
+
+  const initialPart = useArmoryUrlState({
     buildWalkthroughStatus,
     isWalkthroughVisible,
     activeStepId,
@@ -228,9 +240,11 @@ export function useArmoryScreenController({
     savedLoadoutIds,
     activateLoadout: handleActivateLoadout,
   })
+  const deepLinkedPart = partHighlightCleared ? null : initialPart
+  const autoStartTour = !initialPart && shouldAutoStartArmoryWalkthrough(buildWalkthroughStatus)
 
-  // Rolling a different machine onto the stage abandons any half-finished
-  // rename or confirm aimed at the previous build.
+  // Rolling a different loadout onto the stage abandons any half-finished
+  // rename or confirm aimed at the previous loadout.
   useEffect(() => {
     setIsEditingNameplate(false)
     setPendingBayAction(null)
@@ -349,7 +363,7 @@ export function useArmoryScreenController({
 
   // The build tour goes first: two dialogs at once buried its first step. The
   // unlock dialog waits until the tour and any live Test Range are closed.
-  const isCeremonyHeld = isRangeOpen || isWalkthroughVisible || shouldAutoStartArmoryWalkthrough(buildWalkthroughStatus)
+  const isCeremonyHeld = isRangeOpen || isWalkthroughVisible || autoStartTour
 
   // A reveal is "seen" once it has actually been presented, not only after
   // the player chooses an action. Persist the frozen batch as soon as it shows
@@ -574,17 +588,18 @@ export function useArmoryScreenController({
   }, [openTestRange])
 
   const handleWalkthroughGoToReady = useCallback(() => {
+    commitActiveLoadoutName()
     setIsWalkthroughVisible(false)
     setWalkthroughSource(null)
     setWalkthroughSpotlightRect(null)
     navigate("/game")
-  }, [navigate])
+  }, [commitActiveLoadoutName, navigate])
 
   useEffect(() => {
-    if (shouldAutoStartArmoryWalkthrough(buildWalkthroughStatus) && !isWalkthroughVisible) {
+    if (autoStartTour && !isWalkthroughVisible) {
       openWalkthrough("auto")
     }
-  }, [buildWalkthroughStatus, isWalkthroughVisible, openWalkthrough])
+  }, [autoStartTour, isWalkthroughVisible, openWalkthrough])
 
   useEffect(() => {
     if (!currentWalkthroughStep) return
@@ -618,7 +633,7 @@ export function useArmoryScreenController({
       activeStepId,
       editingPowerSlotIndex,
       localActiveLoadoutId,
-      selectedModeId,
+      selectedMode?.id ?? selectedModeId,
       JSON.stringify(activeLoadout?.moduleIds ?? {}),
       JSON.stringify(activeLoadout?.powerupIds ?? []),
     ].join("|"),
@@ -656,6 +671,8 @@ export function useArmoryScreenController({
     steps: ARMORY_STEPS,
     activeStepId,
     handleOpenStep,
+    deepLinkedPart,
+    clearDeepLinkedPart,
     playerLevel,
     selectedMode,
     activeLoadout,
@@ -711,7 +728,7 @@ export function useArmoryScreenController({
     },
     reviewApi: {
       modes,
-      onModeChange,
+      onModeChange: setPreviewModeId,
       summary: reviewStepSummary,
     },
     rangeApi: {

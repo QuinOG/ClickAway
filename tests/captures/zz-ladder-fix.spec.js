@@ -12,7 +12,7 @@ for (const [name, viewport] of [["1440", { width: 1440, height: 900 }], ["768", 
     await mkdir(out, { recursive: true })
     await page.setViewportSize(viewport)
     await prepareDeterministicPage(page)
-    await gotoRoute(page, { path: "/leaderboard", heading: "Climb the field" })
+    await gotoRoute(page, { path: "/leaderboard", heading: "Ladder" })
     await page.evaluate(async () => {
       await Promise.all([...document.images].map(img => img.decode().catch(() => {})))
     })

@@ -1,0 +1,772 @@
+/*
+ * Settings sheet, approved mockup 01A "Hyper ink" (docs/mockups/settings-approved.html).
+ * Every rule is scoped to .settingsInkSheet / .settingsInk. Sizes use --u, which
+ * is 1cqw of the dialog body on wide screens, so the layout scales like the mockup.
+ */
+
+@font-face {
+    font-family: "Settings Ink Bold";
+    font-display: swap;
+    src: url("/fonts/shop/bold.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Settings Ink Marker";
+    font-display: swap;
+    src: url("/fonts/shop/marker.woff2") format("woff2");
+}
+
+/* ---- Dialog surface ---------------------------------------------------- */
+.uiDialogSurface.settingsInkSheet {
+    --si-vivid: #cbff14;
+    --si-paper: #fff8dc;
+    --si-ink: #100819;
+    --si-soft: #cfafe5;
+    --si-hot: #ff409d;
+    --si-pink: #ff4fa6;
+    width: min(100%, 1080px) !important;
+    max-height: min(92dvh, 860px) !important;
+    display: flex !important;
+    flex-direction: column;
+    padding: 0 !important;
+    overflow: hidden;
+    border: 0 !important;
+    border-image: none !important;
+    border-radius: 14px !important;
+    color: var(--si-paper) !important;
+    background: radial-gradient(ellipse at 80% 10%, #511247, transparent 68%), #1c0c2d !important;
+    background-clip: border-box !important;
+    box-shadow: 0 0 0 2px #100819, 0 28px 64px rgb(4 2 10 / 66%) !important;
+    font-family: "Settings Ink Bold", var(--ca-font-display, sans-serif);
+}
+
+.uiDialogSurface.settingsInkSheet::before,
+.uiDialogSurface.settingsInkSheet::after {
+    display: none !important;
+}
+
+.settingsInkSheet .uiDialogHeader {
+    position: absolute !important;
+    top: 10px;
+    right: 10px;
+    z-index: 6;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+.settingsInkSheet .uiDialogHeader::before,
+.settingsInkSheet .uiDialogHeader::after {
+    display: none !important;
+}
+
+.settingsInkSheet .uiDialogHeadingGroup {
+    display: none;
+}
+
+.settingsInkSheet .uiDialogClose {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--si-paper) !important;
+    border-radius: 8px !important;
+    color: var(--si-paper) !important;
+    background: #160920e6 !important;
+    box-shadow: 3px 3px 0 var(--si-ink) !important;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.settingsInkSheet .uiDialogClose:hover {
+    background: #2a1240 !important;
+}
+
+.settingsInkSheet .uiDialogClose:focus-visible {
+    outline: 2px solid var(--si-hot) !important;
+    outline-offset: 2px;
+}
+
+.settingsInkSheet .uiDialogBody {
+    container-type: inline-size;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: none !important;
+}
+
+/* ---- Form shell -------------------------------------------------------- */
+.settingsInk {
+    --u: 1cqw;
+    position: relative;
+    isolation: isolate;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    color: var(--si-paper);
+    font: calc(2.45 * var(--u)) / 1 "Settings Ink Bold", var(--ca-font-display, sans-serif);
+}
+
+.settingsInk button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: filter 0.12s, transform 0.12s;
+}
+
+.settingsInk button:hover:not(:disabled) {
+    filter: brightness(1.1);
+    transform: translateY(calc(-0.15 * var(--u)));
+}
+
+.settingsInk button:active:not(:disabled) {
+    transform: translateY(calc(0.16 * var(--u)));
+}
+
+.settingsInk :is(button, input):focus-visible {
+    outline: 2px solid #ff50ad;
+    outline-offset: 2px;
+}
+
+/* ---- Header ------------------------------------------------------------ */
+.settingsInkHeader {
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    height: calc(14.7 * var(--u));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(6 * var(--u));
+    padding: 0 max(56px, 4cqw) 0 calc(4 * var(--u));
+    border-bottom: calc(0.5 * var(--u)) solid var(--si-hot);
+    background:
+        linear-gradient(105deg, #4d137e 0%, #7b16cc 20%, transparent 33%, transparent 61%, #460d76 79%),
+        url("/art/shop/neon-poster.webp") 76% 32% / 73% auto;
+    box-shadow: 0 calc(0.45 * var(--u)) #120721;
+}
+
+.settingsInkHeader::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(#10081977 19%, transparent 21%) 0 0 / calc(0.85 * var(--u)) calc(0.85 * var(--u));
+    mask-image: linear-gradient(90deg, black, transparent 42%, black);
+}
+
+.settingsInkHeader::after {
+    content: "";
+    position: absolute;
+    left: calc(3 * var(--u));
+    bottom: calc(1.3 * var(--u));
+    z-index: -1;
+    width: calc(24 * var(--u));
+    height: calc(1 * var(--u));
+    background: var(--si-hot);
+    clip-path: polygon(0 30%, 100% 0, 28% 100%, 10% 65%);
+    transform: rotate(-4deg);
+}
+
+.settingsInk .settingsInkTitle {
+    margin: 0;
+    padding: 0;
+    color: var(--si-paper);
+    background: none;
+    font: calc(7.7 * var(--u)) / 0.92 "Settings Ink Bold", var(--ca-font-display, sans-serif);
+    letter-spacing: calc(-0.18 * var(--u));
+    text-transform: uppercase;
+    transform: rotate(-4deg) skew(-8deg);
+    -webkit-text-stroke: calc(0.85 * var(--u)) var(--si-ink);
+    paint-order: stroke;
+    text-shadow: calc(0.26 * var(--u)) calc(0.52 * var(--u)) var(--si-ink);
+}
+
+/* ---- Tabs and intensity choices --------------------------------------- */
+.settingsInkTabs,
+.settingsInkGroup {
+    display: flex;
+    align-items: center;
+    padding: calc(0.5 * var(--u));
+    color: #d5c4e4;
+}
+
+.settingsInkTabs {
+    flex: none;
+    width: calc(41 * var(--u));
+    border: calc(0.25 * var(--u)) solid #fffbdf;
+    background: #160920ed;
+    box-shadow: 0 calc(0.4 * var(--u)) var(--si-ink);
+    transform: skew(-6deg);
+}
+
+.settingsInkTab {
+    flex: 1.55;
+    padding: calc(1 * var(--u)) 0 !important;
+    font-size: calc(2.4 * var(--u)) !important;
+}
+
+.settingsInkTab:first-child {
+    flex: 1;
+}
+
+.settingsInkTab[aria-selected="true"] {
+    color: var(--si-ink) !important;
+    background: var(--si-vivid) !important;
+    clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
+}
+
+.settingsInkPane[hidden] {
+    display: none;
+}
+
+.settingsInk .settingsInkHeading {
+    display: flex;
+    align-items: center;
+    gap: calc(1 * var(--u));
+    margin: 0 0 calc(1.05 * var(--u));
+    color: #ecdaff;
+    font: calc(2.45 * var(--u)) / 0.92 "Settings Ink Bold", var(--ca-font-display, sans-serif);
+    letter-spacing: calc(0.075 * var(--u));
+    text-transform: uppercase;
+    text-shadow: none;
+    transform: skew(-8deg);
+}
+
+.settingsInkHeading::after {
+    content: "";
+    width: calc(3.8 * var(--u));
+    height: calc(1.35 * var(--u));
+    background: repeating-linear-gradient(115deg, var(--si-vivid) 0 calc(0.55 * var(--u)), transparent calc(0.55 * var(--u)) calc(0.95 * var(--u)));
+}
+
+.settingsInkGroup {
+    margin: 0 0 calc(1.35 * var(--u));
+    border: calc(0.15 * var(--u)) solid #a97aba66;
+    background: #100819aa;
+    transform: skew(-4deg);
+}
+
+.settingsInkChoice {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(0.7 * var(--u));
+    padding: calc(1 * var(--u)) 0;
+    font-size: calc(2.15 * var(--u));
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.settingsInkChoice input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.settingsInkChoice:has(input:checked) {
+    color: #17091d;
+    background: var(--si-pink);
+    clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
+}
+
+.settingsInkChoice:has(input:focus-visible) {
+    outline: 2px solid #ff50ad;
+    outline-offset: 2px;
+}
+
+.settingsInkChoice:hover {
+    filter: brightness(1.1);
+}
+
+.settingsInkBars {
+    width: calc(1.95 * var(--u));
+    height: calc(1.95 * var(--u));
+    stroke-width: 3.4;
+}
+
+/* ---- Columns ----------------------------------------------------------- */
+.settingsInkCols {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 50% 50%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.settingsInkControls {
+    min-width: 0;
+    min-height: calc(38 * var(--u));
+    padding: calc(3 * var(--u)) calc(3.6 * var(--u)) calc(2.3 * var(--u));
+}
+
+/* ---- Toggles ----------------------------------------------------------- */
+.settingsInkToggle {
+    display: flex;
+    align-items: center;
+    gap: calc(1.4 * var(--u));
+    min-height: calc(5.8 * var(--u));
+    border-bottom: 1px solid #aa86be40;
+    font: 600 calc(2.03 * var(--u)) / 1.15 Arial, sans-serif;
+    letter-spacing: calc(-0.045 * var(--u));
+    cursor: pointer;
+}
+
+.settingsInkToggle:has(:disabled) {
+    cursor: default;
+}
+
+.settingsInkToggle:has(:disabled) > :not(.settingsInkToggleText),
+.settingsInkToggle:has(:disabled) .settingsInkToggleText > span {
+    opacity: 0.43;
+}
+
+.settingsInkIcon {
+    flex: none;
+    width: calc(2.55 * var(--u));
+    height: calc(2.55 * var(--u));
+    color: var(--si-soft);
+}
+
+.settingsInkToggleText {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    padding: 6px 0;
+}
+
+.settingsInkToggleText small {
+    color: var(--si-soft);
+    font: 500 calc(1.6 * var(--u)) / 1.2 Arial, sans-serif;
+    letter-spacing: 0;
+}
+
+.settingsInkToggle input[type="checkbox"] {
+    flex: none;
+    appearance: none;
+    margin: 0 0 0 auto;
+    width: calc(6.1 * var(--u));
+    height: calc(3.1 * var(--u));
+    padding: calc(0.35 * var(--u));
+    border-radius: calc(0.5 * var(--u));
+    background: #493859;
+    box-shadow: inset 0 0 0 calc(0.15 * var(--u)) #ffffff28;
+    transform: skew(-9deg);
+    transition: background 0.16s;
+    cursor: pointer;
+}
+
+.settingsInkToggle input[type="checkbox"]::before {
+    content: "";
+    display: block;
+    width: calc(2.4 * var(--u));
+    height: 100%;
+    margin: 0;
+    border-radius: calc(0.25 * var(--u));
+    background: var(--si-paper);
+    transition: transform 0.16s;
+}
+
+.settingsInkToggle input[type="checkbox"]:checked {
+    background: var(--si-vivid);
+}
+
+.settingsInkToggle input[type="checkbox"]:checked::before {
+    background: var(--si-ink);
+    transform: translateX(calc(3 * var(--u)));
+}
+
+.settingsInkToggle input[type="checkbox"]:disabled {
+    cursor: not-allowed;
+}
+
+/* ---- Sliders ----------------------------------------------------------- */
+.settingsInkSlider {
+    display: block;
+    padding-top: calc(1.5 * var(--u));
+    border-bottom: 1px solid #aa86be40;
+}
+
+.settingsInkSliderHeading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-transform: uppercase;
+}
+
+.settingsInkSlider output {
+    color: var(--si-vivid);
+    font-size: calc(3 * var(--u));
+}
+
+.settingsInkSlider input[type="range"] {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: calc(1.15 * var(--u));
+    margin: calc(1.6 * var(--u)) 0 calc(2 * var(--u));
+    background: linear-gradient(90deg, var(--si-vivid) var(--settings-ink-fill), #82699660 var(--settings-ink-fill));
+    transform: skew(-10deg);
+    cursor: pointer;
+}
+
+.settingsInkSlider input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: calc(1.6 * var(--u));
+    height: calc(3.3 * var(--u));
+    border: calc(0.3 * var(--u)) solid #170a20;
+    background: var(--si-paper);
+    box-shadow: calc(0.2 * var(--u)) calc(0.2 * var(--u)) #170a20;
+}
+
+.settingsInkSlider input[type="range"]::-moz-range-thumb {
+    width: calc(1.6 * var(--u));
+    height: calc(3.3 * var(--u));
+    border: calc(0.3 * var(--u)) solid #170a20;
+    border-radius: 0;
+    background: var(--si-paper);
+    box-shadow: calc(0.2 * var(--u)) calc(0.2 * var(--u)) #170a20;
+}
+
+.settingsInkSlider:has(:disabled) {
+    opacity: 0.43;
+}
+
+.settingsInkSlider input[type="range"]:disabled {
+    cursor: not-allowed;
+}
+
+.settingsInkLine {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(1.6 * var(--u));
+    margin-top: calc(2 * var(--u));
+}
+
+.settingsInkLineNote {
+    color: var(--si-soft);
+    font: 500 calc(1.6 * var(--u)) / 1.2 Arial, sans-serif;
+}
+
+.settingsInk .settingsInkTest {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(1 * var(--u));
+    padding: calc(1.1 * var(--u)) calc(2.8 * var(--u));
+    color: var(--si-ink);
+    background: var(--si-paper);
+    clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
+}
+
+/* ---- Arena replay stage ----------------------------------------------- */
+.settingsInkStage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin: calc(3.2 * var(--u)) calc(3.8 * var(--u)) calc(3.1 * var(--u)) calc(0.2 * var(--u));
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    border: calc(0.35 * var(--u)) solid var(--si-paper);
+    border-radius: calc(0.55 * var(--u));
+    background: #170a26;
+    box-shadow: calc(0.45 * var(--u)) calc(0.45 * var(--u)) var(--si-ink), calc(0.82 * var(--u)) calc(0.82 * var(--u)) #ff369f;
+    transform: skew(-3deg);
+}
+
+.settingsInkArt {
+    position: absolute;
+    inset: -4%;
+    z-index: -1;
+    background:
+        linear-gradient(#1d053c99, transparent 50%, #110520b0),
+        url("/art/arena/stadium.webp") center / cover;
+}
+
+.settingsInkBurst {
+    position: absolute;
+    inset: 0;
+    opacity: 0.85;
+    pointer-events: none;
+    background: repeating-conic-gradient(from 10deg at 50% 51%, #fff8dc66 0deg 2deg, transparent 2deg 17deg, #fff8dc30 17deg 22deg, transparent 22deg 34deg);
+    mask-image: radial-gradient(ellipse, transparent 18%, black 26%, transparent 63%);
+}
+
+.settingsInkParticle {
+    position: absolute;
+    left: 50%;
+    top: 51%;
+    width: calc(1.25 * var(--u));
+    height: calc(0.65 * var(--u));
+    background: var(--settings-ink-color);
+    clip-path: polygon(0 0, 100% 10%, 70% 100%, 10% 85%);
+    transform: rotate(var(--settings-ink-angle)) translateX(calc(var(--settings-ink-radius) * var(--u)));
+    pointer-events: none;
+}
+
+.settingsInkHit {
+    position: absolute;
+    top: 51%;
+    left: 50%;
+    width: calc(22 * var(--u));
+    height: calc(16 * var(--u));
+    background: #ffdc22;
+    clip-path: polygon(0 16%, 35% 35%, 30% 0, 57% 31%, 87% 0, 74% 36%, 100% 25%, 78% 57%, 99% 83%, 64% 72%, 69% 100%, 45% 76%, 18% 99%, 25% 65%, 0 74%, 23% 50%);
+    transform: translate(-50%, -50%) rotate(-8deg);
+    pointer-events: none;
+}
+
+.settingsInkStage[data-intensity="reduced"] .settingsInkHit { scale: 0.75; }
+.settingsInkStage[data-intensity="high"] .settingsInkHit { scale: 1.24; }
+
+.settingsInkCallout {
+    position: relative;
+    z-index: 3;
+    margin-bottom: calc(0.5 * var(--u));
+    color: var(--si-vivid);
+    font: calc(5.1 * var(--u)) / 1.2 "Settings Ink Marker", "Settings Ink Bold", sans-serif;
+    -webkit-text-stroke: calc(0.8 * var(--u)) #11081d;
+    paint-order: stroke;
+    text-shadow: 0 calc(0.45 * var(--u)) #11081d;
+    transform: rotate(-10deg);
+}
+
+.settingsInkBall {
+    position: relative;
+    z-index: 2;
+    width: calc(9 * var(--u));
+    aspect-ratio: 1;
+    margin: calc(0.5 * var(--u)) 0 calc(3 * var(--u));
+    border-radius: 50%;
+    background: radial-gradient(circle at 31% 22%, white 3%, #ffb5ed 7%, #ff3190 32%, #a20158 62%, #ff67be 71%);
+    box-shadow: 0 0 0 calc(0.38 * var(--u)) #220d30, 0 0 0 calc(0.7 * var(--u)) white, 0 0 calc(4 * var(--u)) #ff3ea2;
+}
+
+.settingsInk .settingsInkReplay {
+    position: absolute;
+    z-index: 4;
+    bottom: calc(2.15 * var(--u));
+    justify-self: center;
+    padding: calc(1.1 * var(--u)) calc(3 * var(--u));
+    font-size: calc(2.1 * var(--u));
+}
+
+.settingsInkStage[data-effects="off"] :is(.settingsInkHit, .settingsInkBurst, .settingsInkCallout) {
+    visibility: hidden;
+}
+
+.settingsInkStage[data-effects="off"] .settingsInkParticle {
+    display: none;
+}
+
+/* ---- Footer ------------------------------------------------------------ */
+.settingsInkFooter {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: calc(2.8 * var(--u));
+    padding: calc(1.9 * var(--u)) calc(3.6 * var(--u));
+    border-top: 1px solid #ffffff28;
+    background: var(--si-ink);
+    font-size: calc(2.18 * var(--u));
+}
+
+.settingsInkReset::before {
+    content: "↺";
+    margin-right: calc(0.6 * var(--u));
+    font: calc(2.4 * var(--u)) Arial, sans-serif;
+}
+
+.settingsInkStatus {
+    margin-right: auto;
+    color: #d4c2e2;
+    font: 500 calc(1.73 * var(--u)) / 1.2 Arial, sans-serif;
+}
+
+.settingsInkStatus::before {
+    content: "✓";
+    margin-right: calc(0.6 * var(--u));
+    color: var(--si-vivid);
+}
+
+.settingsInkStatus[data-state="dirty"]::before { content: "●"; color: #ffbb50; }
+.settingsInkStatus[data-state="error"]::before { content: "!"; color: #ff6b7d; }
+.settingsInkStatus[data-state="note"]::before { content: "▶"; color: var(--si-soft); }
+
+.settingsInk .settingsInkApply {
+    padding: calc(1.25 * var(--u)) calc(4.4 * var(--u));
+    color: var(--si-ink);
+    background: var(--si-vivid);
+    clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
+    font-size: calc(2.8 * var(--u));
+    letter-spacing: calc(0.06 * var(--u));
+}
+
+.settingsInkApply::after {
+    content: " ›" / "";
+    margin-left: calc(0.9 * var(--u));
+}
+
+.settingsInk .settingsInkApply:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+/* ---- Narrow: stacked sheet -------------------------------------------- */
+@container (max-width: 640px) {
+    .settingsInk {
+        --u: clamp(6px, 1.75cqw, 9px);
+    }
+
+    .settingsInkHeader {
+        height: auto;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 18px;
+        padding: 22px 16px 20px;
+        background:
+            linear-gradient(105deg, #4d137e 10%, #7b16cc 37%, transparent 54%, transparent 77%, #460d76 100%),
+            url("/art/shop/neon-poster.webp") 40cqw 36% / 73% auto no-repeat;
+    }
+
+    .settingsInk .settingsInkTitle {
+        align-self: flex-start;
+        padding-left: 4px;
+    }
+
+    .settingsInkTabs {
+        width: 100%;
+    }
+
+    .settingsInkTab {
+        min-height: 40px;
+        font-size: 16px !important;
+    }
+
+    .settingsInkCols {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .settingsInkStage {
+        order: -1;
+        min-height: calc(32 * var(--u));
+        margin: 20px 18px 4px;
+    }
+
+    .settingsInkControls {
+        min-height: 0;
+        padding: 16px;
+    }
+
+    .settingsInkToggle {
+        min-height: 48px;
+        font-size: 15px;
+    }
+
+    .settingsInkIcon {
+        width: 20px;
+        height: 20px;
+    }
+
+    .settingsInkToggleText small,
+    .settingsInkLineNote {
+        font-size: 12.5px;
+    }
+
+    .settingsInkChoice {
+        min-height: 40px;
+        font-size: 14px;
+    }
+
+    .settingsInkBars {
+        width: 15px;
+        height: 15px;
+    }
+
+    .settingsInkToggle input[type="checkbox"] {
+        width: 46px;
+        height: 24px;
+        padding: 3px;
+    }
+
+    .settingsInkToggle input[type="checkbox"]::before {
+        width: 18px;
+    }
+
+    .settingsInkToggle input[type="checkbox"]:checked::before {
+        transform: translateX(22px);
+    }
+
+    .settingsInk .settingsInkTest {
+        min-height: 40px;
+        font-size: 15px;
+    }
+
+    .settingsInk .settingsInkReplay {
+        min-height: 36px;
+        font-size: 14px;
+    }
+
+    .settingsInkFooter {
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        font-size: 15px;
+    }
+
+    .settingsInkStatus {
+        order: -1;
+        flex-basis: 100%;
+        font-size: 12.5px;
+    }
+
+    .settingsInkReset {
+        margin-right: auto;
+        min-height: 44px;
+    }
+
+    .settingsInkReset::before {
+        font-size: 17px;
+    }
+
+    .settingsInkCancel {
+        min-height: 44px;
+    }
+
+    .settingsInk .settingsInkApply {
+        min-height: 44px;
+        font-size: 17px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settingsInk button,
+    .settingsInkToggle input[type="checkbox"],
+    .settingsInkToggle input[type="checkbox"]::before {
+        transition: none;
+    }
+
+    .settingsInk button:is(:hover, :active):not(:disabled) {
+        transform: none;
+    }
+}

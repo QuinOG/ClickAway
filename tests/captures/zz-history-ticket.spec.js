@@ -6,8 +6,8 @@ for (const [name, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]
   test(`history ticket ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await prepareDeterministicPage(page)
-    await gotoRoute(page, { path: "/history", heading: "Match history" })
-    const ticket = page.locator(".historyRoundCard").first()
+    await gotoRoute(page, { path: "/history", heading: "History" })
+    const ticket = page.locator(".historyHub-card").first()
     await expect(ticket).toBeVisible()
     await ticket.scrollIntoViewIfNeeded()
     await page.waitForTimeout(2000)

@@ -1,0 +1,415 @@
+/*
+ * Auth option 12: Collector stub (login and signup).
+ * Source: TEMP/auth-round4 section ".c.trim.stubby". The prototype sizes
+ * everything in cqw on a 1.82:1 stage; here --u stands in for 1cqw and is
+ * clamped so the form stays legible on small and very wide screens.
+ * Class names are new (authStub*) so the legacy .authArrival / .authForm
+ * layers in forms.css and game-feel.css do not apply.
+ */
+/* The ticket includes the wordmark and both guest navigation choices. */
+.appShell.isGuest:has(.authStub) > .topbar {
+    display: none;
+}
+.appShell.isGuest .mainContent:has(.authStub) {
+    padding: 0;
+    background: #15081f;
+}
+.appShell.isGuest .routeOutlet:has(.authStub) {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    background: #15081f;
+}
+.authStub {
+    --x: 35%;
+    --u: clamp(7px, 1cqw, 14.5px);
+    --stub-acid: #cbff14;
+    --stub-ink: #100819;
+    --stub-milk: #fff8dc;
+    --stub-foil: linear-gradient(120deg, #a18bff 0%, #85f7ff 14%, #ffffcd 24%, #ff95db 35%, #ab9eff 47%, #67fff9 60%, #fff5b2 70%, #ffabe0 82%, #af93ff 100%);
+    --stub-shine: linear-gradient(115deg, transparent calc(var(--x) - 18%), #fff4 calc(var(--x) - 12%), transparent calc(var(--x) - 11%), #fff6 calc(var(--x) - 9%), transparent var(--x));
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    box-sizing: border-box;
+    width: min(1450px, 100%, calc(100dvh * 1.82));
+    min-width: min(760px, 100%);
+    aspect-ratio: 1.82;
+    margin: 0 auto;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 10px;
+    color: var(--stub-milk);
+    background:
+        linear-gradient(#230c43a1, #12061deb),
+        url("/art/arena/stadium.webp") center / cover,
+        #15081f;
+    font-family: Arial, sans-serif;
+}
+.authStub *, .authStub *::before, .authStub *::after { box-sizing: border-box; }
+
+/* ---- Scene: two foil collector cards ---------------------------------- */
+.authStubScene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    isolation: isolate;
+}
+.authStubCard {
+    position: absolute;
+    top: 18%;
+    left: 9%;
+    width: 28%;
+    height: 66%;
+    padding: var(--u);
+    transform: rotate(-15deg);
+    overflow: hidden;
+    border-radius: calc(1.6 * var(--u));
+    outline: calc(.45 * var(--u)) solid var(--stub-ink);
+    background: var(--stub-foil);
+    background-size: 170% 100%;
+    background-position: var(--x) center;
+    box-shadow: 0 calc(.8 * var(--u)) var(--stub-ink), 0 calc(2 * var(--u)) calc(3 * var(--u)) #090212a8;
+    pointer-events: auto;
+    transition: rotate .3s, translate .3s;
+}
+.authStubCard:last-child { left: auto; right: 9%; transform: rotate(15deg); }
+.authStubCard:hover { translate: 0 calc(-1.2 * var(--u)); rotate: 2deg; }
+.authStubCard:last-child:hover { rotate: -2deg; }
+.authStubCard::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--stub-shine);
+    mix-blend-mode: screen;
+    opacity: .7;
+    pointer-events: none;
+}
+.authStubFace {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--u);
+    border: calc(.23 * var(--u)) solid #21122f;
+    background: linear-gradient(150deg, #ffbca5, #f52991 58%, #79178f);
+}
+.authStubCard:last-child .authStubFace { background: linear-gradient(210deg, #f6ff80, #bbfa19 58%, #19835a); }
+.authStubFace::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-conic-gradient(from 0deg at 55% 70%, #fffa 0deg, transparent 5deg, transparent 14deg);
+    opacity: .45;
+}
+.authStubDots {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(#10052270 20%, transparent 22%) 0 0 / calc(.73 * var(--u)) calc(.73 * var(--u));
+}
+.authStubFace b {
+    position: absolute;
+    top: 3%;
+    left: 4%;
+    z-index: 1;
+    color: #130822;
+    font: 400 calc(3 * var(--u)) / 1 "Shop Bold", sans-serif;
+}
+.authStubCard:last-child .authStubFace b { left: auto; right: 4%; }
+.authStubFace img {
+    position: absolute;
+    bottom: -4%;
+    left: -20%;
+    width: 139%;
+    max-width: none;
+    height: auto;
+}
+.authStubCard:last-child .authStubFace img { left: -18%; }
+
+/* ---- Wordmark and glints ---------------------------------------------- */
+.authStubBrand {
+    position: relative;
+    z-index: 2;
+    margin-top: calc(2.2 * var(--u));
+    transform: rotate(-4deg) skew(-7deg);
+    color: var(--stub-milk);
+    font: 400 calc(7.9 * var(--u)) / 1 "Shop Bold", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: calc(-.36 * var(--u));
+    -webkit-text-stroke: var(--u) var(--stub-ink);
+    paint-order: stroke fill;
+    text-shadow: 0 calc(.65 * var(--u)) var(--stub-ink), 0 calc(.88 * var(--u)) var(--stub-milk);
+    pointer-events: none;
+    user-select: none;
+}
+.authStubBrand b { font-weight: 400; color: var(--stub-acid); }
+.authStub[data-mode="signup"] .authStubBrand { margin-top: calc(.55 * var(--u)); }
+
+.authStubGlint {
+    position: absolute;
+    z-index: 4;
+    width: calc(4 * var(--u));
+    aspect-ratio: 1;
+    clip-path: polygon(50% 0, 57% 41%, 100% 50%, 57% 58%, 50% 100%, 43% 58%, 0 50%, 43% 41%);
+    background: #fffef4;
+    pointer-events: none;
+}
+.authStubGlintOne { top: 15%; left: 14%; }
+.authStubGlintTwo { right: 30%; bottom: 12%; width: calc(5 * var(--u)); }
+.authStubGlintThree { right: 15%; top: 14%; width: calc(2.3 * var(--u)); }
+
+/* ---- Ticket ----------------------------------------------------------- */
+.authStubTicket {
+    position: relative;
+    z-index: 1;
+    width: 37%;
+    margin: calc(-.8 * var(--u)) 0 calc(2 * var(--u));
+    padding: calc(3.9 * var(--u)) calc(3.35 * var(--u)) 0;
+    border: calc(.55 * var(--u)) solid transparent;
+    border-radius: calc(1.2 * var(--u));
+    outline: calc(.35 * var(--u)) solid var(--stub-ink);
+    color: var(--stub-ink);
+    background:
+        linear-gradient(105deg, #fff5d8, #fff9e6 48%, #fce8ba) padding-box,
+        var(--stub-foil) border-box;
+    background-size: 100%, 175% 100%;
+    background-position: center, var(--x) center;
+    box-shadow: 0 calc(.6 * var(--u)) var(--stub-ink), 0 calc(1.5 * var(--u)) calc(3.5 * var(--u)) #090312aa;
+}
+.authStub[data-mode="signup"] .authStubTicket { margin-top: calc(-1.6 * var(--u)); padding-top: calc(3.7 * var(--u)); }
+/* Ticket notches, level with the stub perforation */
+.authStubTicket::before,
+.authStubTicket::after {
+    content: "";
+    position: absolute;
+    bottom: calc(4.3 * var(--u));
+    left: calc(-1.2 * var(--u));
+    width: calc(2 * var(--u));
+    height: calc(2 * var(--u));
+    border-radius: 50%;
+    background: #160923;
+}
+.authStubTicket::after { left: auto; right: calc(-1.2 * var(--u)); }
+
+.authStubTitle {
+    margin: 0 0 calc(1.4 * var(--u));
+    transform: rotate(-3deg);
+    color: var(--stub-ink);
+    font: 400 calc(3.05 * var(--u)) / 1.1 "Shop Marker", cursive;
+    letter-spacing: calc(-.14 * var(--u));
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.authStub .authStubForm { display: block; width: 100%; }
+.authStub .authStubForm .authField { display: block; margin: 0 0 calc(1.15 * var(--u)); }
+.authStub[data-mode="signup"] .authStubForm .authField { margin-bottom: calc(.75 * var(--u)); }
+.authStub .authStubForm .authLabel {
+    display: block;
+    color: var(--stub-ink);
+    font: 400 calc(1.8 * var(--u)) / 1 "Shop Bold", sans-serif;
+    letter-spacing: calc(.05 * var(--u));
+    text-transform: uppercase;
+}
+.authStub .authStubForm .authInputRow { position: relative; margin-top: calc(.6 * var(--u)); }
+.authStub .authStubForm .authInput {
+    display: block;
+    width: 100%;
+    height: calc(3.95 * var(--u));
+    min-height: 0;
+    padding: 0 calc(1.4 * var(--u));
+    border: calc(.2 * var(--u)) solid #261733;
+    border-radius: calc(.8 * var(--u));
+    background: #f1e4c5;
+    box-shadow: none;
+    color: var(--stub-ink);
+    font: 500 calc(1.6 * var(--u)) Arial, sans-serif;
+    outline: none;
+}
+.authStub[data-mode="signup"] .authStubForm .authInput { height: calc(3.45 * var(--u)); }
+.authStub .authStubForm .authInput.authInputWithToggle { padding-right: calc(7.4 * var(--u)); }
+.authStub .authStubForm .authInput::placeholder { color: #716373; }
+.authStub .authStubForm .authInput:hover:not(:disabled) { border-color: #261733; }
+.authStub .authStubForm .authInput:focus {
+    border-color: #261733;
+    background: #f1e4c5;
+    box-shadow: none;
+    outline: calc(.25 * var(--u)) solid #884bdc;
+}
+.authStub .authStubForm .authInput.isInvalid { border-color: #b3123f; }
+.authStub .authStubForm .authInput:disabled { opacity: .7; }
+.authStub .authStubForm .authPasswordToggle {
+    right: calc(.55 * var(--u));
+    min-width: 0;
+    min-height: 0;
+    height: calc(100% - 1.1 * var(--u));
+    padding: 0 calc(.9 * var(--u));
+    border: 0;
+    border-radius: calc(.5 * var(--u));
+    background: var(--stub-ink);
+    color: var(--stub-milk);
+    font: 400 calc(1.3 * var(--u)) / 1 "Shop Bold", sans-serif;
+    letter-spacing: calc(.06 * var(--u));
+    text-transform: uppercase;
+}
+.authStub .authStubForm .authPasswordToggle:hover:not(:disabled) { background: #311747; }
+.authStub .authStubForm .authPasswordToggle:focus-visible { outline: calc(.25 * var(--u)) solid #884bdc; outline-offset: 2px; }
+
+/* Neutral helper copy stays available to screen readers only; feedback shows. */
+.authStub .authStubForm .authHint {
+    margin: calc(.45 * var(--u)) 0 0;
+    font: 700 calc(1.25 * var(--u)) / 1.3 Arial, sans-serif;
+}
+.authStub .authStubForm .authHint-neutral {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+.authStub .authStubForm .authHint-success { color: #1d6b44; }
+.authStub .authStubForm .authHint-warning { color: #8a4b00; }
+.authStub .authStubForm .authHint-error { color: #b3123f; }
+.authStub .authStubForm .authStubAlert { margin: 0 0 calc(1.2 * var(--u)); text-align: center; }
+
+.authStub .authStubForm .authStubCta.uiAction {
+    width: 100%;
+    height: calc(5 * var(--u));
+    min-height: 0;
+    margin: calc(.6 * var(--u)) 0 calc(1.95 * var(--u));
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(1.4 * var(--u));
+    border: calc(.25 * var(--u)) solid var(--stub-ink);
+    border-radius: calc(.7 * var(--u));
+    background: var(--stub-acid);
+    color: var(--stub-ink);
+    box-shadow: 0 calc(.38 * var(--u)) var(--stub-ink);
+    transform: skew(-5deg);
+    font: 400 calc(2.65 * var(--u)) / 1 "Shop Bold", sans-serif;
+    text-transform: uppercase;
+    transition: translate .15s;
+}
+.authStub[data-mode="signup"] .authStubForm .authStubCta.uiAction { height: calc(4.45 * var(--u)); margin-bottom: calc(1.3 * var(--u)); }
+.authStub .authStubForm .authStubCta.uiAction:not([aria-busy])::after { content: "➜"; font: 900 calc(2.4 * var(--u)) Arial, sans-serif; }
+.authStub .authStubForm .authStubCta.uiAction:hover:not(:disabled) { border-color: var(--stub-ink); filter: brightness(1.13); translate: 0 calc(-.18 * var(--u)); }
+.authStub .authStubForm .authStubCta.uiAction:active:not(:disabled) { transform: skew(-5deg); translate: 0 calc(.35 * var(--u)); }
+.authStub .authStubForm .authStubCta.uiAction:focus-visible { outline: calc(.25 * var(--u)) solid #884bdc; outline-offset: 3px; }
+
+.authStub .authStubSwitch {
+    display: block;
+    width: fit-content;
+    margin: 0 auto;
+    color: #311747;
+    font: calc(1.53 * var(--u)) Arial, sans-serif;
+    text-decoration: none;
+}
+.authStub .authStubSwitch strong { margin-left: calc(.4 * var(--u)); border-bottom: 1px solid; color: #311747; }
+.authStub .authStubSwitch:hover strong { color: #884bdc; }
+.authStub .authStubSwitch:focus-visible { outline: calc(.25 * var(--u)) solid #884bdc; outline-offset: 3px; border-radius: 4px; }
+
+/* ---- Foil stub with the live username -------------------------------- */
+.authStubFooter {
+    display: flex;
+    align-items: center;
+    gap: var(--u);
+    height: calc(5.4 * var(--u));
+    margin: calc(1.4 * var(--u)) calc(-3.35 * var(--u)) 0;
+    padding: var(--u) calc(2.6 * var(--u));
+    border-top: calc(.23 * var(--u)) dashed #271330aa;
+    border-radius: 0 0 calc(.75 * var(--u)) calc(.75 * var(--u));
+    background: var(--stub-shine), linear-gradient(#fff9de63, #fff9de63), var(--stub-foil);
+    background-size: 100%, 100%, 150% 100%;
+    background-position: center, center, var(--x) center;
+    color: var(--stub-ink);
+    font: 400 calc(2.3 * var(--u)) / 1 "Shop Bold", sans-serif;
+    letter-spacing: calc(.1 * var(--u));
+}
+.authStub[data-mode="signup"] .authStubFooter { margin-top: var(--u); }
+.authStubFooter output {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+}
+.authStubFooter i {
+    flex: none;
+    width: calc(9 * var(--u));
+    height: calc(2.7 * var(--u));
+    background: repeating-linear-gradient(90deg, #16091e 0 calc(.15 * var(--u)), transparent calc(.15 * var(--u)) calc(.4 * var(--u)), #16091e calc(.4 * var(--u)) calc(.8 * var(--u)), transparent calc(.8 * var(--u)) var(--u));
+}
+
+/* ---- Phones and narrow tablets --------------------------------------- */
+@media (max-width: 759px), (max-width: 1050px) and (orientation: portrait) {
+    .authStub {
+        --u: 9px;
+        width: 100%;
+        min-width: 0;
+        aspect-ratio: auto;
+        padding: 0 12px 24px;
+        min-height: 100dvh;
+        border-radius: 0;
+    }
+    .authStubCard { top: 64px; width: 128px; height: 180px; left: 4%; padding: 7px; }
+    .authStubCard:last-child { right: 4%; }
+    .authStubCard:hover { translate: none; rotate: none; }
+    .authStubBrand { margin-top: 22px; font-size: clamp(44px, 14vw, 60px); -webkit-text-stroke-width: 7px; }
+    .authStub[data-mode="signup"] .authStubBrand { margin-top: 22px; }
+    .authStubGlintOne { top: 40px; left: 8%; }
+    .authStubGlintTwo { top: 210px; bottom: auto; right: 6%; }
+    .authStubGlintThree { top: 26px; right: 12%; }
+    .authStubTicket,
+    .authStub[data-mode="signup"] .authStubTicket {
+        width: min(440px, 100%);
+        margin-top: 120px;
+        padding: 28px 20px 0;
+        border-width: 5px;
+        border-radius: 12px;
+        outline-width: 3px;
+    }
+    .authStubTicket::before, .authStubTicket::after { width: 18px; height: 18px; bottom: 40px; left: -11px; }
+    .authStubTicket::after { left: auto; right: -11px; }
+    .authStubTitle { font-size: 28px; margin-bottom: 14px; }
+    .authStub .authStubForm .authField,
+    .authStub[data-mode="signup"] .authStubForm .authField { margin-bottom: 12px; }
+    .authStub .authStubForm .authLabel { font-size: 16px; }
+    .authStub .authStubForm .authInput,
+    .authStub[data-mode="signup"] .authStubForm .authInput { height: 46px; font-size: 16px; padding-inline: 12px; border-width: 2px; border-radius: 8px; }
+    .authStub .authStubForm .authInput.authInputWithToggle { padding-right: 74px; }
+    .authStub .authStubForm .authPasswordToggle { height: 34px; right: 6px; padding: 0 12px; font-size: 14px; border-radius: 6px; }
+    .authStub .authStubForm .authHint { font-size: 13px; }
+    .authStub .authStubForm .authStubCta.uiAction,
+    .authStub[data-mode="signup"] .authStubForm .authStubCta.uiAction { height: 52px; margin: 6px 0 16px; font-size: 22px; border-width: 2px; border-radius: 7px; }
+    .authStub .authStubForm .authStubCta.uiAction:not([aria-busy])::after { font-size: 20px; }
+    .authStub .authStubSwitch { padding-block: 8px; font-size: 15px; }
+    .authStubFooter,
+    .authStub[data-mode="signup"] .authStubFooter { height: 48px; margin: 10px -20px 0; padding: 8px 18px; gap: 10px; font-size: 19px; border-top-width: 2px; }
+    .authStubFooter i { width: 72px; height: 24px; }
+}
+@media (min-width: 540px) and (max-width: 1050px) and (orientation: portrait) {
+    .authStubCard { width: 30%; height: auto; aspect-ratio: .77; top: 10%; }
+    .authStub .authStubBrand, .authStub[data-mode="signup"] .authStubBrand { margin-top: 8vh; font-size: 9vw; }
+    .authStub .authStubTicket, .authStub[data-mode="signup"] .authStubTicket { margin-top: 15vh; }
+}
+@media (max-width: 380px) {
+    .authStubCard { width: 108px; height: 152px; }
+    .authStubTicket, .authStub[data-mode="signup"] .authStubTicket { margin-top: 96px; padding-inline: 14px; }
+    .authStubFooter, .authStub[data-mode="signup"] .authStubFooter { margin-inline: -14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .authStubCard,
+    .authStub .authStubForm .authStubCta.uiAction { transition: none; }
+    .authStubCard:hover,
+    .authStubCard:last-child:hover,
+    .authStub .authStubForm .authStubCta.uiAction:hover:not(:disabled) { translate: none; rotate: none; }
+}

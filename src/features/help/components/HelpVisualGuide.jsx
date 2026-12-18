@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom"
+
 import { LOADOUT_POWERUPS } from "../../../constants/buildcraft.js"
 import { PowerupGlyph } from "../../buildcraft/loadoutBuildcraftGlyphIcons.jsx"
 import "./help-art-rework.css"
@@ -81,7 +83,11 @@ export function HelpPowerupCards() {
               : <PowerupGlyph powerupId={powerup.id} />}
           </span>
           <div>
-            <h3>{powerup.label}</h3>
+            <h3>
+              <Link className="helpPowerLink" to={`/armory?part=${encodeURIComponent(powerup.id)}`} aria-label={`Preview ${powerup.label} in Armory`}>
+                {powerup.label} <span aria-hidden="true">›</span>
+              </Link>
+            </h3>
             <p>{powerup.description}</p>
             <span className="helpPowerupMeta">Charges every {powerup.awardEvery} hits in a row <span className="helpPowerupMetaLevel">· Lv {powerup.unlockLevel}</span></span>
           </div>

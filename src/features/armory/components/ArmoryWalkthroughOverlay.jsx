@@ -12,7 +12,6 @@ export default function ArmoryWalkthroughOverlay({
   onBack,
   onNext,
   onKeepCurrentName,
-  onSaveName,
   onGoToReady,
   onRunRange,
 }) {
@@ -64,6 +63,13 @@ export default function ArmoryWalkthroughOverlay({
           <button type="button" className="armoryWalkthroughDismiss" onClick={onSkip}>
             {dismissLabel}
           </button>
+          {stepCount > 1 ? (
+            <div className="armoryWalkthroughProgress" aria-hidden="true">
+              {Array.from({ length: stepCount }, (_, index) => (
+                <i key={index} className={index <= stepIndex ? "isDone" : ""} />
+              ))}
+            </div>
+          ) : null}
         </div>
 
         <div className="armoryWalkthroughCopy">
@@ -76,8 +82,8 @@ export default function ArmoryWalkthroughOverlay({
           {step.id === "welcome" ? <button type="button" className="primaryButton" onClick={onNext}>Start Walkthrough</button> : null}
           {step.id === "machine" ? (
             <>
-              <button type="button" className="secondaryButton" onClick={onKeepCurrentName}>Keep Current Name</button>
-              <button type="button" className="primaryButton" onClick={onSaveName}>Save Name</button>
+              <button type="button" className="secondaryButton" onClick={onBack}>Back</button>
+              <button type="button" className="primaryButton" onClick={onKeepCurrentName}>Continue</button>
             </>
           ) : null}
           {(step.id === "module" || step.id === "rack") ? (
@@ -90,7 +96,7 @@ export default function ArmoryWalkthroughOverlay({
             <>
               <button type="button" className="secondaryButton" onClick={onBack}>Back</button>
               <button type="button" className="secondaryButton" onClick={onRunRange}>Run the Range</button>
-              <button type="button" className="primaryButton" onClick={onGoToReady}>Go to Ready</button>
+              <button type="button" className="primaryButton" onClick={onGoToReady}>Go to Play</button>
             </>
           ) : null}
         </div>

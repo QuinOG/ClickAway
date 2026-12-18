@@ -1,0 +1,1309 @@
+/*
+ * Armory collection interiors: Compare bench (Bay vs. Bay, Mode Matrix),
+ * Spec sheet and Unlock wall. Matches armory-bays.css: Shop Marker / Shop Bold
+ * display type, cream text on ink plum, lime for the active choice, and cyan,
+ * pink, orange accents for the three part slots.
+ *
+ * Every rule is scoped under .acx, the interior wrapper inside each dialog.
+ * The outer dialog, header, close button and backdrop are styled elsewhere.
+ * A few legacy class names stay in the markup for tests; they are reset here
+ * with compound selectors so older armory.css rules cannot leak in.
+ */
+
+.acx {
+    --acx-lime: var(--ab-lime, #cbff14);
+    --acx-lime-deep: #769308;
+    --acx-cream: #fff8dc;
+    --acx-muted: #d6c2dc;
+    --acx-ink: #1c0e29;
+    --acx-ink-deep: #120819;
+    --acx-ink-raised: #2a1739;
+    --acx-line: #5d3f69;
+    --acx-gain: #5bffd6;
+    --acx-cost: #ff8979;
+    --acx-cyan: #00dcff;
+    --acx-pink: #ff65c4;
+    --acx-orange: #ffb12c;
+    --acx-violet: #b98cff;
+    --acx-shadow: #0b0411;
+    --acx-display: "Shop Marker", "Shop Bold", Impact, sans-serif;
+    --acx-bold: "Shop Bold", Impact, sans-serif;
+
+    container-type: inline-size;
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+    color: var(--acx-cream);
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.acx *,
+.acx *::before,
+.acx *::after {
+    box-sizing: border-box;
+}
+
+.acx :where(h3, p, ul, ol, dl, dd, figure) {
+    margin: 0;
+    padding: 0;
+}
+
+.acx :where(ul, ol) {
+    list-style: none;
+}
+
+.acx :is(button, [tabindex]):focus-visible {
+    outline: 3px solid var(--acx-lime);
+    outline-offset: 3px;
+}
+
+/* Slot and category tones. */
+.acx .tone-tempoCore { --tone: var(--acx-cyan); --tone-deep: #1f3fa8; }
+.acx .tone-streakLens { --tone: var(--acx-pink); --tone-deep: #8f1383; }
+.acx .tone-powerRig { --tone: var(--acx-orange); --tone-deep: #c8401a; }
+.acx .tone-power { --tone: var(--acx-violet); --tone-deep: #4b1f9a; }
+.acx .tone-all { --tone: var(--acx-cream); --tone-deep: var(--acx-line); }
+
+/* ---- Shared pieces ---------------------------------------------------- */
+.acxKicker {
+    display: block;
+    color: var(--acx-muted);
+    font-family: var(--acx-bold);
+    font-size: 14px;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+}
+
+.acx .acxEmpty {
+    padding: 18px;
+    border: 2px dashed var(--acx-line);
+    border-radius: 12px;
+    color: var(--acx-muted);
+    text-align: center;
+}
+
+.acxNote {
+    color: var(--acx-muted);
+    font-size: 14px;
+}
+
+.acxLead {
+    font-family: var(--acx-bold);
+    font-size: 19px;
+    line-height: 1.25;
+}
+
+.acxCard {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    border: 2px solid var(--acx-line);
+    border-radius: 14px;
+    background: var(--acx-ink);
+    box-shadow: 0 4px 0 var(--acx-shadow);
+}
+
+.acxCardTitle {
+    font-family: var(--acx-bold);
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+/* One solid bar. Width carries the value; no segments. */
+.acx .acxBar {
+    position: relative;
+    display: block;
+    height: 10px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--acx-ink-deep);
+    box-shadow: inset 0 0 0 1px var(--acx-line);
+}
+
+.acx .acxBar > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--tone, var(--acx-lime));
+}
+
+.acx .acxBar.isLarge {
+    height: 16px;
+}
+
+/* Tabs: skewed pills, lime when active, matching the armory loadout tabs. */
+.acxTabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.acx .acxTab {
+    appearance: none;
+    margin: 0;
+    padding: 9px 18px;
+    border: 2px solid var(--acx-line);
+    border-radius: 8px;
+    background: var(--acx-ink);
+    color: var(--acx-muted);
+    font-family: var(--acx-bold);
+    font-size: 17px;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-transform: none;
+    box-shadow: none;
+    transform: skew(-8deg);
+    cursor: pointer;
+    transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.acx .acxTab:hover {
+    border-color: var(--tone, var(--acx-cream));
+    color: var(--acx-cream);
+}
+
+.acx .acxTab.isActive {
+    border-color: var(--acx-lime);
+    background: var(--acx-lime);
+    color: var(--acx-ink-deep);
+    box-shadow: 0 4px 0 var(--acx-lime-deep);
+}
+
+.acxPanel {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+}
+
+/* Strength and tradeoff chips. */
+.acxChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.acxChip {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.acxChip.is-gain {
+    background: color-mix(in srgb, var(--acx-gain) 16%, transparent);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acx-gain) 60%, transparent);
+    color: var(--acx-gain);
+}
+
+.acxChip.is-cost {
+    background: color-mix(in srgb, var(--acx-cost) 14%, transparent);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acx-cost) 55%, transparent);
+    color: var(--acx-cost);
+}
+
+/* ---- Part art tiles (compare + spec sheet) ---------------------------- */
+.acxPartRow {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.acxPartTile {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 0 6px 10px;
+    overflow: hidden;
+    border: 2px solid color-mix(in srgb, var(--tone) 55%, var(--acx-line));
+    border-radius: 12px;
+    background: var(--acx-ink-deep);
+    text-align: center;
+}
+
+.acxPartArt,
+.acxPartStage,
+.acxNextStage {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 45%, #fff8 0%, var(--tone, var(--acx-cyan)) 38%, var(--tone-deep, #1f3fa8) 92%);
+}
+
+/* Halftone dots over the burst, faded toward the centre. */
+.acxPartArt::after,
+.acxPartStage::after,
+.acxNextStage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(#14052b 24%, transparent 30%) 0 0 / 7px 7px;
+    mask-image: radial-gradient(transparent 30%, #000b 90%);
+}
+
+.acxPartArt {
+    width: calc(100% + 12px);
+    margin: 0 -6px 8px;
+    aspect-ratio: 4 / 3;
+}
+
+.acx .acxPartArt .gameIcon,
+.acx .acxPartStage .gameIcon,
+.acx .acxNextStage .gameIcon {
+    width: 72%;
+    height: 72%;
+    max-width: none;
+    object-fit: contain;
+    filter: drop-shadow(4px 6px #17042a);
+}
+
+.acxPartSlot {
+    color: var(--tone);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.acxPartName {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-family: var(--acx-bold);
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+/* ---- Compare: Bay vs. Bay ---------------------------------------------- */
+.acxBay {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+}
+
+.acxBuilds {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+}
+
+.acx .armoryCompareMachine.acxBuild {
+    display: grid;
+    gap: 14px;
+    justify-items: stretch;
+    align-self: stretch;
+    min-width: 0;
+    margin: 0;
+    padding: 16px;
+    border: 3px solid var(--acx-line);
+    border-radius: 16px;
+    background: var(--acx-ink);
+    box-shadow: 0 5px 0 var(--acx-shadow);
+    opacity: 1;
+    text-align: left;
+}
+
+.acx .armoryCompareMachine.acxBuild.isActive {
+    border-color: var(--acx-lime);
+}
+
+.acx .armoryCompareMachine.acxBuild.isGhost {
+    border-style: dashed;
+    border-color: var(--acx-cream);
+}
+
+.acx .armoryCompareMachine.acxBuild::before,
+.acx .armoryCompareMachine.acxBuild::after {
+    content: none;
+}
+
+.acxBuildHead {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.acxBuildTag {
+    justify-self: start;
+    display: inline-block;
+    margin-right: 8px;
+    padding: 2px 10px;
+    border-radius: 6px;
+    background: var(--acx-cream);
+    color: var(--acx-ink-deep);
+    font-family: var(--acx-bold);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.3;
+    transform: skew(-8deg);
+}
+
+.isActive > .acxBuildHead .acxBuildTag {
+    background: var(--acx-lime);
+}
+
+.acxBuildName {
+    overflow-wrap: anywhere;
+    font-family: var(--acx-display);
+    font-size: clamp(26px, 4cqi, 38px);
+    font-weight: 400;
+    line-height: 1;
+    text-shadow: 3px 3px var(--acx-shadow);
+}
+
+.acxBuildIdentity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--acx-muted);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.acxBuildIdentityGlyph {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    color: var(--acx-lime);
+}
+
+.acxBuildIdentityGlyph svg {
+    width: 18px;
+    height: 18px;
+}
+
+.acxVersus {
+    font-family: var(--acx-display);
+    font-size: 34px;
+    line-height: 1;
+    color: var(--acx-lime);
+    text-shadow: 3px 3px var(--acx-shadow);
+    transform: rotate(-8deg);
+}
+
+/* Exact rule table: label, both values and the change sit in fixed columns. */
+.acxStatTable {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    border: 2px solid var(--acx-line);
+    border-radius: 14px;
+    background: var(--acx-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.acxStatTable th,
+.acxStatTable td {
+    padding: 10px 14px;
+    border: 0;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.acxStatHead th {
+    background: var(--acx-ink-deep);
+    color: var(--acx-muted);
+    font-family: var(--acx-bold);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+.acxStatHead th:nth-child(n+2) {
+    color: var(--acx-cream);
+}
+
+.acxStatHeadTag {
+    display: block;
+    color: var(--acx-muted);
+    font-size: 12px;
+}
+
+.acxStatHead th:nth-child(2) .acxStatHeadTag {
+    color: var(--acx-lime);
+}
+
+.acx .armoryCompareInstrument.acxStatRow {
+    position: static;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.acx .acxStatRow:nth-child(odd) > * {
+    background: rgb(255 255 255 / 3%);
+}
+
+.acx .acxStatRow > * {
+    border-top: 1px solid rgb(255 255 255 / 7%);
+}
+
+.acxStatLabel {
+    color: var(--acx-cream);
+    font-family: var(--acx-bold);
+    font-size: 16px;
+    font-weight: 400;
+}
+
+.acxStatValue {
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.acxStatValue.isGhost {
+    color: var(--acx-cream);
+}
+
+.acxStatChange {
+    text-align: right;
+}
+
+.acx .armoryCompareInstrumentDelta.acxDelta {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border: 0;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.acx .acxDelta.is-gain {
+    background: var(--acx-gain);
+    color: var(--acx-ink-deep);
+}
+
+.acx .acxDelta.is-cost {
+    background: var(--acx-cost);
+    color: var(--acx-ink-deep);
+}
+
+.acx .acxDelta.is-same {
+    background: var(--acx-ink-raised);
+    color: var(--acx-muted);
+}
+
+.acx .acxDelta.is-gain::before { content: "▲" / ""; font-size: 10px; }
+.acx .acxDelta.is-cost::before { content: "▼" / ""; font-size: 10px; }
+
+.acxTraitColumns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.acxTraitColumn {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 16px;
+    border: 2px solid var(--acx-line);
+    border-radius: 14px;
+    background: var(--acx-ink);
+}
+
+.acx .armoryCompareSpecColumnTitle.acxTraitTitle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 0;
+    color: var(--acx-cream);
+    font-family: var(--acx-bold);
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1.15;
+}
+
+.is-active > .acxTraitTitle .acxBuildTag {
+    background: var(--acx-lime);
+}
+
+.acxTraitGroup {
+    display: grid;
+    gap: 6px;
+}
+
+/* ---- Compare: Mode Matrix --------------------------------------------- */
+.acxMatrix {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+}
+
+.acxMatrixTitle {
+    font-family: var(--acx-display);
+    font-size: clamp(26px, 4cqi, 36px);
+    font-weight: 400;
+    line-height: 1;
+    text-shadow: 3px 3px var(--acx-shadow);
+}
+
+.acxMatrixGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.acx .armoryModeManifestColumn.acxModeCard {
+    --tone: var(--acx-pink);
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    min-width: 0;
+    padding: 0 0 16px;
+    overflow: hidden;
+    border: 2px solid color-mix(in srgb, var(--tone) 60%, var(--acx-line));
+    border-radius: 16px;
+    background: var(--acx-ink);
+    box-shadow: 0 5px 0 var(--acx-shadow);
+}
+
+.acx .acxModeCard.mode-easy { --tone: var(--acx-cyan); --tone-deep: #1f3fa8; }
+.acx .acxModeCard.mode-normal { --tone: var(--acx-pink); --tone-deep: #8f1383; }
+.acx .acxModeCard.mode-hard { --tone: var(--acx-orange); --tone-deep: #c8401a; }
+
+.acxModeHead {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: linear-gradient(100deg, var(--tone-deep), color-mix(in srgb, var(--tone) 40%, var(--acx-ink)));
+}
+
+.acxModeHead::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(#14052b 24%, transparent 30%) 0 0 / 7px 7px;
+    mask-image: linear-gradient(90deg, transparent 30%, #000a);
+}
+
+.acxModeArt img {
+    display: block;
+    width: 52px;
+    height: 52px;
+    object-fit: contain;
+    filter: drop-shadow(3px 4px #17042a);
+}
+
+.acxModeTitles {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.acxModeName {
+    font-family: var(--acx-display);
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 1;
+    text-shadow: 2px 3px var(--acx-shadow);
+}
+
+.acxModeIdentity {
+    color: var(--acx-cream);
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0.85;
+}
+
+.acxPressure {
+    display: flex;
+    gap: 4px;
+}
+
+.acxPressure i {
+    width: 9px;
+    height: 20px;
+    border-radius: 3px;
+    background: rgb(255 255 255 / 18%);
+}
+
+.acxPressure i.isOn {
+    background: var(--acx-cream);
+}
+
+.acxModeStats {
+    display: grid;
+    gap: 12px;
+    padding: 0 16px;
+}
+
+.acxModeStat {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 4px 10px;
+}
+
+.acxModeStatLabel {
+    font-family: var(--acx-bold);
+    font-size: 16px;
+    line-height: 1.15;
+}
+
+.acxModeStatValue {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.acxModeStatValue strong {
+    font-size: 16px;
+}
+
+.acxModeStatValue small {
+    color: var(--acx-muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.acxModeStat .acxBar {
+    grid-column: 1 / -1;
+    height: 8px;
+}
+
+.acxModeBestFor {
+    margin: 0 16px;
+    padding-top: 12px;
+    border-top: 1px solid rgb(255 255 255 / 10%);
+    color: var(--acx-muted);
+    font-size: 14px;
+}
+
+/* ---- Spec sheet -------------------------------------------------------- */
+.acxSpec {
+    gap: 14px;
+}
+
+.acxSpecHero {
+    display: grid;
+    gap: 10px;
+}
+
+.acxProfile {
+    display: grid;
+    gap: 10px;
+}
+
+.acxProfileRow {
+    display: grid;
+    grid-template-columns: minmax(110px, 0.9fr) minmax(60px, 1.4fr) minmax(64px, auto);
+    align-items: center;
+    gap: 12px;
+}
+
+.acxProfileLabel {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.acxProfileValue {
+    text-align: right;
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.acxProfileRow .acxBar > i { background: var(--acx-cream); }
+.acxProfileRow.isHigh .acxBar > i { background: var(--acx-gain); }
+.acxProfileRow.isLow .acxBar > i { background: var(--acx-cost); }
+
+.acxPowers {
+    display: grid;
+    gap: 8px;
+}
+
+.acxPower {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px 8px 8px;
+    border-radius: 12px;
+    background: var(--acx-ink-deep);
+}
+
+.acxKey {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    background: var(--acx-cream);
+    box-shadow: 0 3px 0 #a99a76;
+    color: var(--acx-ink-deep);
+    font-family: var(--acx-bold);
+    font-size: 18px;
+    line-height: 1;
+}
+
+.acx .acxPowerArt .gameIcon {
+    display: block;
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.acxPowerBody {
+    display: grid;
+    min-width: 0;
+}
+
+.acxPowerBody strong {
+    font-family: var(--acx-bold);
+    font-size: 17px;
+    font-weight: 400;
+}
+
+.acxPowerBody span {
+    color: var(--acx-muted);
+    font-size: 14px;
+}
+
+.acxRecordTiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: 8px;
+}
+
+.acxRecordTile {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--acx-ink-deep);
+}
+
+.acxRecordTile strong {
+    font-family: var(--acx-bold);
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.acxRecordTile span {
+    color: var(--acx-muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.acxRecordTile.isHero {
+    background: var(--acx-lime);
+    color: var(--acx-ink-deep);
+}
+
+.acxRecordTile.isHero span {
+    color: var(--acx-ink-deep);
+}
+
+/* ---- Unlock wall ------------------------------------------------------- */
+.acxWallTop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 12px;
+}
+
+.acxCollection {
+    display: grid;
+    align-content: center;
+    gap: 10px;
+    padding: 16px 18px;
+    border: 2px solid var(--acx-line);
+    border-radius: 16px;
+    background: var(--acx-ink);
+}
+
+.acxCollectionCount {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+
+.acxCollectionCount strong {
+    font-family: var(--acx-display);
+    font-size: 48px;
+    font-weight: 400;
+    line-height: 0.95;
+    color: var(--acx-lime);
+    text-shadow: 3px 3px var(--acx-shadow);
+}
+
+.acxCollectionCount span {
+    font-family: var(--acx-bold);
+    font-size: 17px;
+}
+
+.acxLegend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.acxNext {
+    --tone: var(--acx-lime);
+    --tone-deep: #3d5a05;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 18px 12px 12px;
+    border: 3px solid var(--acx-lime);
+    border-radius: 16px;
+    background: var(--acx-ink);
+    box-shadow: 0 5px 0 var(--acx-shadow);
+}
+
+.acxNext.isComplete {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px;
+}
+
+.acxNextStage {
+    width: 120px;
+    aspect-ratio: 1;
+    border-radius: 12px;
+}
+
+.acxNextCopy {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.acxNextCopy .acxKicker {
+    color: var(--acx-lime);
+}
+
+.acxNextCopy strong {
+    font-family: var(--acx-display);
+    font-size: 30px;
+    font-weight: 400;
+    line-height: 1;
+    text-shadow: 2px 3px var(--acx-shadow);
+}
+
+.acxNextCopy > span:last-child:not(.acxKicker) {
+    color: var(--acx-muted);
+    font-size: 14px;
+}
+
+.acxNextGap {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+}
+
+.acxNextGap b {
+    font-family: var(--acx-display);
+    font-size: 44px;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--acx-lime);
+}
+
+.acxNextGap small {
+    color: var(--acx-muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.acxLanes {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.acxLane {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    padding: 0 0 14px;
+    overflow: hidden;
+    border: 2px solid color-mix(in srgb, var(--tone) 55%, var(--acx-line));
+    border-radius: 16px;
+    background: var(--acx-ink);
+}
+
+.acxLaneHead {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: linear-gradient(100deg, var(--tone-deep), color-mix(in srgb, var(--tone) 35%, var(--acx-ink)));
+}
+
+.acxLaneHead::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(#14052b 24%, transparent 30%) 0 0 / 7px 7px;
+    mask-image: linear-gradient(90deg, transparent 35%, #000a);
+}
+
+.acxLaneGlyph {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--acx-ink-deep);
+    color: var(--tone);
+}
+
+.acx .acxLaneGlyph :is(svg, .gameIcon) {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+}
+
+.acxLaneTitles {
+    display: grid;
+    min-width: 0;
+}
+
+.acxLaneTitle {
+    font-family: var(--acx-display);
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1;
+    text-shadow: 2px 3px var(--acx-shadow);
+}
+
+.acxLaneLead {
+    color: var(--acx-cream);
+    font-size: 14px;
+    opacity: 0.85;
+}
+
+.acxLaneCount {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--acx-ink-deep);
+    font-family: var(--acx-bold);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+}
+
+.acxLaneList {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    padding: 0 14px;
+}
+
+.acx .armoryUnlockWallItem.acxPart {
+    position: relative;
+    display: grid;
+    grid-template-columns: none;
+    grid-template-rows: auto 1fr auto;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 0 10px;
+    overflow: hidden;
+    border: 2px solid color-mix(in srgb, var(--tone) 45%, var(--acx-line));
+    border-radius: 12px;
+    background: var(--acx-ink-deep);
+    box-shadow: none;
+    opacity: 1;
+    filter: none;
+}
+
+.acx .armoryUnlockWallItem.acxPart::before,
+.acx .armoryUnlockWallItem.acxPart::after {
+    content: none;
+}
+
+.acx .armoryUnlockWallItem.acxPart.isInstalled {
+    border-color: var(--acx-lime);
+    box-shadow: 0 0 0 1px var(--acx-lime);
+}
+
+.acxPartStage {
+    aspect-ratio: 4 / 3;
+}
+
+.acxPartBody {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    min-width: 0;
+    padding: 0 12px;
+}
+
+.acxPartLabel {
+    font-family: var(--acx-bold);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.acxPartMeta {
+    color: var(--acx-muted);
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.acxPartFoot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 12px;
+}
+
+.acxLevel {
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: var(--acx-cream);
+    color: var(--acx-ink-deep);
+    font-family: var(--acx-bold);
+    font-size: 14px;
+    line-height: 1.3;
+    transform: skew(-8deg);
+}
+
+/* Locked parts: dark silhouette on a dim burst. */
+.acx .acxPart.isLocked .acxPartStage {
+    background: radial-gradient(ellipse at 50% 45%, #3b2a49 0%, #1a0f24 90%);
+}
+
+.acx .acxPart.isLocked .acxPartStage .gameIcon {
+    filter: brightness(0) drop-shadow(0 0 1px #9f86ad);
+    opacity: 0.8;
+}
+
+.acx .acxPart.isLocked .acxPartLabel {
+    color: var(--acx-muted);
+}
+
+.acx .acxPart.isLocked .acxLevel {
+    background: var(--acx-ink-raised);
+    color: var(--acx-cream);
+    box-shadow: inset 0 0 0 1px var(--acx-line);
+}
+
+/* State emblems restyled as small labelled pills. */
+.acx .armoryStateEmblem {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 2px 9px 2px 4px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--acx-ink-raised);
+    box-shadow: none;
+    color: var(--acx-cream);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.acx .armoryStateEmblem .armoryStateEmblemIcon {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--acx-cream);
+    color: var(--acx-ink-deep);
+    box-shadow: none;
+}
+
+.acx .armoryStateEmblem .armoryStateEmblemIcon svg {
+    width: 11px;
+    height: 11px;
+}
+
+.acx .armoryStateEmblem.is-installed {
+    background: var(--acx-lime);
+    color: var(--acx-ink-deep);
+}
+
+.acx .armoryStateEmblem.is-installed .armoryStateEmblemIcon {
+    background: var(--acx-ink-deep);
+    color: var(--acx-lime);
+}
+
+.acx .armoryStateEmblem.is-locked .armoryStateEmblemIcon {
+    background: var(--acx-line);
+    color: var(--acx-cream);
+}
+
+/* ---- Responsive -------------------------------------------------------- */
+@container (min-width: 900px) {
+    .acxLanes.tab-all {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 760px) {
+    .acxMatrixGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .acxWallTop {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@container (max-width: 620px) {
+    .acxBuilds {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .acxVersus {
+        justify-self: center;
+        font-size: 26px;
+    }
+
+    .acxTraitColumns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Stat table rows become two-line cards: label and change on top,
+       both values below with their build tag. */
+    .acxStatHead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .acx .acxStatTable tbody,
+    .acx .acxStatTable {
+        display: block;
+    }
+
+    .acx .armoryCompareInstrument.acxStatRow {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 6px 12px;
+        padding: 12px 14px;
+        border-top: 1px solid rgb(255 255 255 / 7%);
+    }
+
+    .acx .acxStatRow:first-child {
+        border-top: 0;
+    }
+
+    .acx .acxStatRow > *,
+    .acx .acxStatRow:nth-child(odd) > * {
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+
+    .acx .acxStatRow:nth-child(odd) {
+        background: rgb(255 255 255 / 3%);
+    }
+
+    .acxStatLabel { grid-row: 1; grid-column: 1; }
+    .acxStatChange { grid-row: 1; grid-column: 2; }
+
+    .acxStatValue::before {
+        content: attr(data-side) " ";
+        color: var(--acx-muted);
+        font-size: 12px;
+        font-weight: 800;
+    }
+
+    .acxStatValue:not(.isGhost)::before {
+        color: var(--acx-lime);
+    }
+}
+
+@container (max-width: 460px) {
+    .acxPartRow {
+        gap: 6px;
+    }
+
+    .acxPartName {
+        font-size: 15px;
+    }
+
+    .acxNext {
+        grid-template-columns: auto minmax(0, 1fr);
+        padding: 10px;
+    }
+
+    .acxNextStage {
+        width: 84px;
+    }
+
+    .acxNextCopy strong {
+        font-size: 24px;
+    }
+
+    .acxNextGap {
+        grid-column: 1 / -1;
+        grid-auto-flow: column;
+        justify-content: start;
+        align-items: baseline;
+        gap: 6px;
+    }
+
+    .acxNextGap b {
+        font-size: 28px;
+    }
+
+    .acxLaneList {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 0 10px;
+    }
+
+    .acxProfileRow {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 12px;
+    }
+
+    .acxProfileRow .acxBar {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .acxCollectionCount strong {
+        font-size: 40px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .acx .acxTab {
+        transition: none;
+    }
+}

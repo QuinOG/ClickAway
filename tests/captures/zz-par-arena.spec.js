@@ -14,7 +14,11 @@ for (const [size, viewport] of [["desktop", { width: 1440, height: 900 }], ["pho
     await gotoRoute(page, { path: "/shop", heading: "Cosmetic shop" })
     await page.evaluate(async () => { await Promise.all([...document.images].map(img => img.decode().catch(() => {}))) })
     for (const [shot, family] of [["arena", "arena_themes"], ["profile", "profile_images"]]) {
-      await page.locator(`[data-shop-family="${family}"]`).evaluate(section => section.scrollIntoView({ block: "start" }))
+      const tabName = family === "arena_themes" ? "Arenas" : "Portraits"
+      await page.getByRole("tab", { name: tabName }).click()
+      const catalog = page.locator(`.stickerCatalog[data-shop-family="${family}"]`)
+      await expect(catalog.locator(".stickerTile").first()).toBeVisible()
+      await catalog.evaluate(section => section.scrollIntoView({ block: "start" }))
       await page.screenshot({ path: path.join(out, `${phase}-${shot}-${size}.png`), animations: "disabled" })
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     }

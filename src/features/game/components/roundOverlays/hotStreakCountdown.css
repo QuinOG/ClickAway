@@ -1,0 +1,124 @@
+.roundEntranceOverlay.hotCountdown {
+  container-type: size;
+  background: radial-gradient(ellipse at 50% 40%, #681b93aa, #16082488 56%, #0d041bd9 90%);
+  color: #fff8df;
+  --entrance-color: #d2ff26;
+  --entrance-rgb: 210, 255, 38;
+}
+
+.hotCue {
+  --u: min(1cqw, 1.6cqh, 14px);
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  font: 400 max(13px, 1.95 * var(--u))/1 "Shop Bold", sans-serif;
+  text-transform: uppercase;
+}
+
+.hotCueBand, .hotCue::before, .hotCueBand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hotCueBand {
+  inset: 11% -5% 10%;
+  transform: rotate(-6deg);
+  background: linear-gradient(112deg, #ee0a71, #97128e 47%, #461784 80%, #ec167d);
+  clip-path: polygon(0 17%,21% 20%,9% 15%,53% 15%,41% 12%,93% 14%,77% 17%,100% 19%,100% 82%,86% 81%,100% 85%,58% 83%,71% 86%,27% 82%,5% 86%,18% 81%,0 81%);
+}
+
+.hotCueBand::before {
+  background: radial-gradient(#09031f55 21%, transparent 24%) 0 0 / max(4px, .7cqw) max(4px, .7cqw);
+}
+
+.hotCueBand::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(178deg, transparent 0 1.1cqw, #fff3 1.12cqw 1.23cqw, transparent 1.28cqw 2.9cqw);
+  mask-image: linear-gradient(90deg, black, transparent 33% 67%, black);
+}
+
+.hotCue::before {
+  z-index: 0;
+  background: repeating-conic-gradient(at 50% 42%, #f37aff1c 0 4deg, transparent 5deg 12deg);
+  mask-image: radial-gradient(ellipse, black 8%, transparent 71%);
+}
+
+.hotCueTag {
+  transform: skew(-9deg);
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  background: #130821ed;
+  padding: .25em .8em;
+  letter-spacing: .06em;
+}
+
+.hotCueTag img { width: 1.6em; height: 1.6em; object-fit: contain; }
+
+.hotCueDigit {
+  transform: rotate(-6deg);
+  font: italic 400 calc(23 * var(--u))/1 "Shop Bold", sans-serif;
+  color: #d2ff26;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .05em #13081e;
+  text-shadow: -.03em .035em #16071e, -.052em .059em #ff337c;
+  margin: .1em 0 .13em;
+}
+
+.hotCue .roundCountdownPips { display: flex; gap: .36em; margin: 0 0 .6em; }
+.hotCue .roundCountdownPips i {
+  width: 2.55em;
+  height: .46em;
+  transform: skew(-15deg);
+  border-radius: 0;
+  background: #d2ff26;
+  opacity: .3;
+  box-shadow: none;
+}
+.hotCue .roundCountdownPips i.isLit { opacity: 1; }
+.hotCueHint { font-size: 1.36em; font-style: italic; text-shadow: 0 .1em #10031d; }
+@container (aspect-ratio < 1) {
+  .hotCue { --u: min(1.6cqw, 1.45cqh); font-size: clamp(14px, 4cqw, 24px); }
+}
+.hotCue small {
+  position: absolute;
+  bottom: 5%;
+  max-width: 92%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: clamp(12px, 1.4cqw, 17px);
+  letter-spacing: .06em;
+  text-shadow: 0 2px 4px #10031d;
+}
+
+.hotCountdown .roundTokenStatus {
+  max-height: 100%;
+  overflow-y: auto;
+  background: #170a28f5;
+  border-bottom: 4px solid #ee0a71;
+}
+.hotCountdown .roundTokenStatus strong { font-family: "Shop Bold", sans-serif; text-transform: uppercase; }
+
+/* Play has already started. Keep the first target visible and clickable. */
+.roundEntranceOverlay.hotCountdown.isGo { background: transparent; pointer-events: none; }
+.hotCountdown.isGo .hotCue { align-content: start; padding-top: 2cqh; }
+.hotCountdown.isGo .hotCueDigit { font-size: min(10cqw, 12cqh); margin: 0; }
+.hotCountdown.isGo .hotCueHint { font-size: 13px; }
+.hotCountdown.isGo .hotCue > :is(.hotCueBand, .hotCueTag, .roundCountdownPips, small),
+.hotCountdown.isGo .hotCue::before { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hotCountdown[data-reduced="false"] .hotCueBand { animation: hotCueSweep 310ms cubic-bezier(.16,1,.3,1); }
+  .hotCountdown[data-reduced="false"]:not(.isGo) .hotCueDigit { animation: hotCuePop 480ms ease-out; }
+}
+@keyframes hotCueSweep { from { translate: -110% 0; } }
+@keyframes hotCuePop { from { scale: .58; } 58% { scale: 1.13; } to { scale: 1; } }

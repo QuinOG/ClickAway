@@ -1,26 +1,14 @@
-import { AnimatePresence, motion } from "motion/react"
-
+import { getDifficultyById } from "../../../../constants/gameModesConfig.js"
 import { usePrefersReducedMotion } from "./gameRoundOverlayMotionHooks.js"
 
-const MotionDiv = motion.div
-const COUNTDOWN_EASE = [0.22, 1, 0.36, 1]
-
-function CalibrationReticle() {
-  return (
-    <div className="entranceReticle" aria-hidden="true">
-      <span className="entranceReticleRing entranceReticleRingOuter" />
-      <span className="entranceReticleRing entranceReticleRingInner" />
-      <span className="entranceReticleCross entranceReticleCrossHorizontal" />
-      <span className="entranceReticleCross entranceReticleCrossVertical" />
-      <span className="entranceReticleCore" />
-    </div>
-  )
-}
+import "./hotStreakCountdown.css"
 
 export function CountdownOverlay({
   countdownValue,
   modeId = "normal",
   modeLabel = "Casual",
+  durationSeconds = getDifficultyById(modeId).durationSeconds,
+  isTimedRound = getDifficultyById(modeId).isTimedRound,
   loadoutName = "Loadout",
   startStatus = "countdown",
   startError = "",
@@ -40,25 +28,11 @@ export function CountdownOverlay({
         : String(countdownValue)
 
   return (
-    <MotionDiv
-      className={`roundEntranceOverlay roundEntrance-${modeId} ${isGoCue ? "isGo" : ""}`}
+    <div
+      className={`roundEntranceOverlay hotCountdown roundEntrance-${modeId} ${isGoCue ? "isGo" : ""}`}
+      data-reduced={prefersReducedMotion}
       onClick={(event) => event.stopPropagation()}
-      initial={prefersReducedMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={prefersReducedMotion ? undefined : { opacity: 0 }}
-      transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.14, ease: COUNTDOWN_EASE }}
     >
-      <div className="roundEntranceWash" aria-hidden="true" />
-      <CalibrationReticle />
-
-      <span className="roundEntranceLetterbox isTop" aria-hidden="true" />
-      <span className="roundEntranceLetterbox isBottom" aria-hidden="true" />
-
-      <div className="roundEntranceBrief" aria-hidden="true">
-        <span className="roundEntranceBriefKicker">{modeLabel} arena</span>
-        <strong className="roundEntranceBriefName">{loadoutName}</strong>
-      </div>
-
       <span className="uiVisuallyHidden" role="status" aria-live="polite" aria-atomic="true">
         {spokenCue}
       </span>
@@ -77,31 +51,24 @@ export function CountdownOverlay({
           </div>
         </div>
       ) : (
-        <div className="roundCountdownCue" aria-hidden="true">
-          <AnimatePresence initial={false} mode="wait">
-            <MotionDiv
-              key={isGoCue ? "go" : countdownValue}
-              className={`roundCountdownValue ${isGoCue ? "isGo" : ""}`}
-              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.72 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 1.18 }}
-              transition={prefersReducedMotion
-                ? { duration: 0 }
-                : { duration: isGoCue ? 0.1 : 0.22, ease: COUNTDOWN_EASE }}
-            >
-              {isGoCue ? "GO" : countdownValue}
-            </MotionDiv>
-          </AnimatePresence>
+        <div className="hotCue" aria-hidden="true">
+          <div className="hotCueBand" />
+          <div className="hotCueTag">
+            <img alt="" src={`/art/icons/${getDifficultyById(modeId).label.toLowerCase()}.png`} />
+            <span>{modeLabel} arena</span> / {isTimedRound ? `${durationSeconds} sec` : "Untimed"}
+          </div>
+          <strong key={isGoCue ? "go" : countdownValue} className="hotCueDigit">
+            {isGoCue ? "GO" : countdownValue}
+          </strong>
           <span className="roundCountdownPips">
             {[3, 2, 1].map((step) => (
               <i key={step} className={isGoCue || countdownValue <= step ? "isLit" : ""} />
             ))}
           </span>
-          <span className="roundCountdownInstruction">
-            {isGoCue ? "Target live" : "Input locked · center your aim"}
-          </span>
+          <span className="hotCueHint">{isGoCue ? "Target live" : "Center your aim"}</span>
+          <small>Input locked &middot; <span>{loadoutName}</span></small>
         </div>
       )}
-    </MotionDiv>
+    </div>
   )
 }

@@ -1,13 +1,13 @@
 export default function HelpTableSection({ title, columns, rows, note }) {
   return (
-    <section className="helpBlock">
+    <section className="helpBlock helpTableSection">
       <h2 className="cardH2">{title}</h2>
       {note ? <p className="muted">{note}</p> : null}
-      <table className="table helpTable">
+      <table aria-label={title} className="table helpTable">
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column}>{column}</th>
+              <th key={column} scope="col">{column}</th>
             ))}
           </tr>
         </thead>
@@ -15,7 +15,10 @@ export default function HelpTableSection({ title, columns, rows, note }) {
           {rows.map((row, rowIndex) => (
             <tr key={`${title}-${rowIndex}`}>
               {row.map((cell, cellIndex) => (
-                <td key={`${title}-${rowIndex}-${cellIndex}`}>{cell}</td>
+                <td key={`${title}-${rowIndex}-${cellIndex}`}>
+                  <span className="helpCellLabel" aria-hidden="true">{columns[cellIndex]}</span>
+                  {cell}
+                </td>
               ))}
             </tr>
           ))}

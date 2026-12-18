@@ -1,7 +1,7 @@
 export const ARMORY_STEPS = [
-  { id: "passives", label: "Mods", lead: "Pick perks for your build." },
-  { id: "hotbar", label: "Powerups", lead: "Choose powerups for keys 1, 2, and 3." },
-  { id: "review", label: "Test Run", lead: "Try your build for 10 seconds." },
+  { id: "passives", label: "Mods", lead: "Pick perks for your loadout." },
+  { id: "hotbar", label: "Powers", lead: "Choose powers for keys 1, 2, and 3." },
+  { id: "review", label: "Test Run", lead: "Try your loadout for 10 seconds." },
 ]
 
 export const ARMORY_STEP_IDS = new Set(ARMORY_STEPS.map((step) => step.id))
@@ -20,16 +20,16 @@ export const LEGACY_ARMORY_STEP_ALIASES = {
 export const WALKTHROUGH_STEPS = [
   {
     id: "welcome",
-    title: "Builds live here",
-    instruction: "Armory changes your active build. Ready just launches whatever is active next round.",
-    note: "This walkthrough edits the real slot on your account, and every change saves instantly.",
+    title: "Loadouts live here",
+    instruction: "Armory edits your active loadout. Play launches whatever loadout is active here.",
+    note: "This walkthrough edits the real loadout on your account, and every change saves instantly.",
   },
   {
     id: "machine",
     targetId: "machine",
-    title: "This is your machine",
-    instruction: "Your mods are above the target and your powerups are below it. Click the name to rename this build, or keep it and move on.",
-    note: "Ready will launch this exact machine next round.",
+    title: "This is your loadout",
+    instruction: "Each bay holds one mod: Tempo Core, Streak Lens, and Power Rig. Your powers sit along the bottom.",
+    note: "Rename your loadout from the ••• menu. Play launches this exact loadout next round.",
   },
   {
     id: "module",
@@ -37,7 +37,7 @@ export const WALKTHROUGH_STEPS = [
     targetId: "passives",
     moduleSlotId: "tempoCore",
     title: "Install one part",
-    instruction: "Click a mod to equip it instantly.",
+    instruction: "Click a part to preview its stats, then press Install.",
     note: "Streak Lens and Power Rig work the same way.",
   },
   {
@@ -45,8 +45,8 @@ export const WALKTHROUGH_STEPS = [
     armoryStepId: "hotbar",
     targetId: "hotbar",
     powerSlotIndex: 0,
-    title: "Equip a powerup",
-    instruction: "Click a powerup to equip it on key 1. If it is already on another key, the two powerups swap.",
+    title: "Equip a power",
+    instruction: "Click a power or Edit to change keys 1, 2, and 3. A power already on another key swaps places.",
     note: "Keys 2 and 3 work exactly the same way.",
   },
   {
@@ -54,7 +54,7 @@ export const WALKTHROUGH_STEPS = [
     armoryStepId: "review",
     targetId: "review",
     title: "Feel it before you trust it",
-    instruction: "Run a live 10-second sample with this exact build, then decide.",
+    instruction: "Run a live 10-second sample with this exact loadout, then decide.",
     note: "No XP, no coins, no rank — nothing is saved.",
   },
 ]

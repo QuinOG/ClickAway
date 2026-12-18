@@ -1,26 +1,23 @@
 ﻿import { RECENT_HISTORY_LIMIT } from "../utils/lifetimeStatsUtils.js"
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
   ArrowRight,
+  CaretLeft,
+  CaretRight,
   ClockCounterClockwise,
-  Coins,
-  Crosshair,
-  Lightning,
-  Target,
-  TrendDown,
-  TrendUp,
 } from "@phosphor-icons/react"
 
-import { CommandHeader } from "../components/RouteScene.jsx"
-import { CoinIcon, GemIcon, ModeEmblem } from "../components/art/GameIcons.jsx"
+import { CoinIcon, CrestIcon, ModeEmblem, PartEmblem } from "../components/art/GameIcons.jsx"
+import PlayerPortrait from "../components/art/PlayerPortrait.jsx"
+import { getPassiveModuleById } from "../constants/buildcraft.js"
 import { HISTORY_PREVIEW_FIELDS } from "../features/history/historyPageTableFieldsAndInsights.js"
 import { buildHistorySnapshot } from "../features/history/historyRoundsSnapshotBuilder.js"
 import { fetchHistoryPage } from "../services/clickAwayHttpApiClient.js"
 import { formatPercent } from "../utils/gameMath.js"
-import { normalizeHistoryEntry } from "../utils/historyUtils.js"
-import { formatPlayedAtLabel } from "../utils/historyUtils.js"
+import { normalizeHistoryEntry, formatPlayedAtLabel } from "../utils/historyUtils.js"
 import { getModeLabelFromHistoryEntry, isRankedModeEntry } from "../utils/gameModeLabelsAndRankedFilters.js"
+import "../styles/supporting/supporting-pages.css"
 
 function formatRankDelta(rankDelta = 0) {
   const normalizedDelta = Number.isFinite(Number(rankDelta)) ? Number(rankDelta) : 0
@@ -43,15 +40,6 @@ function formatReactionTime(value) {
   const normalizedValue = Number(value)
   if (value === null || value === undefined || value === "" || !Number.isFinite(normalizedValue) || normalizedValue < 0) return "\u2014"
   return `${Math.round(normalizedValue)} ms`
-}
-
-function getModeToneClassName(round = {}) {
-  const modeLabel = getModeLabelFromHistoryEntry(round).toLowerCase()
-
-  if (modeLabel === "ranked") return "isRanked"
-  if (modeLabel === "casual") return "isCasual"
-  if (modeLabel === "practice") return "isPractice"
-  return "isUnknown"
 }
 
 function getRankResultText(round = {}) {
@@ -98,117 +86,50 @@ function getRoundMarkers(round = {}, historySnapshot = {}) {
   return markers.slice(0, 1)
 }
 
-function HighlightCard({ eyebrow, title, value, meta, stats = [], tone = "neutral" }) {
-  return (
-    <article className={`historyHighlightCard tone-${tone}`}>
-      <p className="historyHighlightEyebrow">{eyebrow}</p>
-      <h3 className="historyHighlightTitle">{title}</h3>
-      <p className="historyHighlightValue">{value}</p>
-      <p className="historyHighlightMeta">{meta}</p>
-      <div className="historyHighlightStats" aria-label={`${title} details`}>
-        {stats.map((stat) => (
-          <span key={stat} className="historyHighlightStat">
-            {stat}
-          </span>
-        ))}
-      </div>
-    </article>
-  )
-}
-
-const TRAJECTORY_MODES = [
-  { id: "practice", label: "Practice" },
-  { id: "casual", label: "Casual" },
-  { id: "ranked", label: "Ranked" },
-]
-
-// Modes have different timers and scoring pressure, so the trend compares one
-// mode at a time (defaulting to the latest round's mode) instead of drawing a
-// single line through Practice, Casual and Ranked scores.
-const LINE_TONES = { ranked: "#ffc94a", casual: "#4fb8ff", practice: "#3ee59a" }
-
-function HistoryTrajectory({ rounds = [] }) {
-  const [modeFilter, setModeFilter] = useState(() => (rounds[0] ? getModeTone(rounds[0]) : "casual"))
-  const modeLabel = TRAJECTORY_MODES.find((mode) => mode.id === modeFilter)?.label ?? "Casual"
-  const plottedRounds = rounds.filter((round) => getModeTone(round) === modeFilter).slice(0, 8).reverse()
-  const scores = plottedRounds.map((round) => Number(round.score) || 0)
-  const highestScore = Math.max(...scores, 1)
-  const minimumScore = scores.length > 0 ? Math.min(...scores) : 0
-  // Start the scale just under the lowest run so real movement is visible.
-  const lowestScore = Math.max(0, Math.floor((minimumScore - (highestScore - minimumScore) * 0.35) / 10) * 10)
-  const scoreRange = Math.max(1, highestScore - lowestScore)
-  const plotPoints = scores.map((value, index) => ({
-    x: ((index + 0.5) / scores.length) * 100,
-    y: 100 - (34 + ((value - lowestScore) / scoreRange) * 66),
+function HistoryTrajectory({ rounds, selectedRound, onSelect }) {
+  // Keep the selected run in the eight-round window, even deep in the archive.
+  const index = rounds.indexOf(selectedRound)
+  const start = Math.floor(Math.max(0, index) / 8) * 8
+  const plottedRounds = rounds.slice(start, start + 8).reverse()
+  if (!plottedRounds.length) return null
+  const scores = plottedRounds.map(round => Number(round.score) || 0)
+  const min = Math.min(...scores)
+  const max = Math.max(...scores)
+  const change = scores.at(-1) - scores[0]
+  const points = scores.map((score, i) => ({
+    x: (i + 0.5) * 100 / scores.length,
+    y: max === min ? 50 : 83 - (score - min) * 60 / (max - min),
   }))
-  const scoreChange = scores.length > 1 ? scores.at(-1) - scores[0] : 0
-  const trendIcon = scoreChange >= 0
-    ? <TrendUp weight="bold" />
-    : <TrendDown weight="bold" />
-
+  const line = points.map(({ x, y }) => [x, y].join(",")).join(" ")
   return (
-    <section
-      className="historyTrajectory"
-      aria-label={`${modeLabel} score trajectory across ${plottedRounds.length} recent rounds. ${scoreChange >= 0 ? "Up" : "Down"} ${Math.abs(scoreChange)} points from first to latest.`}
-    >
-      <div className="historyTrajectoryCopy">
-        <p className="commandHeaderEyebrow">Score trend</p>
-        <h2>{modeLabel} trajectory</h2>
-        <span className={`historyTrajectoryDelta ${scoreChange >= 0 ? "isPositive" : "isNegative"}`}>
-          <span aria-hidden="true">{trendIcon}</span>
-          {scoreChange > 0 ? "+" : ""}{formatNumber(scoreChange)}
+    <section className="historyHub-chart" aria-label="Score trend">
+      <header>
+        <h2>Score trend</h2>
+        <span className={change < 0 ? "isNegative" : "isPositive"}>
+          {scores.length > 1 ? (change > 0 ? "+" : "") + formatNumber(change) + " pts in " + scores.length + " rounds" : "1 round"}
         </span>
-      </div>
-
-      <ol className="historyClimb" aria-hidden="true">
-        {plottedRounds.length === 0 ? <li className="historyClimbEmpty">No {modeLabel.toLowerCase()} rounds yet</li> : null}
-        {plottedRounds.length > 1 ? (
-          <li className="historyClimbAxis">
-            {[100, 67, 34].map((level) => (
-              <span key={level} style={{ "--axis": `${level}%` }}>
-                {formatNumber(Math.round(lowestScore + ((level - 34) / 66) * scoreRange))}
-              </span>
-            ))}
-          </li>
-        ) : null}
-        {plottedRounds.length > 1 ? (
-          <li className="historyClimbLine" style={{ "--line-tone": LINE_TONES[modeFilter] ?? "#4fb8ff" }}>
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-              <polygon points={`${plotPoints[0].x},100 ${plotPoints.map((point) => `${point.x},${point.y}`).join(" ")} ${plotPoints.at(-1).x},100`} />
-              <polyline points={plotPoints.map((point) => `${point.x},${point.y}`).join(" ")} />
-            </svg>
-          </li>
-        ) : null}
-        {plottedRounds.map((round, index) => {
-          const value = Number(round.score) || 0
-          const height = 34 + ((value - lowestScore) / scoreRange) * 66
-          const isBest = value === highestScore
-          const isLatest = index === plottedRounds.length - 1
-          return (
-            <li
-              key={round.id}
-              className={`historyClimbStep ${getModeToneClassName(round)} ${isBest ? "isBest" : ""} ${isLatest ? "isLatest" : ""}`}
-              style={{ "--climb": `${height}%` }}
-            >
-              <span className="historyClimbMedal">{isBest ? <i className="historyClimbCrown" /> : null}{formatNumber(value)}</span>
-              <span className="historyClimbPillar" />
-              <span className="historyClimbLabel">{isLatest ? "Latest" : `#${index + 1}`}</span>
-            </li>
-          )
-        })}
-      </ol>
-
-      <div className="historyTrajectoryLegend isFilter" role="group" aria-label="Trend mode">
-        {TRAJECTORY_MODES.map((mode) => (
-          <button
-            key={mode.id}
-            type="button"
-            data-mode={mode.id}
-            className={modeFilter === mode.id ? "isActive" : ""}
-            aria-pressed={modeFilter === mode.id}
-            onClick={() => setModeFilter(mode.id)}
+      </header>
+      <div className="historyHub-plot">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="historyArea" x2="0" y2="1">
+              <stop stopColor="#00dcff" stopOpacity=".38" />
+              <stop offset="1" stopColor="#00dcff" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon points={[points[0].x + ",100", line, points.at(-1).x + ",100"].join(" ")} fill="url(#historyArea)" />
+          <polyline points={line} stroke="#00dcff" strokeWidth="3" fill="none" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {plottedRounds.map((round, i) => (
+          <button key={round.id} type="button" className="historyHub-point"
+            aria-label={[getModeLabelFromHistoryEntry(round), getPlayedAtLabel(round), formatNumber(round.score) + " points"].join(", ")}
+            aria-pressed={round.id === selectedRound?.id}
+            style={{ "--level": points[i].y + "%" }}
+            onClick={() => onSelect(round.id)}
           >
-            <i /> {mode.label}
+            <span>{formatNumber(round.score)}</span>
+            <i />
+            <small>{start === 0 && i === plottedRounds.length - 1 ? "Latest" : "#" + (rounds.length - start - plottedRounds.length + i + 1)}</small>
           </button>
         ))}
       </div>
@@ -227,46 +148,39 @@ function isPracticeRound(round) {
   return round.progressionMode === "practice" || (!round.progressionMode && round.modeId === "easy")
 }
 
-function HistoryRoundCard({ round, markers = [] }) {
-  const isPractice = isPracticeRound(round)
-  return (
-    <article className={`historyRoundCard ${getModeToneClassName(round)}`}>
-      <div className="historyRoundCardMain">
-        <ModeEmblem className="historyRoundCardSignal" tone={getModeTone(round)} size={56} />
-        <p className="historyRoundCardTopline">
-          <span className="historyRoundCardMode">{getModeLabelFromHistoryEntry(round)}</span>
-          <time>{getPlayedAtLabel(round)}</time>
-        </p>
-        <p className="historyRoundCardHeadline">
-          <strong className="historyRoundCardScore">{formatNumber(round.score)}</strong>
-          <span className="historyRoundCardScoreLabel">score</span>
-          {markers.map((marker) => <small key={marker} className="historyRoundCardStamp">{marker}</small>)}
-        </p>
-      </div>
-      <div className="historyRoundCardMeters">
-        <span><Target weight="bold" aria-hidden="true" /> {formatPercent(round.accuracyPercent)}<em>accuracy</em></span>
-        <span><Crosshair weight="bold" aria-hidden="true" /> {formatNumber(round.hits)}/{formatNumber(Number(round.hits) + Number(round.misses))}<em>hits</em></span>
-      </div>
-      <div className="historyRoundCardOutcome">
-        {isRankedModeEntry(round) ? <span className={`historyRankBadge ${getRankResultToneClassName(round)}`}>{getRankResultText(round)}</span> : null}
-        {isPractice ? <span className="historyRoundCardNoRewards">No rewards</span> : (
-          <>
-            <span className="historyRoundCardReward"><CoinIcon size={18} /> {formatNumber(round.coinsEarned)}<em>coins</em></span>
-            <span className="historyRoundCardReward"><GemIcon size={18} /> {formatNumber(round.xpEarned ?? 0)}<em>XP</em></span>
-          </>
-        )}
-      </div>
-    </article>
-  )
+const ROUNDS_PAGE_SIZE = 6
+const TRENDS_PAGE_SIZE = 3
+const HISTORY_VIEWS = [
+  { id: "rounds", label: "Rounds" },
+  { id: "trends", label: "Trends" },
+]
+const MODE_FILTERS = [
+  { id: "all", label: "All modes" },
+  { id: "ranked", label: "Ranked" },
+  { id: "casual", label: "Casual" },
+  { id: "practice", label: "Practice" },
+]
+const REPLAY_MODE_IDS = { practice: "easy", casual: "normal", ranked: "hard" }
+
+function getReplayModeId(round = {}) {
+  if (["easy", "normal", "hard"].includes(round.modeId)) return round.modeId
+  return REPLAY_MODE_IDS[getModeTone(round)] ?? null
 }
 
 export default function HistoryPage({
   roundHistory = [],
   totalRoundCount = 0,
   careerBestScore = null,
+  onModeChange,
+  pilotPortrait,
+  currentRank,
+  playerName = "Player",
 }) {
+  const navigate = useNavigate()
+  const { state } = useLocation()
   const historyGeneration = useRef(0)
   const pendingPage = useRef(null)
+  const selectedCardRef = useRef(null)
   const [extraHistoryRows, setExtraHistoryRows] = useState([])
   const [historyPage, setHistoryPage] = useState(1)
   const [hasMoreHistory, setHasMoreHistory] = useState(false)
@@ -277,6 +191,9 @@ export default function HistoryPage({
   // (a new round, or fresh progress from another tab), start paging again;
   // otherwise a round that slid off the first page could vanish from the log.
   const baseHistoryKey = (Array.isArray(roundHistory) ? roundHistory : []).map((round) => round.id).join(",")
+  const [view, setView] = useState("rounds")
+  const [modeFilter, setModeFilter] = useState(() => MODE_FILTERS.find(({ id }) => REPLAY_MODE_IDS[id] === state?.modeId)?.id ?? "all")
+  const [selectedRoundId, setSelectedRoundId] = useState(null)
   const [pagedForBaseKey, setPagedForBaseKey] = useState(baseHistoryKey)
   if (pagedForBaseKey !== baseHistoryKey) {
     setPagedForBaseKey(baseHistoryKey)
@@ -285,6 +202,7 @@ export default function HistoryPage({
     setHasMoreHistory(false)
     setHistoryLoadError("")
     setIsLoadingMoreHistory(false)
+    setSelectedRoundId(null)
   }
 
   useLayoutEffect(() => {
@@ -317,7 +235,7 @@ export default function HistoryPage({
     || (resolvedTotalRoundCount > historyRows.length && historyPage === 1)
 
   const handleLoadMoreHistory = useCallback(async () => {
-    if (pendingPage.current !== null) return
+    if (pendingPage.current !== null) return false
     const generation = historyGeneration.current
     pendingPage.current = generation
     const nextPage = historyPage + 1
@@ -328,7 +246,7 @@ export default function HistoryPage({
       // Same page size as the 50 rounds that arrive with your progress, so page 2
       // starts at round 51 instead of re-fetching rounds already shown.
       const historyResponse = await fetchHistoryPage({ page: nextPage, limit: RECENT_HISTORY_LIMIT })
-      if (generation !== historyGeneration.current) return
+      if (generation !== historyGeneration.current) return false
       const nextEntries = (Array.isArray(historyResponse?.entries) ? historyResponse.entries : [])
         .map(normalizeHistoryEntry)
 
@@ -343,9 +261,11 @@ export default function HistoryPage({
       })
       setHistoryPage(nextPage)
       setHasMoreHistory(Boolean(historyResponse?.hasMore))
+      return nextEntries
     } catch (error) {
-      if (generation !== historyGeneration.current) return
+      if (generation !== historyGeneration.current) return false
       setHistoryLoadError(error?.message || "Unable to load older rounds.")
+      return false
     } finally {
       if (generation === historyGeneration.current) {
         pendingPage.current = null
@@ -358,101 +278,294 @@ export default function HistoryPage({
     () => buildHistorySnapshot(historyRows),
     [historyRows]
   )
-  const highlightCards = useMemo(() => {
-    const cards = []
 
-    if (historySnapshot.latestRound) {
-      cards.push({
-        eyebrow: "Latest run",
-        title: `${getModeLabelFromHistoryEntry(historySnapshot.latestRound)} round`,
-        value: `${formatNumber(historySnapshot.latestRound.score)} score`,
-        meta: getPlayedAtLabel(historySnapshot.latestRound),
-        stats: [
-          `${formatPercent(historySnapshot.latestRound.accuracyPercent)} accuracy`,
-          `${formatNumber(historySnapshot.latestRound.hits)} hits`,
-          `${formatNumber(historySnapshot.latestRound.coinsEarned)} coins`,
-        ],
-        tone: "latest",
-      })
+  const filteredRows = useMemo(
+    () => (modeFilter === "all" ? historyRows : historyRows.filter((round) => getModeTone(round) === modeFilter)),
+    [historyRows, modeFilter]
+  )
+  const trend = useMemo(
+    () => filteredRows === historyRows ? historySnapshot : buildHistorySnapshot(filteredRows),
+    [filteredRows, historyRows, historySnapshot]
+  )
+  const pageSize = view === "trends" ? TRENDS_PAGE_SIZE : ROUNDS_PAGE_SIZE
+  const selectedRound = filteredRows.find((round) => round.id === selectedRoundId) ?? filteredRows[0] ?? null
+  const selectedIndex = selectedRound ? filteredRows.indexOf(selectedRound) : 0
+  const visibleStart = Math.floor(selectedIndex / pageSize) * pageSize
+  const visibleRows = filteredRows.slice(visibleStart, visibleStart + pageSize)
+  const visibleEnd = visibleStart + visibleRows.length
+  const hasOlderLoaded = visibleEnd < filteredRows.length
+  const canFetchOlder = !hasOlderLoaded && canLoadMoreHistory
+  const topScore = Math.max(1, ...filteredRows.map((round) => Number(round.score) || 0))
+
+  function goToPage(start) {
+    if (filteredRows[start]) setSelectedRoundId(filteredRows[start].id)
+  }
+
+  function handleModeFilter(nextFilter) {
+    setModeFilter(nextFilter)
+    const keepSelection = nextFilter === "all" || getModeTone(selectedRound ?? {}) === nextFilter
+    setSelectedRoundId(keepSelection ? selectedRound?.id ?? null : null)
+  }
+
+  async function handleOlder() {
+    if (hasOlderLoaded) {
+      goToPage(visibleStart + pageSize)
+      return
     }
+    if (!canFetchOlder) return
+    const loaded = await handleLoadMoreHistory()
+    if (!loaded) return
+    const next = loaded.find(row => !historyRows.some(item => item.id === row.id) && (modeFilter === "all" || getModeTone(row) === modeFilter))
+    if (next) setSelectedRoundId(next.id)
+  }
 
-    // Only a real career best is called a personal best: the loaded rounds may
-    // not include the player's best, so check it against the lifetime record.
-    const isLatestAlsoPeak = Boolean(
-      historySnapshot.latestRound
-      && historySnapshot.bestScoreRound
-      && historySnapshot.latestRound.id === historySnapshot.bestScoreRound.id
-      // Must equal the saved record: a higher score can only come from a round
-      // that didn't count toward stats (unverified), so it isn't a personal best.
-      && (careerBestScore === null || Number(historySnapshot.latestRound.score) === Number(careerBestScore))
-    )
+  function handleSelectRound(roundId, { revealCard = false } = {}) {
+    setSelectedRoundId(roundId)
+    if (!revealCard) return
+    const cardElement = selectedCardRef.current
+    if (!cardElement || typeof cardElement.scrollIntoView !== "function") return
+    const rect = cardElement.getBoundingClientRect?.()
+    if (rect && rect.top >= 0 && rect.bottom <= window.innerHeight) return
+    const prefersReducedMotion = typeof window !== "undefined"
+      && typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    cardElement.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "nearest",
+    })
+  }
 
-    if (isLatestAlsoPeak && cards[0]) {
-      cards[0].eyebrow = "Latest run · Personal best"
-    }
+  function handleReplay(round) {
+    const modeId = getReplayModeId(round)
+    if (modeId) onModeChange?.(modeId)
+    navigate("/game")
+  }
 
-    if (historySnapshot.bestScoreRound && !isLatestAlsoPeak) {
-      cards.push({
-        eyebrow: "Peak score",
-        title: historySnapshot.bestScoreRound.loadoutSnapshot?.loadoutName || "Saved loadout",
-        value: `${formatNumber(historySnapshot.bestScoreRound.score)} score`,
-        meta: `${getModeLabelFromHistoryEntry(historySnapshot.bestScoreRound)} on ${getPlayedAtLabel(historySnapshot.bestScoreRound)}`,
-        stats: [
-          `${formatPercent(historySnapshot.bestScoreRound.accuracyPercent)} accuracy`,
-          `${formatNumber(historySnapshot.bestScoreRound.bestStreak)} best streak`,
-          formatReactionTime(historySnapshot.bestScoreRound.bestReactionMs),
-        ],
-        tone: "score",
-      })
-    }
+  function getBestStamp(round) {
+    if (!round) return null
+    const isPersonalBest = historySnapshot.bestScoreRound?.id === round.id
+      && Number(round.score) > 0
+      // Only a real career best is a personal best: the loaded rounds may not
+      // include the player's best, and an unverified higher score never counts.
+      && (careerBestScore === null || Number(round.score) === Number(careerBestScore))
+    if (isPersonalBest) return "Personal best"
+    return getRoundMarkers(round, historySnapshot)[0] ?? null
+  }
 
-    if (historySnapshot.bestRankGainRound && historySnapshot.bestRankGain > 0) {
-      cards.push({
-        eyebrow: "Ranked surge",
-        title: historySnapshot.bestRankGainRound.loadoutSnapshot?.loadoutName || "Ranked push",
-        value: `${formatRankDelta(historySnapshot.bestRankGainRound.rankDelta)} RR`,
-        meta: getPlayedAtLabel(historySnapshot.bestRankGainRound),
-        stats: [
-          `${formatNumber(historySnapshot.bestRankGainRound.score)} score`,
-          `${formatPercent(historySnapshot.bestRankGainRound.accuracyPercent)} accuracy`,
-          `${formatNumber(historySnapshot.bestRankGainRound.bestStreak)} streak`,
-        ],
-        tone: "rank",
-      })
-    } else if (historySnapshot.cleanestRound) {
-      cards.push({
-        eyebrow: "Accuracy highlight",
-        title: historySnapshot.cleanestRound.loadoutSnapshot?.loadoutName || "Sharpest round",
-        value: formatPercent(historySnapshot.cleanestRound.accuracyPercent),
-        meta: `${getModeLabelFromHistoryEntry(historySnapshot.cleanestRound)} on ${getPlayedAtLabel(historySnapshot.cleanestRound)}`,
-        stats: [
-          `${formatNumber(historySnapshot.cleanestRound.score)} score`,
-          `${formatNumber(historySnapshot.cleanestRound.hits)} hits`,
-          `${formatNumber(historySnapshot.cleanestRound.misses)} misses`,
-        ],
-        tone: "accuracy",
-      })
-    }
+  const selectedTone = selectedRound ? getModeTone(selectedRound) : "casual"
+  const selectedModeLabel = selectedRound ? getModeLabelFromHistoryEntry(selectedRound) : ""
+  const selectedStamp = getBestStamp(selectedRound)
+  const selectedLoadout = selectedRound?.loadoutSnapshot ?? null
+  const selectedLoadoutModules = Object.values(selectedLoadout?.moduleIds ?? {})
+    .map((moduleId) => getPassiveModuleById(moduleId))
+    .filter(Boolean)
 
-    return cards
-  }, [careerBestScore, historySnapshot])
+  const selectedCard = selectedRound ? (
+    <div className="historyHub-selectedWrap" ref={selectedCardRef}>
+      <section
+        className={`historyHub-card ${view === "trends" ? "isReceipt" : ""}`.trim()}
+        data-mode={selectedTone}
+        aria-label="Selected round"
+        aria-live="polite"
+      >
+        <div className="historyHub-poster" aria-hidden="true" />
+        <PlayerPortrait className="historyHub-pilot" name={playerName} portrait={pilotPortrait} size={320} />
+        <p className="historyHub-mode">
+          <ModeEmblem tone={selectedTone} size={40} />
+          <span className="historyHub-modeName">{selectedModeLabel}</span>
+          <small className="historyHub-time">{getPlayedAtLabel(selectedRound)}</small>
+        </p>
+        {selectedStamp ? <span className="historyHub-best">{selectedStamp}</span> : null}
+        <p className="historyHub-scoreLine">
+          <strong className="historyHub-score">{formatNumber(selectedRound.score)}</strong>
+          <span className="historyHub-srOnly"> score</span>
+        </p>
+        <dl className="historyHub-stats">
+          <div><dt>Accuracy</dt><dd>{formatPercent(selectedRound.accuracyPercent)}</dd></div>
+          <div><dt>Hits</dt><dd>{formatNumber(selectedRound.hits)}/{formatNumber(Number(selectedRound.hits || 0) + Number(selectedRound.misses || 0))}</dd></div>
+          <div><dt>Best streak</dt><dd>{formatNumber(selectedRound.bestStreak)}×</dd></div>
+          <div><dt>Best reaction</dt><dd>{formatReactionTime(selectedRound.bestReactionMs)}</dd></div>
+        </dl>
+        <div className="historyHub-rewards">
+          {selectedTone === "ranked" && currentRank ? (
+            <CrestIcon tone={currentRank} size={72} className="historyHub-rewardEmblem" />
+          ) : (
+            <ModeEmblem tone={selectedTone} size={72} className="historyHub-rewardEmblem" />
+          )}
+          <strong className={`historyHub-result ${getRankResultToneClassName(selectedRound)}`}>
+            {isRankedModeEntry(selectedRound) ? getRankResultText(selectedRound) : selectedModeLabel}
+          </strong>
+          {isPracticeRound(selectedRound) ? (
+            <span className="historyHub-noRewards">No rewards</span>
+          ) : (
+            <span className="historyHub-loot">
+              <span className="historyHub-coins"><CoinIcon size={18} /> +{formatNumber(selectedRound.coinsEarned)}<span className="historyHub-srOnly"> coins</span></span>
+              <span className="historyHub-xp">+{formatNumber(selectedRound.xpEarned ?? 0)} XP</span>
+            </span>
+          )}
+          {view === "trends" ? (
+            <button type="button" className="historyHub-cta" onClick={() => setView("rounds")}>
+              View round <ArrowRight weight="bold" aria-hidden="true" />
+            </button>
+          ) : (
+            <button type="button" className="historyHub-cta" onClick={() => handleReplay(selectedRound)}>
+              Play {selectedModeLabel} <ArrowRight weight="bold" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </section>
+      {view !== "trends" ? (
+        <div className="historyHub-details" aria-label="Round details">
+          <div className="historyHub-detailItem">
+            <span className="historyHub-detailLabel">Avg reaction</span>
+            <strong className="historyHub-detailValue">{formatReactionTime(selectedRound.avgReactionMs)}</strong>
+          </div>
+          <div className="historyHub-detailItem historyHub-detailLoadout">
+            <span className="historyHub-detailLabel">Loadout</span>
+            <strong className="historyHub-detailValue">{selectedLoadout?.loadoutName || "Standard"}</strong>
+            {selectedLoadoutModules.length > 0 ? (
+              <ul className="historyHub-detailModules" aria-label="Round loadout parts">
+                {selectedLoadoutModules.map((module) => (
+                  <li key={module.id} title={module.label}>
+                    <Link to={`/armory?part=${encodeURIComponent(module.id)}`} aria-label={`Inspect ${module.label} in Armory`}>
+                      <PartEmblem partId={module.id} slotId={module.slotId} size={32} />
+                      <span className="historyHub-srOnly">{module.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+          <div className="historyHub-detailLinks">
+            <Link className="historyHub-detailLink" to="/armory">
+              Armory <span aria-hidden="true">{"›"}</span>
+            </Link>
+            <Link className="historyHub-detailLink" to="/profile">
+              Profile <span aria-hidden="true">{"›"}</span>
+            </Link>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  ) : null
+
+  const roundLog = (
+    <section className="historyHub-log" aria-label="Round log">
+      <div className="historyHub-loghead">
+        <h2>Round log</h2>
+        <span className="historyHub-range">
+          {filteredRows.length > 0 ? `${visibleStart + 1} – ${visibleEnd} of ${formatNumber(modeFilter === "all" ? resolvedTotalRoundCount : filteredRows.length)}` : "0 rounds"}
+        </span>
+        <button
+          type="button"
+          className="historyHub-prev"
+          aria-label="Newer page"
+          disabled={visibleStart === 0}
+          onClick={() => goToPage(visibleStart - pageSize)}
+        >
+          <CaretLeft weight="bold" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="historyHub-next"
+          aria-label={canFetchOlder ? (isLoadingMoreHistory ? "Loading older rounds..." : "Load older rounds") : "Older page"}
+          disabled={(!hasOlderLoaded && !canFetchOlder) || isLoadingMoreHistory}
+          onClick={handleOlder}
+        >
+          <CaretRight weight="bold" aria-hidden="true" />
+        </button>
+      </div>
+      {historyLoadError ? (
+        <p className="historyPaginationError" role="alert">{historyLoadError}</p>
+      ) : null}
+      <div className="historyHub-columns" aria-hidden="true">
+        <span>Mode</span><span>Played</span><span>Score</span><span>Rank</span>
+      </div>
+      {filteredRows.length === 0 ? (
+        <p className="historyHub-filterEmpty" role="status">
+          No {modeFilter} rounds loaded yet.
+        </p>
+      ) : (
+        <ol className="historyHub-rows">
+          {visibleRows.map((round) => {
+            const tone = getModeTone(round)
+            const modeLabel = getModeLabelFromHistoryEntry(round)
+            const playedAt = getPlayedAtLabel(round)
+            const rankText = isRankedModeEntry(round) ? getRankResultText(round) : "—"
+            const isSelected = selectedRound?.id === round.id
+            return (
+              <li key={round.id}>
+                <button
+                  type="button"
+                  className={`historyHub-row ${isSelected ? "isSelected" : ""}`.trim()}
+                  data-mode={tone}
+                  aria-pressed={isSelected}
+                  aria-describedby={`historyHub-row-mode-${round.id}`}
+                  aria-label={`${playedAt}, ${formatNumber(round.score)} score, ${formatPercent(round.accuracyPercent)} accuracy, ${formatNumber(round.hits)} hits, ${formatNumber(round.misses)} misses, ${isRankedModeEntry(round) ? getRankResultText(round) : "no rank change"}`}
+                  onClick={() => handleSelectRound(round.id, { revealCard: true })}
+                >
+                  <span className="historyHub-rowMode" id={`historyHub-row-mode-${round.id}`}>
+                    <ModeEmblem tone={tone} size={32} />
+                    <span>{modeLabel}</span>
+                    {isSelected ? <em className="historyHub-selectedTag">Viewing</em> : null}
+                  </span>
+                  <time className="historyHub-rowTime" dateTime={round.playedAtIso || undefined}>{playedAt}</time>
+                  <span className="historyHub-rowScoreCell">
+                    <strong className="historyHub-rowScore">{formatNumber(round.score)}</strong>
+                    <span className="historyHub-bar" aria-hidden="true">
+                      <i style={{ width: `${Math.max(0, Math.min(100, ((Number(round.score) || 0) / topScore) * 100))}%` }} />
+                    </span>
+                  </span>
+                  <b className={`historyHub-rowRank ${getRankResultToneClassName(round)}`}>{rankText}</b>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+    </section>
+  )
 
   return (
     <div className="pageCenter historyPageScene">
-      <section className="cardWide historyPageCard">
-        <CommandHeader
-          routeId="history"
-          eyebrow="Replay archive"
-          title="Match history"
-          subtitle="See the shape of your progress, then inspect every run."
-          status={(
-            <span className="historyArchiveCount">
-              <ClockCounterClockwise weight="bold" aria-hidden="true" />
-              <strong>{formatNumber(resolvedTotalRoundCount)}</strong>
-              <small>saved rounds</small>
-            </span>
-          )}
-        />
+      <div className="historyHub" data-view={view}>
+        <header className="historyHub-head">
+          <h1>History</h1>
+          {hasHistory ? (
+            <>
+              <div className="historyHub-tabs" role="group" aria-label="History view">
+                {HISTORY_VIEWS.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={view === option.id}
+                    onClick={() => setView(option.id)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <div className="historyHub-modes" role="group" aria-label="Filter by mode">
+                {MODE_FILTERS.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    data-mode={option.id}
+                    aria-pressed={modeFilter === option.id}
+                    onClick={() => handleModeFilter(option.id)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : null}
+          <span className="historyHub-count">
+            <ClockCounterClockwise weight="bold" aria-hidden="true" />
+            <strong>{formatNumber(resolvedTotalRoundCount)}</strong>
+            <small>saved rounds</small>
+          </span>
+        </header>
 
         {!hasHistory ? (
           <section className="historyEmptyState" role="status" aria-live="polite">
@@ -474,154 +587,46 @@ export default function HistoryPage({
             </div>
           </section>
         ) : (
-          <div className="historyContent">
-            <HistoryTrajectory rounds={historyRows} />
-
-            {highlightCards.length > 0 ? (
-              <section className="historyHighlightsSection" aria-label="Round highlights">
-                <div className="historySectionHeader">
-                  <h2 className="historySectionTitle">Highlights</h2>
-                </div>
-                <div className="historyHighlightsGrid">
-                  {highlightCards.map((card) => (
-                    <HighlightCard
-                      key={`${card.eyebrow}-${card.title}-${card.value}`}
-                      eyebrow={card.eyebrow}
-                      title={card.title}
-                      value={card.value}
-                      meta={card.meta}
-                      stats={card.stats}
-                      tone={card.tone}
-                    />
-                  ))}
-                </div>
-              </section>
-            ) : null}
-
-            <section className="historyLogSection" aria-label="Full match log">
-              <div className="historySectionHeader">
-                <h2 className="historySectionTitle">Full log</h2>
-              </div>
-
-              <div className="historyTableWrap">
-                <table className="table helpTable historyTable">
-                  <thead>
-                    <tr>
-                      <th>Played</th>
-                      <th>Mode</th>
-                      <th className="historyNumericColumn">Score</th>
-                      <th className="historyNumericColumn">Hits</th>
-                      <th className="historyNumericColumn">Misses</th>
-                      <th className="historyNumericColumn">Accuracy</th>
-                      <th className="historyNumericColumn">Coins</th>
-                      <th className="historyNumericColumn">XP</th>
-                      <th className="historyNumericColumn">Rank result</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {historyRows.map((round) => {
-                      const rowMarkers = getRoundMarkers(round, historySnapshot)
-
-                      return (
-                        <tr key={round.id} className="historyTableRow">
-                          <td className="historyPlayedCell">
-                            <div className="historyPlayedPrimary">{getPlayedAtLabel(round)}</div>
-                            {rowMarkers.length > 0 ? (
-                              <div className="historyRowMarkers" aria-label="Round highlights">
-                                {rowMarkers.map((marker) => (
-                                  <span key={marker} className="historyRowMarker">
-                                    {marker}
-                                  </span>
-                                ))}
-                              </div>
-                            ) : null}
-                          </td>
-                          <td>
-                            <span className={`historyModeBadge ${getModeToneClassName(round)}`}>
-                              {getModeLabelFromHistoryEntry(round)}
-                            </span>
-                          </td>
-                          <td className="historyNumericCell historyScoreCell">{formatNumber(round.score)}</td>
-                          <td className="historyNumericCell">{formatNumber(round.hits)}</td>
-                          <td className="historyNumericCell">{formatNumber(round.misses)}</td>
-                          <td className="historyNumericCell historyAccuracyCell">
-                            {formatPercent(round.accuracyPercent)}
-                          </td>
-                          <td className="historyNumericCell">{isPracticeRound(round) ? "—" : formatNumber(round.coinsEarned)}</td>
-                          <td className="historyNumericCell">{isPracticeRound(round) ? "—" : formatNumber(round.xpEarned ?? 0)}</td>
-                          <td className="historyNumericCell">
-                            <span className={`historyRankBadge ${getRankResultToneClassName(round)}`}>
-                              {getRankResultText(round)}
-                            </span>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="historyRoundDeck" aria-label="Match cards">
-                {historyRows.map((round) => (
-                  <HistoryRoundCard
-                    key={round.id}
-                    round={round}
-                    markers={getRoundMarkers(round, historySnapshot)}
-                  />
-                ))}
-              </div>
-
-              {canLoadMoreHistory ? (
-                <div className="historyPagination">
-                  <button
-                    type="button"
-                    className="secondaryButton"
-                    onClick={handleLoadMoreHistory}
-                    disabled={isLoadingMoreHistory}
-                  >
-                    {isLoadingMoreHistory ? "Loading older rounds..." : "Load older rounds"}
-                  </button>
-                  {historyLoadError ? (
-                    <p className="historyPaginationError" role="alert">
-                      {historyLoadError}
+          <div className="historyHub-body">
+            {view === "trends" ? (
+              <section className="historyHub-trend" aria-label="Trends">
+                <HistoryTrajectory rounds={filteredRows} selectedRound={selectedRound} onSelect={setSelectedRoundId} />
+                {trend.recentSampleSize >= 3 ? (
+                  <div className="historyHub-trendStrip" aria-label="Recent performance trend">
+                    <p className="historyHub-trendLabel">
+                      Last {trend.recentSampleSize} rounds
                     </p>
-                  ) : null}
-                </div>
-              ) : null}
-            </section>
-
-            {historySnapshot.recentSampleSize >= 3 ? (
-              <section className="historyTrendStrip" aria-label="Recent performance trend">
-                <p className="historyTrendLabel">
-                  Last {historySnapshot.recentSampleSize} rounds
-                </p>
-                <div className="historyTrendStats">
-                  <span className="historyTrendStat">
-                    <span className="historyTrendStatLabel">Avg score</span>
-                    <strong className="historyTrendStatValue">
-                      {formatNumber(historySnapshot.recentAverageScore)}
-                    </strong>
-                  </span>
-                  <span className="historyTrendStat">
-                    <span className="historyTrendStatLabel">Avg accuracy</span>
-                    <strong className="historyTrendStatValue">
-                      {formatPercent(historySnapshot.recentAccuracyPercent)}
-                    </strong>
-                  </span>
-                  {historySnapshot.recentRankedSampleSize > 0 ? (
-                    <span className="historyTrendStat">
-                      <span className="historyTrendStatLabel">Net RR</span>
-                      <strong className={`historyTrendStatValue ${historySnapshot.recentRankDelta > 0 ? "isTrendPositive" : historySnapshot.recentRankDelta < 0 ? "isTrendNegative" : ""}`}>
-                        {historySnapshot.recentRankDelta > 0 ? "+" : ""}{historySnapshot.recentRankDelta} RR
-                      </strong>
-                    </span>
-                  ) : null}
-                </div>
+                    <div className="historyHub-trendStats">
+                      <span className="historyHub-trendStat">
+                        <span className="historyHub-trendStatLabel">Avg score</span>
+                        <strong className="historyHub-trendStatValue">
+                          {formatNumber(trend.recentAverageScore)}
+                        </strong>
+                      </span>
+                      <span className="historyHub-trendStat">
+                        <span className="historyHub-trendStatLabel">Avg accuracy</span>
+                        <strong className="historyHub-trendStatValue">
+                          {formatPercent(trend.recentAccuracyPercent)}
+                        </strong>
+                      </span>
+                      {trend.recentRankedSampleSize > 0 ? (
+                        <span className="historyHub-trendStat">
+                          <span className="historyHub-trendStatLabel">Net RR</span>
+                          <strong className={`historyHub-trendStatValue ${trend.recentRankDelta > 0 ? "isTrendPositive" : trend.recentRankDelta < 0 ? "isTrendNegative" : ""}`}>
+                            {trend.recentRankDelta > 0 ? "+" : ""}{trend.recentRankDelta} RR
+                          </strong>
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
               </section>
             ) : null}
+            {selectedCard}
+            {roundLog}
           </div>
         )}
-      </section>
+      </div>
     </div>
   )
 }

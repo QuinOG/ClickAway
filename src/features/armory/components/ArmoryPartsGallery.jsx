@@ -89,7 +89,7 @@ const REPORT_LABELS = {
 
 function formatReportValue(key, value) {
   if (key === "miss") return value === "0" ? "0 points" : `${value.replace("-", "")} point${value === "-1" ? "" : "s"}`
-  if (key === "combo") return `${value.replace("every ", "")} hits`
+  if (key === "combo") return `${value.replace("every ", "")}-hit streak`
   if (key === "shrink") return `${((1 - Number(value.replace("x", ""))) * 100).toFixed(1)}% / hit`
   if (key === "starting") return `${value} per power`
   return value
@@ -155,6 +155,7 @@ function ChargeRhythm({ candidate, installed, multiplier }) {
 export default function ArmoryPartsGallery({
   tone = "",
   galleryLabel = "Parts",
+  tabId,
   parts = [],
   playerLevel = 1,
   installedPartId = "",
@@ -166,6 +167,9 @@ export default function ArmoryPartsGallery({
   chargeMultiplier = null,
   onPreviewPart = null,
   onSelectPart = null,
+  highlightedPartId = null,
+  canFocusHighlightedPart = true,
+  onClearHighlightedPart = null,
 }) {
   const cardRefs = useRef({})
   const installedPart = parts.find((part) => part.id === installedPartId) ?? null
@@ -179,14 +183,27 @@ export default function ArmoryPartsGallery({
   const isUnlockedHere = (partId) => unlockedParts.some((part) => part.id === partId)
   const tabStopPartId = isUnlockedHere(rovingPartId)
     ? rovingPartId
-    : isUnlockedHere(installedPartId)
-      ? installedPartId
-      : unlockedParts[0]?.id ?? null
+    : isUnlockedHere(highlightedPartId)
+      ? highlightedPartId
+      : isUnlockedHere(installedPartId)
+        ? installedPartId
+        : unlockedParts[0]?.id ?? null
   // Selection is deliberate: moving the pointer or keyboard focus never swaps it.
   const [selectedPartId, setSelectedPartId] = useState(null)
   const [confirmed, setConfirmed] = useState(null)
+  const effectiveSelectedPartId = selectedPartId
+    ?? (highlightedPartId && isUnlockedHere(highlightedPartId) ? highlightedPartId : null)
+
+  useEffect(() => {
+    if (!highlightedPartId || !canFocusHighlightedPart) return
+    const card = cardRefs.current[highlightedPartId]
+    if (!card) return
+    card.scrollIntoView?.({ behavior: "smooth", block: "center", inline: "nearest" })
+    if (!card.disabled) card.focus?.({ preventScroll: true })
+  }, [canFocusHighlightedPart, highlightedPartId])
+
   const candidateParts = unlockedParts.filter((part) => part.id !== installedPartId)
-  const featuredPart = candidateParts.find((part) => part.id === selectedPartId)
+  const featuredPart = candidateParts.find((part) => part.id === effectiveSelectedPartId)
     ?? candidateParts[0]
     ?? null
   const featuredChips = featuredPart?.effects ? getModuleDeltaChips(featuredPart, installedPart) : []
@@ -205,6 +222,7 @@ export default function ArmoryPartsGallery({
 
   const installPart = (partId) => {
     onSelectPart?.(null)
+    onClearHighlightedPart?.()
     const rows = getCandidateRules ? getSwapImpact(currentRules, getCandidateRules(partId)) : []
     setConfirmed({ partId, rows })
     setSelectedPartId(null)
@@ -242,8 +260,10 @@ export default function ArmoryPartsGallery({
   return (
     <div
       className="armoryPartsGallery"
-      role="group"
-      aria-label={galleryLabel}
+      id={tabId ? "power-key-gallery" : undefined}
+      role={tabId ? "tabpanel" : "group"}
+      aria-labelledby={tabId}
+      aria-label={tabId ? undefined : galleryLabel}
       onKeyDown={handleGalleryKeyDown}
     >
       {confirmedPart ? (
@@ -296,6 +316,7 @@ export default function ArmoryPartsGallery({
         {parts.map((part) => {
           const isLocked = playerLevel < part.unlockLevel
           const isInstalled = part.id === installedPartId
+          const isHighlighted = part.id === highlightedPartId
           const stateLabel = getPartStateLabel({ part, isLocked, isInstalled })
           const visualState = getPartVisualState({ part, isLocked, isInstalled })
 
@@ -306,13 +327,15 @@ export default function ArmoryPartsGallery({
               ref={(element) => { cardRefs.current[part.id] = element }}
               data-part-id={part.id}
               data-armory-state={visualState}
-              className={`armoryPartCard tone-${tone} ${isInstalled ? "isInstalled" : ""} ${isLocked ? "isLocked" : ""} ${!confirmedPart && part.id === featuredPart?.id ? "isFeatured" : ""}`}
+              data-highlighted={isHighlighted ? "true" : undefined}
+              className={`armoryPartCard tone-${tone} ${isInstalled ? "isInstalled" : ""} ${isLocked ? "isLocked" : ""} ${!confirmedPart && part.id === featuredPart?.id ? "isFeatured" : ""} ${isHighlighted ? "isHighlighted" : ""}`}
               aria-label={isLocked ? `${part.label}: ${stateLabel}` : undefined}
               disabled={isLocked}
               tabIndex={isLocked ? undefined : (part.id === tabStopPartId ? 0 : -1)}
               aria-pressed={isInstalled}
               onFocus={() => setRovingPartId(part.id)}
               onClick={() => {
+                if (highlightedPartId && part.id !== highlightedPartId) onClearHighlightedPart?.()
                 onSelectPart?.(isInstalled ? null : part.id)
                 setSelectedPartId(part.id)
                 setConfirmed(isInstalled ? { partId: part.id, rows: [] } : null)

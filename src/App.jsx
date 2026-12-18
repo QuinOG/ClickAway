@@ -1,5 +1,5 @@
 import { lazy, useCallback, useEffect, useState } from "react"
-import { Navigate, Route, Routes } from "react-router-dom"
+import { Navigate, Route, Routes, useLocation } from "react-router-dom"
 import { MotionConfig } from "motion/react"
 
 import { isValidModeId } from "./app/appAccountStateHelpers.js"
@@ -51,14 +51,15 @@ function SessionLoadingScreen() {
       </div>
       <img className="sessionArrivalMark" src="/brand/clickaway-mark.png" alt="" width="128" height="128" decoding="async" />
       <span className="sessionArrivalEyebrow">Precision Arena</span>
-      <h1 id="session-arrival-title">Calibrating your session</h1>
-      <p>Restoring your competitor profile and arena settings…</p>
+      <h1 id="session-arrival-title">Opening ClickAway</h1>
+      <p>Loading your profile and settings…</p>
       <span className="sessionProgress" aria-hidden="true"><span /></span>
     </main>
   )
 }
 
 export default function App() {
+  const { state } = useLocation()
   const { preferences } = useFeedbackPreferences()
   const [gamePhase, setGamePhase] = useState(ROUND_PHASE.READY)
   const {
@@ -235,6 +236,7 @@ export default function App() {
             playerName={playerUsername}
             profileImageSrc={equippedProfileImage?.imageSrc}
             profileImageClassName={equippedProfileImage?.effectClass}
+            equippedProfileImage={equippedProfileImage}
             showArmoryUnlockBadge={showArmoryUnlockBadge}
             pendingDuelCount={pendingDuelCount}
           />
@@ -352,6 +354,7 @@ export default function App() {
           element={
             <ProtectedRoute isAuthed={isAuthed}>
               <ShopPage
+                locationState={state}
                 playerName={playerUsername}
                 coins={coins}
                 ownedItems={ownedItemIds}
@@ -370,6 +373,10 @@ export default function App() {
           element={
             <ProtectedRoute isAuthed={isAuthed}>
               <HistoryPage
+                onModeChange={handleModeChange}
+                pilotPortrait={equippedProfileImage?.pilotPortrait}
+                playerName={playerUsername}
+                currentRank={rankProgress}
                 roundHistory={roundHistory}
                 totalRoundCount={totalRoundCount}
                 careerBestScore={lifetimeStats?.bestSingleScore ?? null}
@@ -384,9 +391,12 @@ export default function App() {
             <ProtectedRoute isAuthed={isAuthed}>
               <LeaderboardPage
                 isAuthed={isAuthed}
+                onModeChange={handleModeChange}
+                currentPlayerStats={playerLeaderboardStats}
                 currentUserId={playerUserId}
                 currentUsername={playerUsername}
                 currentRankProgress={rankProgress}
+                currentPilotPortrait={equippedProfileImage?.pilotPortrait}
                 roundHistory={roundHistory}
               />
             </ProtectedRoute>
@@ -397,7 +407,7 @@ export default function App() {
           path={APP_ROUTE.DUELS}
           element={
             <ProtectedRoute isAuthed={isAuthed}>
-              <ChallengesPage currentUserId={playerUserId} currentUsername={playerUsername} />
+              <ChallengesPage currentUserId={playerUserId} currentUsername={playerUsername} currentPilotPortrait={equippedProfileImage?.pilotPortrait} />
             </ProtectedRoute>
           }
         />
@@ -409,12 +419,12 @@ export default function App() {
               <ProfilePage
                 onLogout={handleLogout}
                 playerName={playerUsername}
-                coins={coins}
                 levelProgress={levelProgress}
                 rankProgress={rankProgress}
                 roundHistory={roundHistory}
                 lifetimeStats={lifetimeStats}
                 loadoutStats={loadoutStats}
+                savedLoadouts={savedLoadouts}
                 equippedProfileImage={equippedProfileImage}
                 achievementStats={achievementStats}
                 persistedAchievementIds={unlockedAchievementIds}

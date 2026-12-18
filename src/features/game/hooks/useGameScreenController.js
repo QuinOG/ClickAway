@@ -1764,6 +1764,8 @@ export function useGameScreenController({
       countdownValue,
       modeId: roundMode.id,
       modeLabel: roundMode.label,
+      durationSeconds: roundMode.durationSeconds,
+      isTimedRound: roundMode.isTimedRound,
       loadoutName: roundMode.loadoutSnapshot?.loadoutName
         ?? roundStartLoadoutSnapshot?.loadoutName
         ?? resolvedLoadout?.name

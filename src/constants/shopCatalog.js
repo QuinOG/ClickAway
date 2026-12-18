@@ -42,6 +42,17 @@ function createArenaThemeItem({
   }
 }
 
+// "Pilot Portrait" follows the username. Each pilot below is a free, built-in
+// pick shown inside the Pilot Portrait card, not as its own shop sticker.
+export const PILOT_PORTRAIT_ITEM_ID = "profile_default"
+const PILOT_PORTRAIT_VARIANTS = [
+  { key: "helmet", name: "Helmet Pilot", description: "Visor down, ready for the next lane." },
+  { key: "goggles", name: "Goggles Pilot", description: "Wind-burned goggles and a steady aim." },
+  { key: "hood", name: "Hood Pilot", description: "Quiet in the queue, loud on the board." },
+  { key: "knight", name: "Knight Pilot", description: "Armored up for ranked." },
+  { key: "headset", name: "Headset Pilot", description: "Calls every shot before it lands." },
+]
+
 function createProfileImageItem({
   id,
   name,
@@ -51,6 +62,7 @@ function createProfileImageItem({
   shopImageScale = 100,
   description,
   builtIn = false,
+  pilotPortrait = "",
 }) {
   return {
     id,
@@ -62,6 +74,7 @@ function createProfileImageItem({
     shopImageScale,
     description,
     builtIn,
+    ...(pilotPortrait ? { pilotPortrait, pilotVariantOf: PILOT_PORTRAIT_ITEM_ID } : {}),
   }
 }
 
@@ -253,13 +266,22 @@ export const SHOP_CATEGORIES = [
     description: "Equip portraits for your player profile card.",
     items: [
       createProfileImageItem({
-        id: "profile_default",
+        id: PILOT_PORTRAIT_ITEM_ID,
         name: "Pilot Portrait",
         cost: 0,
         builtIn: true,
         effectClass: "profile-image-default",
-        description: "Illustrated arena pilot, styled from your username.",
+        description: "Start as Knight or pick any pilot for free.",
       }),
+      ...PILOT_PORTRAIT_VARIANTS.map(({ key, name, description }) => createProfileImageItem({
+        id: `profile_pilot_${key}`,
+        name,
+        cost: 0,
+        builtIn: true,
+        effectClass: "profile-image-default",
+        pilotPortrait: key,
+        description,
+      })),
       createProfileImageItem({
         id: "profile_racoon",
         name: "Raccoon Scout",
@@ -272,59 +294,61 @@ export const SHOP_CATEGORIES = [
       }),
       createProfileImageItem({
         id: "profile_lock",
-        name: "Secure Lock",
+        name: "Brick",
         cost: 100,
         effectClass: "profile-image-lock",
-        imageSrc: "/skins/lock.png",
+        imageSrc: "/skins/brick.png",
         shopImageScale: 100,
-        description:
-          "A no-compromise defense mindset.",
+        description: "A bulldog bouncer with a chipped tusk and a strict guest list.",
       }),
       createProfileImageItem({
         id: "profile_heart",
-        name: "Heart Pulse",
+        name: "Riot",
         cost: 100,
         effectClass: "profile-image-heart",
-        imageSrc: "/skins/heart.png",
+        imageSrc: "/skins/riot.png",
         shopImageScale: 100,
-        description:
-          "A bright heart icon with warm glow accents.",
+        description: "An axolotl who starts the encore before the show.",
       }),
       createProfileImageItem({
         id: "profile_ghost",
-        name: "Phantom Drift",
+        name: "Hex",
         cost: 100,
         effectClass: "profile-image-ghost",
-        imageSrc: "/skins/ghost.png",
+        imageSrc: "/skins/hex.png",
         shopImageScale: 100,
-        description:
-          "A mischievous ghost portrait, haunting arcade style.",
+        description: "A crow who trades secrets for shiny things.",
       }),
       createProfileImageItem({
         id: "profile_grape",
-        name: "Grape Burst",
+        name: "Volt",
         cost: 100,
         effectClass: "profile-image-grape",
-        imageSrc: "/skins/grape.png",
+        imageSrc: "/skins/volt.png",
         shopImageScale: 100,
-        description:
-          "A juicy grape cluster badge with bold color depth.",
+        description: "A chameleon racer who changes colors at every turn.",
       }),
       createProfileImageItem({
         id: "profile_flashlight",
-        name: "Night Beam",
+        name: "Lumen",
         cost: 100,
         effectClass: "profile-image-flashlight",
-        imageSrc: "/skins/flashlight.png",
+        imageSrc: "/skins/lumen.png",
         shopImageScale: 100,
-        description:
-          "A tactical flashlight portrait casting a focused beam.",
+        description: "A moth navigator who brought her own moon.",
       }),
     ],
   },
 ]
 
 export const SHOP_ITEMS = SHOP_CATEGORIES.flatMap((category) => category.items)
+
+export const PILOT_PORTRAIT_ITEMS = SHOP_ITEMS.filter((item) => item.pilotVariantOf === PILOT_PORTRAIT_ITEM_ID)
+
+/** Items that get their own sticker on the shop shelf (pilot picks live inside Pilot Portrait). */
+export function isShopShelfItem(item) {
+  return Boolean(item) && !item.pilotVariantOf
+}
 
 export const SHOP_ITEMS_BY_ID = Object.fromEntries(
   SHOP_ITEMS.map((item) => [item.id, item])

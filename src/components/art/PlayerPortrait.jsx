@@ -1,27 +1,18 @@
-const PORTRAITS = ["helmet", "goggles", "hood", "knight", "headset"]
-const RIVALS = { nova: 0, orbit: 1, kestrel: 2, prism: 3, vector: 4 }
+import { getDefaultPilotPortraitKey, getPilotPortraitSrc, isPilotPortraitKey } from "../../constants/pilotPortraits.js"
 
-function hashName(name) {
-  let hash = 2166136261
-  for (const char of String(name).toLowerCase()) {
-    hash ^= char.charCodeAt(0)
-    hash = Math.imul(hash, 16777619)
-  }
-  return hash >>> 0
-}
-
-export default function PlayerPortrait({ name = "Player", size = 48, className = "", title }) {
-  const normalizedName = String(name).toLowerCase()
-  const type = Object.hasOwn(RIVALS, normalizedName) ? RIVALS[normalizedName] : hashName(name) % PORTRAITS.length
+/* A pilot portrait. `portrait` is a picked pilot key; without one the username picks. */
+export default function PlayerPortrait({ name = "Player", portrait, size = 48, className = "", title }) {
+  const key = isPilotPortraitKey(portrait) ? portrait : getDefaultPilotPortraitKey(name)
   return (
     <img
       className={`playerPortrait ${className}`.trim()}
-      src={`/art/portraits/${PORTRAITS[type]}.png`}
+      src={getPilotPortraitSrc(key)}
       width={size}
       height={size}
       alt={title || ""}
       title={title}
       aria-hidden={title ? undefined : "true"}
+      data-pilot-portrait={key}
       decoding="async"
       draggable="false"
     />

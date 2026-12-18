@@ -3,7 +3,7 @@ import { PowerupGlyph } from "../../buildcraft/loadoutBuildcraftGlyphIcons.jsx"
 // The cadence timeline (Phase 6): a streak ruler from 1 to CADENCE_MAX_STREAK
 // with a marker wherever each racked tool charges. awardEvery arrives already
 // recomputed with the build's powerupAwardMultiplier (buildRoundRules), so the
-// ruler is the primary cadence display, not the "Every N streak" text.
+// ruler shows the same intervals as the power keys.
 
 export const CADENCE_MAX_STREAK = 20
 
@@ -33,7 +33,7 @@ export default function ArmoryCadenceTimeline({
   return (
     <section className="armoryCadenceTimeline" aria-label="Charge cadence timeline">
       <header className="armoryCadenceHeader">
-        <span className="armoryCadenceTitle">Powerup charges</span>
+        <span className="armoryCadenceTitle">Power charges</span>
         <span className="armoryCadenceScale">
           {startingCharges > 0 ? `+${startingCharges} charge at start · ` : ""}
           streak 1–{CADENCE_MAX_STREAK}

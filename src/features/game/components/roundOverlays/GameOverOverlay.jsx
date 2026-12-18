@@ -1,4 +1,4 @@
-import { CoinIcon, GemIcon, PartEmblem, PowerEmblem } from "../../../../components/art/GameIcons.jsx"
+import { CoinIcon, GemIcon, ModeEmblem, PartEmblem, PowerEmblem } from "../../../../components/art/GameIcons.jsx"
 import { motion } from "motion/react"
 import { useEffect, useMemo, useRef } from "react"
 import { Link } from "react-router-dom"
@@ -11,6 +11,7 @@ import { getNextRoundGoal } from "../../../../utils/nextRoundGoal.js"
 import { SHOP_ITEMS } from "../../../../constants/shopCatalog.js"
 import { getNewlyAffordableShopItem } from "../../../../utils/shopUtils.js"
 import { useCountUpNumber, usePrefersReducedMotion } from "./gameRoundOverlayMotionHooks.js"
+import "./hotStreakResults.css"
 
 const MotionDiv = motion.div
 const MotionSection = motion.section
@@ -24,20 +25,11 @@ function getCardVariants(prefersReducedMotion) {
     }
   }
 
+  // The poster's own layers pop in (hotStreakResults.css), so the card only fades.
   return {
-    hidden: { opacity: 0, y: 64, scale: 0.88 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: { duration: 0.35, ease: "easeOut" },
-    },
-    exit: {
-      opacity: 0,
-      y: -24,
-      scale: 0.97,
-      transition: { duration: 0.22, ease: [0.4, 0, 1, 1] },
-    },
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { duration: 0.2, ease: "easeOut" } },
+    exit: { opacity: 0, y: -16, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } },
   }
 }
 
@@ -64,6 +56,8 @@ function formatReactionTime(value) {
   return `${Math.round(normalizedValue)} ms`
 }
 
+const MODE_EMBLEM_TONES = { easy: "practice", normal: "casual", hard: "ranked" }
+
 const clampRating = (value) => Math.max(0, Math.min(10, Math.round(value)))
 
 function getRoundGrade(average) {
@@ -83,8 +77,8 @@ function getPerformanceStats({ accuracy, bestStreak, avgReactionMs, bestReaction
   const stats = [
     { label: "Accuracy", value: accuracy, rating: clampRating(accuracyValue / 10) },
     { label: "Streak", value: bestStreak, rating: clampRating(bestStreak / 2) },
-    { label: "Avg speed", value: formatReactionTime(avgReactionMs), rating: avgMs > 0 ? clampRating((650 - avgMs) / 45) : 0 },
-    { label: "Fastest", value: formatReactionTime(bestReactionMs), rating: bestMs > 0 ? clampRating((520 - bestMs) / 35) : 0 },
+    { label: "Avg reaction", value: formatReactionTime(avgReactionMs), rating: avgMs > 0 ? clampRating((650 - avgMs) / 45) : 0 },
+    { label: "Best reaction", value: formatReactionTime(bestReactionMs), rating: bestMs > 0 ? clampRating((520 - bestMs) / 35) : 0 },
     { label: "Vs best", value: normalizedBest ? `${Math.round((score / normalizedBest) * 100)}%` : "New", rating: normalizedBest ? clampRating((score / normalizedBest) * 10) : 10 },
   ]
   return stats
@@ -155,6 +149,7 @@ export function GameOverOverlay({
   roundRankDelta = 0,
   rankEventLabel = null,
   placementLabel = null,
+  recordingDuel = false,
   roundSaveStatus = "idle",
   roundSaveError = "",
   roundSaveNote = "",
@@ -212,14 +207,16 @@ export function GameOverOverlay({
   const tone = getGameOverTone({ hits, misses, accuracy, bestStreak })
   useEffect(() => {
     const timeoutId = window.setTimeout(
-      () => primaryActionRef.current?.focus(),
+      () => primaryActionRef.current?.focus({ preventScroll: true }),
       prefersReducedMotion ? 0 : 400
     )
     return () => window.clearTimeout(timeoutId)
   }, [prefersReducedMotion])
 
+  // Matches the poster's score count: starts with the pop, eases out over 550 ms.
   const animatedScore = useCountUpNumber(score, {
-    durationMs: 400,
+    durationMs: 550,
+    delayMs: 200,
     disabled: prefersReducedMotion,
   })
   const stats = getPerformanceStats({ accuracy, bestStreak, avgReactionMs, bestReactionMs, score, bestScore })
@@ -237,54 +234,93 @@ export function GameOverOverlay({
     if (!events.length && nowAffordableItem) events.push(<span key="shop" className="gameOverNowAffordable">Now affordable: {nowAffordableItem.name} · <Link to="/shop" aria-label={`Open Shop to buy ${nowAffordableItem.name}`}>Shop</Link></span>)
   }
 
+  const mode = getModeById(selectedModeId)
+  const modeTag = mode?.isTimedRound && mode.durationSeconds ? `${modeLabel} / ${mode.durationSeconds} sec` : modeLabel
+  const posterStats = [
+    { label: "Accuracy", value: accuracy },
+    { label: "Best streak", value: formatNumber(bestStreak) },
+    { label: "Avg reaction", value: formatReactionTime(avgReactionMs) },
+    { label: "Grade", value: grade },
+  ]
+  const hasSecondaryAction = Boolean(secondaryActionLabel && onSecondaryAction)
+
+  // Hot streak 01 results, docs/mockups/loop-round-3.html. Visible text is the
+  // poster copy; hidden copy keeps the plain-language result for screen readers.
   return (
-    <MotionSection className={`gameOverCard resultCeremony difficultyMood-${selectedModeId} gameOverTone-${tone} ${isNewBestScore ? "isPersonalBest" : ""}`}
+    <MotionSection
+      className={`gameOverCard hotStreakResults difficultyMood-${selectedModeId} gameOverTone-${tone} ${isNewBestScore ? "isPersonalBest" : ""} ${prefersReducedMotion ? "" : "isAnimated"}`}
       aria-labelledby="game-over-title" variants={cardVariants} initial="hidden" animate="visible" exit="exit">
-      <header className="gameOverHeader">
-        <p className="gameOverEyebrow">{modeLabel}</p>
-        <h2 id="game-over-title" className="gameOverTitle">Round Complete</h2>
-      </header>
-      <div className="gameOverScorePanel" aria-label={`Final score ${score}`}>
-        <p className="gameOverScoreLabel">Final score</p>
-        <p className="gameOverScoreValue" aria-hidden="true">{formatNumber(animatedScore)}</p>
+      <div className="hsrBackdrop" aria-hidden="true">
+        <div className="hsrStreak" />
+        <div className="hsrBlast" />
+        <div className="hsrResultFlash" />
       </div>
-      <div className="resultStanding">
-        <p className="resultGrade" aria-label={`Round grade ${grade}`}><span>Grade</span><strong>{grade}</strong></p>
-        <div><p className="resultStandingLabel">{isNewBestScore ? "New personal best" : "Keep climbing"}</p><p className="resultBest">{isNewBestScore ? `+${formatNumber(score - bestScore)} over your previous best` : `Personal best ${formatNumber(bestScore)}`}</p></div>
-      </div>
-      {showRoundRewards && !isPracticeMode ? (
-        <div className="gameOverRewards" aria-label="Round rewards">
-          {allowsCoinRewards ? <span className={`gameOverReward isCoins ${isRoundSaved ? "" : "isPending"}`}><CoinIcon size={28} /><strong>+{formatNumber(roundCoinsEarned)}</strong><small>coins{isRoundSaved ? null : <span className="resultPendingTag"> pending</span>}</small></span> : null}
-          {allowsLevelProgression ? <span className={`gameOverReward isXp ${isRoundSaved ? "" : "isPending"}`}><GemIcon size={28} /><strong>+{formatNumber(roundXpEarned)}</strong><small>XP{isRoundSaved ? null : <span className="resultPendingTag"> pending</span>}</small></span> : null}
-          {allowsLevelProgression ? <XpTally level={playerLevel} xpIntoLevel={playerXpIntoLevel} earned={roundXpEarned} prefersReducedMotion={prefersReducedMotion} /> : null}
-          {allowsRankProgression ? <span className="resultRank">{isRoundSaved && !placementLabel ? `${roundRankDelta > 0 ? "+" : ""}${formatNumber(roundRankDelta)} RR` : ""}</span> : null}
-          <span className="resultSave" role="status">{!isRoundSaved ? "Saving round…" : ""}</span>
-        </div>
-      ) : null}
-      {events.length ? <div className="resultEvents" aria-label="Round events">{events.slice(0, 2).map((event) => <p key={event.key}>{event}</p>)}</div> : null}
-      {isRoundSaved && unlockedPart ? (
-        <div className="resultUnlock">
-          {unlockedPart.kind === "power" ? <PowerEmblem powerupId={unlockedPart.id} size={68} /> : <PartEmblem partId={unlockedPart.id} slotId={unlockedPart.slotId} size={68} />}
-          <div><p className="resultUnlockLabel">New Armory part</p><strong>{unlockedPart.label}</strong></div>
-          <Link className="resultEquip" to={unlockedPart.kind === "power" ? "/armory?step=hotbar&powerSlot=1" : `/armory?step=passives&lane=${encodeURIComponent(unlockedPart.slotId)}`} aria-label={`Unlocked ${unlockedPart.label}. Open Armory`}>Open Armory <span aria-hidden="true">›</span></Link>
-        </div>
-      ) : null}
-      {isPracticeMode ? <p className="gameOverPracticeNote">{isRoundSaved ? "Practice result recorded." : "Practice round complete."} No coins, XP, or RR earned.</p> : null}
-      {(isRoundSaved || roundSaveStatus === "idle") && roundSaveNote ? <p className="gameOverPracticeNote" role={isRoundSaved ? "status" : undefined}>{roundSaveNote}</p> : null}
-      {roundSaveStatus === "failed" ? <p className="gameOverSaveStatus isFailed" role="alert">This round couldn't be saved, so its rewards weren't added.{roundSaveError ? ` ${roundSaveError}` : ""}</p> : null}
-      <div className="gameOverActions">
-        <p className="gameOverNextGoal" data-goal={nextRoundGoal?.kind}>Next round · {nextRoundGoal?.text || `Push for ${formatNumber(Math.max(score, bestScore) + 1)} points`}</p>
-        <button ref={primaryActionRef} className="primaryButton primaryButton-lg" type="button" onClick={onPrimaryAction}>{primaryActionLabel}</button>
-        <div className="resultFooter">
-          <details className="resultDetails">
-            <summary>Round details <span aria-hidden="true">+</span></summary>
-            <div className="resultBreakdown">
-              <p>{formatCount(hits, "hit", "hits")} · {formatCount(misses, "miss", "misses")} · {formatCount(bullseyes, "bullseye", "bullseyes")} · {formatNumber(goldHits)} gold</p>
-              {loadoutSnapshot?.loadoutName ? <p>{loadoutSnapshot.loadoutName}{resolvedLoadoutPresentation?.titleLine ? ` · ${resolvedLoadoutPresentation.titleLine}` : ""}</p> : null}
-              <OutcomeInstruments stats={stats} />
+      <div className="hsrPanel">
+        <p className="hsrTag gameOverEyebrow"><ModeEmblem tone={MODE_EMBLEM_TONES[selectedModeId]} size={28} />{modeTag}</p>
+        <div className="hsrRace">
+          <div className="hsrHeadline">
+            <h2 id="game-over-title" className="hsrTitle" aria-label="Round Complete">
+              <span aria-hidden="true">{isNewBestScore ? "New best!" : "Round complete"}</span>
+            </h2>
+            <div className="hsrScore gameOverScorePanel" aria-label={`Final score ${score}`}>
+              <p className="hsrScoreValue gameOverScoreValue" aria-hidden="true" style={{ "--hs-chars": formatNumber(score).length }}>{formatNumber(animatedScore)}</p>
             </div>
-          </details>
-          {secondaryActionLabel && onSecondaryAction ? <button className="resultSecondary" type="button" onClick={onSecondaryAction}>{secondaryActionLabel}</button> : null}
+            <p className="hsrGain resultBest">
+              {isNewBestScore ? (
+                <>
+                  <span className="hsrSrOnly">New personal best. </span>
+                  <span className="hsrSrOnly">+{formatNumber(score - bestScore)} over your previous best</span>
+                  <b aria-hidden="true">+{formatNumber(score - bestScore)}</b>
+                  <span aria-hidden="true">Previous best {formatNumber(bestScore)}</span>
+                </>
+              ) : <span>Personal best {formatNumber(bestScore)}</span>}
+            </p>
+          </div>
+          <dl className="hsrStats" aria-label="Round summary">
+            {posterStats.map(({ label, value }) => <div key={label} className={label === "Grade" ? "hsrGrade" : undefined}><dt>{label}</dt><dd>{value}</dd></div>)}
+          </dl>
+        </div>
+        {showRoundRewards && !isPracticeMode ? (
+          <div className="hsrRewards gameOverRewards" aria-label="Round rewards">
+            {allowsCoinRewards ? <span className={`gameOverReward isCoins ${isRoundSaved ? "" : "isPending"}`}><CoinIcon size={28} /><strong>+{formatNumber(roundCoinsEarned)}</strong><small>coins{isRoundSaved ? null : <span className="resultPendingTag"> pending</span>}</small></span> : null}
+            {allowsLevelProgression ? <span className={`gameOverReward isXp ${isRoundSaved ? "" : "isPending"}`}><GemIcon size={28} /><strong>+{formatNumber(roundXpEarned)}</strong><small>XP{isRoundSaved ? null : <span className="resultPendingTag"> pending</span>}</small></span> : null}
+            {allowsLevelProgression ? <XpTally level={playerLevel} xpIntoLevel={playerXpIntoLevel} earned={roundXpEarned} prefersReducedMotion={prefersReducedMotion} /> : null}
+            {allowsRankProgression ? <span className="resultRank">{isRoundSaved && !placementLabel ? `${roundRankDelta > 0 ? "+" : ""}${formatNumber(roundRankDelta)} RR` : ""}</span> : null}
+            <span className="resultSave" role="status">{!isRoundSaved ? "Saving round…" : ""}</span>
+          </div>
+        ) : null}
+        {events.length ? <div className="hsrEvents resultEvents" aria-label="Round events">{events.slice(0, 2).map((event) => <p key={event.key}>{event}</p>)}</div> : null}
+        {isRoundSaved && unlockedPart ? (
+          <div className="hsrUnlock resultUnlock">
+            {unlockedPart.kind === "power" ? <PowerEmblem powerupId={unlockedPart.id} size={56} /> : <PartEmblem partId={unlockedPart.id} slotId={unlockedPart.slotId} size={56} />}
+            <div><p className="resultUnlockLabel">New Armory part</p><strong>{unlockedPart.label}</strong></div>
+            <Link className="resultEquip" to={unlockedPart.kind === "power" ? `/armory?step=hotbar&powerSlot=1&part=${encodeURIComponent(unlockedPart.id)}` : `/armory?step=passives&lane=${encodeURIComponent(unlockedPart.slotId)}&part=${encodeURIComponent(unlockedPart.id)}`} aria-label={`Unlocked ${unlockedPart.label}. Open Armory`}>Open Armory <span aria-hidden="true">›</span></Link>
+          </div>
+        ) : null}
+        {isPracticeMode ? <p className="hsrNote gameOverPracticeNote">{isRoundSaved ? "Practice result recorded." : "Practice round complete."} No coins, XP, or RR earned.</p> : null}
+        {(isRoundSaved || roundSaveStatus === "idle") && roundSaveNote ? <p className="hsrNote gameOverPracticeNote" role={isRoundSaved ? "status" : undefined}>{roundSaveNote}</p> : null}
+        {roundSaveStatus === "failed" ? <p className="hsrNote gameOverSaveStatus isFailed" role="alert">This round couldn't be saved, so its rewards weren't added.{roundSaveError ? ` ${roundSaveError}` : ""}</p> : null}
+        <div className="hsrActions gameOverActions">
+          <div className={`hsrButtons ${hasSecondaryAction ? "hasSecondary" : ""}`}>
+            {hasSecondaryAction ? <button className="hsrButton hsrButtonGhost resultSecondary" type="button" onClick={onSecondaryAction}>{secondaryActionLabel}</button> : null}
+            <button ref={primaryActionRef} className="hsrButton hsrButtonPrimary" type="button" onClick={onPrimaryAction}><span className="hsrPlayGlyph" aria-hidden="true">▶</span>{primaryActionLabel}</button>
+          </div>
+          <div className="hsrMeta resultFooter">
+            {recordingDuel && isRoundSaved ? (
+              <Link className="resultDuelReturn" to="/challenges?resumeDuel=1">Back to duel draft</Link>
+            ) : (
+              <p className="gameOverNextGoal" data-goal={nextRoundGoal?.kind}>Next round · {nextRoundGoal?.text || `Push for ${formatNumber(Math.max(score, bestScore) + 1)} points`}</p>
+            )}
+            <details className="resultDetails">
+              <summary>Round details <span aria-hidden="true">+</span></summary>
+              <div className="resultBreakdown">
+                <p>{formatCount(hits, "hit", "hits")} · {formatCount(misses, "miss", "misses")} · {formatCount(bullseyes, "bullseye", "bullseyes")} · {formatNumber(goldHits)} gold</p>
+                {loadoutSnapshot?.loadoutName ? <p>{loadoutSnapshot.loadoutName}{resolvedLoadoutPresentation?.titleLine ? ` · ${resolvedLoadoutPresentation.titleLine}` : ""}</p> : null}
+                <OutcomeInstruments stats={stats} />
+                {isRoundSaved ? <Link className="resultHistoryLink" to="/history">View match history</Link> : null}
+              </div>
+            </details>
+          </div>
         </div>
       </div>
     </MotionSection>

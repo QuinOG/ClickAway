@@ -1,58 +1,496 @@
-/* Achievement collection: open emblems, clear state text, trophy cabinet. */
-.achievementHeaderRow { display: grid; gap: 18px; margin-bottom: 22px; }
-.achievementHeaderText { min-width: 0; }
-.achievementCategoryTabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.achievementCategoryTab { min-height: 40px; padding: 8px 32px 8px 16px; border: 0 solid transparent; border-image: url('/art/profile/cabinet-tag.png') 34 76 34 34 fill / 14px 30px 14px 14px / 0 stretch; background: none; color: #ffe9b0; font: 13px var(--ca-font-display); cursor: pointer; }
-.achievementCategoryTab.isSelected { border-image-source: url('/art/profile/cabinet-tag-selected.png'); color: #2a1604; }
-.achievementCategoryTab:not(.isSelected):hover { filter: brightness(1.25); color: #fff; }
-.achievementFeaturedBannerWrap { margin-bottom: 24px; }
-.achievementTile { display: flex; flex-direction: column; gap: 10px; min-width: 0; position: relative; }
-.achievementTile.isFeaturedBanner { display: grid; grid-template-columns: minmax(0,1fr) minmax(150px, 35%); gap: 20px; align-items: center; padding-bottom: 20px; border-bottom: 1px solid #9cb5c333; }
-.achievementFeaturedBannerContent { display: grid; gap: 6px; }
-.achievementTileHeader { min-width: 0; }
-.achievementTileHeaderMain { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
-.achievementTile.isFeaturedBanner .achievementTileHeaderMain { flex-direction: row; text-align: left; }
-.achievementIconWrap { display: inline-flex; flex: none; }
-.achievementMedal { position: relative; display: grid; place-items: center; width: 64px; height: 64px; }
-.achievementMedalDisc { display: contents; }
-.achievementMedalDisc .gameIcon { width: 60px; height: 60px; filter: drop-shadow(0 4px 2px #040912); }
-.achievementMedal.isUntouched .achievementMedalDisc .gameIcon { filter: grayscale(1) brightness(.85) drop-shadow(0 3px 2px #040912); }
-.achievementMedal.isProgressing .achievementMedalDisc .gameIcon { filter: saturate(.5) drop-shadow(0 3px 2px #040912); }
-.achievementMedalLock { display: none; position: absolute; right: -2px; bottom: -2px; }
-.achievementMedalLock .gameIcon { width: 18px; height: 18px; }
-.achievementTitle { margin: 0; color: #f4f8ff; font: 16px/1.4 var(--ca-font-display); overflow-wrap: anywhere; }
-.achievementTile.isUnlocked .achievementTitle { color: #ffdf8a; }
-.achievementDescription { margin: 0; color: #cfdae5; font-size: 13px; line-height: 1.6; text-align: center; overflow-wrap: anywhere; }
-.achievementTile.isFeaturedBanner .achievementDescription { text-align: left; }
-.achievementStatusRow { display: flex; justify-content: center; }
-.achievementState { color: #bccbd8; font-size: 13px; }
-.achievementState:empty { display: none; }
-.achievementState.isUnlocked { color: #a3edc3; }
-.achievementTile.isUnlocked .achievementStatusRow { display: none; }
-.achievementTile.isFeaturedBanner .achievementStatusRow { justify-content: start; }
-.achievementTile .gameProgress { margin-top: auto; padding-top: 6px; }
-.achievementTile.isFeaturedBanner .gameProgress { margin: 0; }
-.achievementsMainArea, .achievementsCarousel, .achievementsViewport { min-width: 0; }
-.achievementsCarouselRowWrap { display: grid; grid-template-columns: 36px minmax(0,1fr) 36px; gap: 12px; align-items: center; }
-.achievementsCarousel.isSinglePage .achievementsCarouselRowWrap { grid-template-columns: minmax(0,1fr); }
-.achievementsRow { display: grid; grid-template-columns: repeat(var(--achievements-columns),minmax(0,1fr)); gap: 22px; }
-.achievementsArrow { min-width: 36px; min-height: 44px; border: 0; background: none; color: #ffdf8a; font: 26px var(--ca-font-display); cursor: pointer; }
-.achievementsArrow:hover:not(:disabled) { color: #fff; transform: translateY(-2px); }
-.achievementsArrow:disabled { color: #8697a6; cursor: default; }
-.achievementTilePlaceholder { min-width: 0; }
-.achievementsFooter { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: 20px; }
-.achievementsPageLabel { margin: 0; color: #c2d0dd; font-size: 13px; }
-.achievementsDots { display: flex; gap: 6px; }
-.achievementsDot { width: 6px; height: 6px; background: #7a8b9c; border-radius: 50%; }
-.achievementsDot.isActive { background: #ffdf8a; }
-.achievementsEmptyState { color: #c2d0dd; font-size: 13px; }
-@media (max-width: 700px) {
-    .achievementCategoryTabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -6px; padding: 6px; }
-    .achievementCategoryTab { flex: none; font-size: 12px; padding: 8px 12px; }
-    .achievementTile.isFeaturedBanner { grid-template-columns: minmax(0,1fr); gap: 12px; }
-    .achievementTitle { font-size: 15px; }
-    .achievementDescription, .achievementState { font-size: 12px; }
-    .achievementsCarouselRowWrap { gap: 4px; grid-template-columns: 28px minmax(0,1fr) 28px; }
-    .achievementsArrow { min-width: 28px; }
-    .achievementsRow { gap: 14px; }
+/* Achievement collection: matches Profile hero typography, illustrated medals, and flat slanted progress. */
+.achievementHeaderRow {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.achievementHeaderText {
+  min-width: 0;
+}
+
+.achievementCategoryTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.achievementCategoryTab {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 3px solid #67346b;
+  background: none;
+  color: #d8bfeb;
+  font: italic 18px/1 "Shop Bold", Impact, sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+.achievementCategoryTab.isSelected {
+  color: #ceff12;
+  border-color: #ceff12;
+}
+
+.achievementCategoryTab:not(.isSelected):hover {
+  color: #fff7dc;
+  border-color: #ff4fc3;
+}
+
+.achievementFeaturedBannerWrap {
+  margin-bottom: 24px;
+}
+
+.achievementTile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 14px;
+  position: relative;
+  background: linear-gradient(155deg, #240d35, #140720);
+  border: 1px solid #572968;
+  border-top: 3px solid #4ceeff;
+}
+
+.achievementTile.isUnlocked {
+  border-color: #6a7d1e;
+  border-top-color: #ceff12;
+  background: linear-gradient(155deg, #2a143c, #170924);
+}
+
+.achievementTile.isCategoryMaster,
+.achievementTile.isMasterOfMasters {
+  border-top-color: #ff4fc3;
+}
+
+.achievementTile.isFeaturedBanner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 36%);
+  gap: 20px;
+  align-items: center;
+  padding: 18px 20px;
+  border-top: 3px solid #ff4fc3;
+  background: linear-gradient(108deg, #2d0f42, #150722 65%, #37103c);
+}
+
+.achievementTile.isFeaturedBanner.isUnlocked {
+  border-top-color: #ceff12;
+}
+
+.achievementFeaturedBannerContent {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.achievementTileHeader {
+  min-width: 0;
+}
+
+.achievementTileHeaderMain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.achievementTile.isFeaturedBanner .achievementTileHeaderMain {
+  flex-direction: row;
+  text-align: left;
+  gap: 14px;
+}
+
+.achievementIconWrap {
+  display: inline-flex;
+  flex: none;
+}
+
+/* Illustrated medals echoing Profile hero coins */
+.achievementMedal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fffad1 8%, #ffbc18 40%, #c85200 58%, #ffca21 84%);
+  box-shadow:
+    0 3px 0 3px #360b2e,
+    inset 0 0 0 2px #fff097,
+    inset 0 0 0 5px #bc4911,
+    inset 0 0 0 7px #ffe35a;
+  transform: rotate(-7deg);
+}
+
+.achievementMedal.tier-bronze {
+  filter: hue-rotate(-14deg) saturate(0.9);
+}
+
+.achievementMedal.tier-silver {
+  filter: hue-rotate(160deg) saturate(0.55);
+}
+
+.achievementMedal.tier-gold {
+  filter: none;
+}
+
+.achievementMedal.tier-platinum {
+  filter: hue-rotate(150deg) saturate(1.1);
+}
+
+.achievementMedal.tier-diamond {
+  filter: hue-rotate(165deg) saturate(1.35);
+}
+
+.achievementMedal.tier-master {
+  filter: hue-rotate(265deg) saturate(1.15);
+}
+
+.achievementMedal.isUnlocked::before {
+  content: "\2726";
+  position: absolute;
+  right: -6px;
+  top: -8px;
+  color: #fff7dc;
+  font: normal 20px/1 Arial, sans-serif;
+  text-shadow: 0 2px 0 #10041c;
+}
+
+.achievementMedal.isProgressing {
+  filter: saturate(0.75) brightness(0.95);
+  outline: 2px solid #4ceeff;
+  outline-offset: 3px;
+}
+
+.achievementMedal.isUntouched {
+  filter: grayscale(1);
+  opacity: 0.7;
+  outline: 2px dashed #fff7dc;
+  outline-offset: 3px;
+}
+
+.achievementMedalDisc {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #1d092b;
+  box-shadow: inset 0 0 0 2px #ffffff24;
+}
+
+.achievementMedalDisc .gameIcon {
+  width: 30px;
+  height: 30px;
+  filter: drop-shadow(0 2px 0 #10041c);
+}
+
+.achievementMedalLock {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #140720;
+  border: 2px solid #d8bfeb;
+}
+
+.achievementMedalLock .gameIcon {
+  width: 12px;
+  height: 12px;
+}
+
+.achievementTile .achievementTitle {
+  margin: 0;
+  color: #fff7dc;
+  font: 400 18px/1.15 "Shop Marker", "Shop Bold", sans-serif;
+  text-shadow: 2px 3px #10041c;
+  overflow-wrap: anywhere;
+}
+
+.achievementTile.isUnlocked .achievementTitle {
+  color: #ceff12;
+}
+
+.achievementDescription {
+  margin: 0;
+  color: #d8bfeb;
+  font: normal 14px/1.45 "Shop Bold", Impact, sans-serif;
+  letter-spacing: 0.015em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.achievementTile.isFeaturedBanner .achievementDescription {
+  text-align: left;
+}
+
+.achievementStatusRow {
+  display: flex;
+  justify-content: center;
+}
+
+.achievementState {
+  color: #d8bfeb;
+  font: italic 13px/1.2 "Shop Bold", Impact, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.achievementState:empty {
+  display: none;
+}
+
+.achievementState.isUnlocked {
+  color: #ceff12;
+}
+
+.achievementTile.isUnlocked .achievementStatusRow {
+  display: none;
+}
+
+.achievementTile.isFeaturedBanner .achievementStatusRow {
+  justify-content: start;
+}
+
+/* Flat slanted lime / pink / cyan progress bars (no glossy dashboard chrome) */
+.achievementProgress {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.achievementTile.isFeaturedBanner .achievementProgress {
+  margin: 0;
+  padding-top: 0;
+}
+
+.achievementProgressMeta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font: normal 13px/1.25 "Shop Bold", Impact, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.achievementProgressText {
+  color: #d8bfeb;
+  overflow-wrap: anywhere;
+}
+
+.achievementProgressValue {
+  flex: none;
+  color: #fff7dc;
+  font: italic 14px/1.1 "Shop Bold", Impact, sans-serif;
+}
+
+.achievementProgress.tone-lime .achievementProgressValue {
+  color: #ceff12;
+}
+
+.achievementProgress.tone-pink .achievementProgressValue {
+  color: #ff69ce;
+}
+
+.achievementProgress.tone-cyan .achievementProgressValue {
+  color: #55e9ff;
+}
+
+.achievementProgressTrack {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  background: #462554;
+  transform: skew(-13deg);
+}
+
+.achievementProgressFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: #4ceeff;
+}
+
+.achievementProgress.tone-lime .achievementProgressFill {
+  background: #ceff12;
+}
+
+.achievementProgress.tone-pink .achievementProgressFill {
+  background: #ff4fc3;
+}
+
+.achievementProgress.tone-cyan .achievementProgressFill {
+  background: #4ceeff;
+}
+
+.achievementProgress.tone-muted .achievementProgressFill {
+  background: #775a8c;
+}
+
+.achievementsMainArea,
+.achievementsCarousel,
+.achievementsViewport {
+  min-width: 0;
+}
+
+.achievementsCarouselRowWrap {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 12px;
+  align-items: center;
+}
+
+.achievementsCarousel.isSinglePage .achievementsCarouselRowWrap {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.achievementsRow {
+  display: grid;
+  grid-template-columns: repeat(var(--achievements-columns), minmax(0, 1fr));
+  gap: 16px;
+}
+
+.achievementsArrow {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 2px solid #67346b;
+  background: #1b0a2a;
+  color: #ceff12;
+  font: 400 28px/1 "Shop Bold", Impact, sans-serif;
+  transform: skew(-8deg);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.achievementsArrow:hover:not(:disabled) {
+  background: #ceff12;
+  border-color: #ceff12;
+  color: #160722;
+}
+
+.achievementsArrow:disabled {
+  border-color: #3b2048;
+  color: #6b527c;
+  background: #13071d;
+  cursor: default;
+}
+
+.achievementTilePlaceholder {
+  min-width: 0;
+}
+
+.achievementsFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.achievementsPageLabel {
+  margin: 0;
+  color: #d8bfeb;
+  font: normal 14px/1.2 "Shop Bold", Impact, sans-serif;
+  letter-spacing: 0.03em;
+}
+
+.achievementsDots {
+  display: flex;
+  gap: 7px;
+}
+
+.achievementsDot {
+  width: 10px;
+  height: 6px;
+  background: #5c3a70;
+  transform: skew(-13deg);
+}
+
+.achievementsDot.isActive {
+  width: 18px;
+  background: #ceff12;
+}
+
+.achievementsEmptyState {
+  margin: 0;
+  color: #d8bfeb;
+  font: normal 15px/1.4 "Shop Bold", Impact, sans-serif;
+}
+
+@media (max-width: 760px) {
+  .achievementCategoryTabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: -4px;
+    padding: 4px;
+  }
+
+  .achievementCategoryTab {
+    flex: none;
+    min-height: 44px;
+    font-size: 16px;
+    padding: 8px 14px;
+  }
+
+  .achievementTile.isFeaturedBanner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px 14px;
+  }
+
+  .achievementTile .achievementTitle {
+    font-size: 17px;
+  }
+
+  .achievementDescription {
+    font-size: 13px;
+  }
+
+  .achievementsCarouselRowWrap {
+    gap: 8px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+
+  .achievementsRow {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 440px) {
+  .achievementsCarouselRowWrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .achievementsArrow {
+    justify-self: stretch;
+  }
+
+  .achievementTile.isFeaturedBanner .achievementTileHeaderMain {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .achievementTile.isFeaturedBanner .achievementDescription {
+    text-align: center;
+  }
+
+  .achievementTile.isFeaturedBanner .achievementStatusRow {
+    justify-content: center;
+  }
 }

@@ -11,6 +11,7 @@ import { CountdownOverlay, GameOverFlow, ReadyOverlay } from "../features/game/c
 import { useGameScreenController } from "../features/game/hooks/useGameScreenController.js"
 import { fetchReplay } from "../services/clickAwayHttpApiClient.js"
 import { isValidGhostReplay, normalizeReplayRecord } from "../utils/replayUtils.js"
+import "../features/game/components/game-design-pass.css"
 
 const MotionDiv = motion.div
 
@@ -29,6 +30,7 @@ export default function GamePage({ onPhaseChange, ...props }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const challengeId = Number(searchParams.get("challengeId")) || null
   const replayId = Number(searchParams.get("replayId")) || null
+  const recordingDuel = !challengeId && !replayId && searchParams.get("recordDuel") === "1"
   const [ghostLoadAttempt, setGhostLoadAttempt] = useState(0)
   const [loadState, setLoadState] = useState({
     replayId: null,
@@ -110,6 +112,7 @@ export default function GamePage({ onPhaseChange, ...props }) {
       <ReadyOverlay
         key="ready-overlay"
         {...game.readyOverlayProps}
+        recordingDuel={recordingDuel}
         targetPreview={{
           skinClass: game.arenaProps.buttonSkinClass,
           imageSrc: game.arenaProps.buttonSkinImageSrc,
@@ -119,7 +122,7 @@ export default function GamePage({ onPhaseChange, ...props }) {
       />
     )
   } else if (game.phase === ROUND_PHASE.GAME_OVER) {
-    activeOverlay = <GameOverFlow key="game-over-flow" {...game.gameOverOverlayProps} />
+    activeOverlay = <GameOverFlow key="game-over-flow" {...game.gameOverOverlayProps} recordingDuel={recordingDuel} />
   }
 
   return (
@@ -144,7 +147,7 @@ export default function GamePage({ onPhaseChange, ...props }) {
 
       <GameArena {...game.arenaProps} roundOverlay={entranceOverlay} />
 
-      <PowerupTray {...game.powerupTrayProps} />
+      <PowerupTray {...game.powerupTrayProps} variant="arcade" />
 
       <AnimatePresence initial={false}>
         {activeOverlay ? (

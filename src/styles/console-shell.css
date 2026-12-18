@@ -1,0 +1,1381 @@
+/* Shared navigation, identity cards and sheets. Portal content uses the same tokens. */
+:root {
+    --cs-dots: radial-gradient(circle, rgb(239 187 255 / 8%) 1px, transparent 1.4px) 0 0 / 6px 6px;
+    --cs-strike: linear-gradient(115deg, transparent 68%, #ffffff40 68% 72%, transparent 72% 74%, #ffffff40 74% 76%, transparent 76%);
+    --cs-selected: var(--cs-strike), linear-gradient(#e4ff61, var(--cs-accent) 70%);
+    --cs-pressed-edge: inset 0 2px #f8ffb9, 0 3px #759306, 0 5px #0d0419;
+    --cs-void: #12061d;
+    --cs-rail: #0c0612;
+    --cs-raised: #241435;
+    --cs-raised-2: #342047;
+    --cs-well: rgb(13 4 24 / 54%);
+    --cs-line: rgb(231 206 255 / 14%);
+    --cs-line-strong: rgb(231 206 255 / 26%);
+    --cs-line-hover: rgb(231 206 255 / 48%);
+    --cs-ivory: #fff9de;
+    --cs-ink: #f5edf9;
+    --cs-muted: #d7c8e6;
+    --cs-accent: #cbff14;
+    --cs-accent-line: rgb(203 255 20 / 58%);
+    --cs-accent-wash: rgb(203 255 20 / 9%);
+    --cs-accent-ink: #17091f;
+    --cs-cyan: #66dbff;
+    --cs-cyan-soft: #a9ecff;
+    --cs-alert: #ff398b;
+    --cs-marker: "Shop Marker", sans-serif;
+    --cs-bold: "Shop Bold", sans-serif;
+    --cs-font-label: "Sora", "Segoe UI", sans-serif;
+    --cs-font-number: "Space Grotesk", "Sora", sans-serif;
+    --cs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --cs-dur: 160ms;
+}
+
+/* ---- Background: quiet depth behind content, never over it ---------------- */
+body {
+    background: var(--cs-void) !important;
+}
+
+.appShell:has(.mainContent:not(.gameMain):not(.armoryMain))::before {
+    opacity: 0.32;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 55%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 55%);
+}
+
+.routeSceneBackdrop :is(.routeSceneSweep, .routeSceneOrbit, .routeSceneGlyph, .routeSceneTrajectory) {
+    display: none !important;
+}
+
+.routeSceneBackdrop .routeSceneGrid {
+    opacity: 0.05 !important;
+    animation: none !important;
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000, transparent 75%);
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000, transparent 75%);
+}
+
+/* ---- Top rail ------------------------------------------------------------- */
+.topbar,
+.topbar.topbarArmory {
+    min-height: 64px;
+    border-bottom: 1px solid var(--cs-line) !important;
+    background: var(--cs-rail) !important;
+    box-shadow: 0 10px 28px rgb(2 5 12 / 32%) !important;
+    backdrop-filter: none !important;
+}
+
+.topbarInner,
+.topbar.topbarArmory .topbarInner {
+    min-height: 64px !important;
+    padding-block: 0 !important;
+    gap: 20px !important;
+}
+
+.topbar .brandCluster {
+    gap: 10px;
+    min-width: 0;
+    border-radius: 10px;
+}
+
+.topbar .brandLogo {
+    width: 34px !important;
+    height: 34px !important;
+    flex: none;
+    background: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+}
+
+.topbar .brandLogoImage {
+    width: 34px !important;
+    height: 34px !important;
+}
+
+.topbar .brand {
+    color: var(--cs-ivory) !important;
+    font: 400 22px/1 var(--cs-marker) !important;
+    text-transform: uppercase;
+    letter-spacing: 0.01em !important;
+    text-shadow: none !important;
+    white-space: nowrap;
+}
+
+.topbar .brandTag { display: none !important; }
+
+/* Primary navigation */
+.topbar .consoleNav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+.consoleNavTabs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.topbar .navItem.consoleNavTab {
+    position: relative;
+    height: 44px;
+    min-width: 0;
+    padding: 0 14px 0 10px;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    border: 0 !important;
+    border-radius: 9px !important;
+    color: var(--cs-muted) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    text-decoration: none;
+    transform: none !important;
+    transition: color var(--cs-dur) ease, background-color var(--cs-dur) ease;
+}
+
+.topbar .consoleNavTab .navItemIcon {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    transform: none !important;
+    transition: transform var(--cs-dur) var(--cs-ease);
+}
+
+.topbar .consoleNavTab .navItemIcon :is(svg, img) {
+    width: 26px;
+    height: 26px;
+}
+
+.topbar .consoleNavTab .navItemLabel {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    clip: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    font: 400 20px/1.1 var(--cs-bold) !important;
+    letter-spacing: 0 !important;
+    text-transform: uppercase !important;
+    white-space: nowrap;
+}
+
+@media (hover: hover) {
+    .topbar .navItem.consoleNavTab:hover {
+        color: var(--cs-ivory) !important;
+        background: rgb(226 234 246 / 6%) !important;
+    }
+
+    .topbar .navItem.consoleNavTab:hover .navItemIcon {
+        transform: translateY(-1px) !important;
+    }
+}
+
+.topbar .navItem.consoleNavTab.active,
+.topbar .navItem.consoleNavIcon.active {
+    color: var(--cs-accent-ink) !important;
+    background: var(--cs-selected) !important;
+    box-shadow: var(--cs-pressed-edge) !important;
+    border-radius: 6px !important;
+}
+
+.topbar .navItem.consoleNavTab.active::after { display: none !important; }
+
+.topbar .consoleNavTab.active .navNewBadge {
+    color: var(--cs-ivory);
+    background: var(--cs-void);
+}
+
+.topbar .consoleNavTab .navPendingBadge {
+    position: static;
+    margin-left: -2px;
+}
+
+.topbar .consoleNavTab .navNewBadge {
+    margin-left: -2px;
+    border: 1px solid var(--cs-accent-line);
+    color: var(--cs-accent);
+    background: var(--cs-accent-wash);
+    font-family: var(--cs-font-label);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* Utility row: icon buttons with tooltips, divided from the main tabs. */
+.topbar .consoleNavUtility {
+    display: flex;
+    align-items: center;
+    gap: 2px !important;
+    margin-left: 4px;
+    padding: 0 0 0 10px !important;
+    border: 0 !important;
+    border-left: 1px solid var(--cs-line-strong) !important;
+    border-radius: 0 !important;
+    background: none !important;
+}
+
+.topbar .navItem.consoleNavIcon {
+    position: relative;
+    width: 42px !important;
+    min-width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    display: grid !important;
+    place-items: center;
+    border: 0 !important;
+    border-radius: 9px !important;
+    color: var(--cs-muted);
+    background: transparent !important;
+    box-shadow: none !important;
+    cursor: pointer;
+    transition: background-color var(--cs-dur) ease, box-shadow var(--cs-dur) ease;
+}
+
+.topbar .consoleNavIcon .navItemIcon {
+    width: 26px !important;
+    height: 26px !important;
+    display: grid;
+    place-items: center;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+.topbar .consoleNavIcon .navItemIcon :is(svg, img) {
+    width: 24px;
+    height: 24px;
+}
+
+@media (hover: hover) {
+    .topbar .navItem.consoleNavIcon:hover {
+        background: rgb(226 234 246 / 6%) !important;
+    }
+}
+
+.topbar .navItem.consoleNavIcon:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Pending duels and other alerts share one badge. */
+.appShell .navPendingBadge,
+.consoleMoreSheet .navPendingBadge {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 999px;
+    color: var(--cs-void);
+    background: var(--cs-alert);
+    box-shadow: 0 0 0 2px var(--cs-rail);
+    font-family: var(--cs-font-number);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+}
+
+/* ---- Player chip ---------------------------------------------------------- */
+.topbar .shellIdentityWrap {
+    position: relative;
+    min-width: 0;
+    justify-self: end;
+}
+
+.topbar .shellIdentityButton {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 320px;
+    min-height: 48px;
+    padding: 4px 12px 4px 4px !important;
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px !important;
+    border: 1px solid var(--cs-line-strong) !important;
+    border-radius: 11px !important;
+    color: var(--cs-ink);
+    background: var(--cs-raised) !important;
+    box-shadow: none !important;
+    clip-path: none !important;
+    transition: border-color var(--cs-dur) ease, background-color var(--cs-dur) ease;
+}
+
+@media (hover: hover) {
+    .topbar .shellIdentityButton:hover {
+        border-color: var(--cs-line-hover) !important;
+        background: var(--cs-raised-2) !important;
+    }
+}
+
+.topbar .shellIdentityButton[aria-expanded="true"] {
+    border-color: var(--cs-accent-line) !important;
+    background: var(--cs-raised-2) !important;
+}
+
+.topbar .shellIdentityButton .shellAvatar {
+    width: 38px !important;
+    height: 38px !important;
+    display: block;
+    overflow: hidden;
+    border: 0 !important;
+    border-radius: 8px !important;
+    box-shadow: inset 0 0 0 1px var(--cs-line-strong) !important;
+}
+
+.topbar .shellIdentityButton .shellAvatar :is(img, svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.topbar .shellIdentityText {
+    min-width: 0;
+    display: grid !important;
+    gap: 2px;
+    text-align: left;
+}
+
+.topbar .shellIdentityButton .shellIdentityName {
+    max-width: 150px;
+    overflow: hidden;
+    color: var(--cs-ivory) !important;
+    font-family: var(--cs-font-label) !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.25;
+    letter-spacing: 0 !important;
+    text-overflow: ellipsis;
+    text-shadow: none !important;
+    white-space: nowrap;
+}
+
+.topbar .shellIdentityButton .shellIdentityRank {
+    max-width: 150px;
+    overflow: hidden;
+    color: var(--cs-accent) !important;
+    font-family: var(--cs-font-label) !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.25;
+    letter-spacing: 0 !important;
+    text-overflow: ellipsis;
+    text-transform: none !important;
+    white-space: nowrap;
+}
+
+.topbar .shellIdentityProgress {
+    display: grid !important;
+    gap: 2px !important;
+    padding-left: 10px;
+    border-left: 1px solid var(--cs-line);
+}
+
+.shellResource {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--cs-ivory);
+    font-family: var(--cs-font-number);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.shellResource :is(svg, img) {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+.shellResourceLevel { color: var(--cs-cyan-soft); }
+
+/* ---- Player card popover -------------------------------------------------- */
+.ladderPlayerHoverCard.idPass,
+.shellIdentityWrap .shellIdentityPopover.idPass {
+    box-sizing: border-box;
+    width: min(300px, calc(100vw - 20px)) !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 16px !important;
+    display: grid;
+    gap: 12px;
+    overflow: hidden !important;
+    border: 1px solid var(--cs-line-strong) !important;
+    border-radius: 14px !important;
+    color: var(--cs-ink) !important;
+    background: radial-gradient(ellipse at 15% 0, #48205c, transparent 60%), var(--cs-raised) !important;
+    box-shadow: 0 20px 44px rgb(2 5 12 / 55%) !important;
+    font-family: var(--cs-font-label);
+}
+
+.shellIdentityWrap .shellIdentityPopover.idPass {
+    animation: csPopIn 160ms var(--cs-ease) both;
+}
+
+.ladderPlate .ladderPlayerHoverCard.idPass {
+    position: absolute;
+    z-index: var(--ca-z-tooltip, 100);
+    width: min(336px, calc(100vw - 24px)) !important;
+    visibility: hidden;
+    pointer-events: none;
+    text-align: left;
+    text-transform: none;
+}
+
+.ladderPlate .leaderboardEntryHoverWrap:is(:hover, :focus-within) .ladderPlayerHoverCard.idPass {
+    visibility: visible;
+}
+
+.idPass * { box-sizing: border-box; }
+
+.idPassHead {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+}
+
+.idPassPortrait {
+    width: 56px;
+    height: 56px;
+    display: block;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px var(--cs-line-strong);
+}
+
+.topbar .shellIdentityButton .shellAvatar:has(.playerPortrait),
+.idPassPortrait:has(.playerPortrait) {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}
+
+.idPassPortrait :is(img, svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.idPassIdentity {
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+}
+
+.idPass .idPassName {
+    display: block;
+    color: var(--cs-ivory) !important;
+    font: 400 24px/1.1 var(--cs-bold) !important;
+    letter-spacing: 0 !important;
+    text-shadow: none !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word;
+}
+
+.idPassTier {
+    color: var(--cs-accent);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.idPassRank {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--cs-line);
+    border-radius: 10px;
+    background: var(--cs-well);
+}
+
+.idPassCrest {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+}
+
+.idPassRankText {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+}
+
+.idPassLabel {
+    color: var(--cs-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.idPassRankText strong {
+    color: var(--cs-ivory);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.idPassMeta {
+    color: var(--cs-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.idPassTrack {
+    height: 6px;
+    margin-top: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: rgb(226 234 246 / 10%);
+}
+
+.idPassTrack i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--cs-accent);
+}
+
+.idPassStats {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.idPassStat {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+}
+
+.idPassStat dt {
+    color: var(--cs-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.idPassStat dd {
+    margin: 0;
+    color: var(--cs-cyan-soft);
+    font: 400 23px/1.1 var(--cs-bold);
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.idPassLink {
+    min-height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    color: var(--cs-accent-ink);
+    background: var(--cs-accent);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: filter var(--cs-dur) ease;
+}
+
+@media (hover: hover) {
+    .idPassLink:hover { filter: brightness(1.08); }
+}
+
+@keyframes csPopIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* ---- Shell overlays: More sheet and settings ------------------------------ */
+.uiDialogSurface:is(.consoleMoreSheet, .shellSettingsSheet) {
+    border: 1px solid var(--cs-line-strong) !important;
+    border-radius: 16px !important;
+    color: var(--cs-ink);
+    background: var(--cs-raised) !important;
+    box-shadow: 0 28px 64px rgb(2 5 12 / 60%) !important;
+    font-family: var(--cs-font-label);
+}
+
+.uiDialogSurface:is(.consoleMoreSheet, .shellSettingsSheet)::before,
+.uiDialogSurface:is(.consoleMoreSheet, .shellSettingsSheet)::after {
+    display: none !important;
+}
+
+:is(.consoleMoreSheet, .shellSettingsSheet) .uiDialogHeader {
+    align-items: center !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 18px 20px 14px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--cs-line) !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+:is(.consoleMoreSheet, .shellSettingsSheet) .uiDialogHeader::before,
+:is(.consoleMoreSheet, .shellSettingsSheet) .uiDialogHeader::after {
+    display: none !important;
+}
+
+:is(.consoleMoreSheet, .shellSettingsSheet) .uiDialogTitle {
+    height: auto !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: var(--cs-ivory) !important;
+    background: none !important;
+    clip-path: none !important;
+    filter: none !important;
+    font: 400 24px/1.2 var(--cs-marker) !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0.01em !important;
+    text-shadow: none !important;
+    text-transform: none !important;
+}
+
+:is(.consoleMoreSheet, .shellSettingsSheet) .uiDialogTitle::before,
+:is(.consoleMoreSheet, .shellSettingsSheet) .uiDialogTitle::after {
+    display: none !important;
+}
+
+.consoleMoreSheet .uiDialogDescription {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+:is(.consoleMoreSheet, .shellSettingsSheet) .uiDialogClose {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--cs-line-strong) !important;
+    border-radius: 10px !important;
+    color: var(--cs-ink) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 22px;
+    line-height: 1;
+}
+
+@media (hover: hover) {
+    :is(.consoleMoreSheet, .shellSettingsSheet) .uiDialogClose:hover {
+        border-color: var(--cs-line-hover) !important;
+        background: rgb(226 234 246 / 6%) !important;
+    }
+}
+
+:is(.consoleMoreSheet, .shellSettingsSheet) .uiDialogBody {
+    padding: 16px 20px 20px !important;
+    background: none !important;
+}
+
+/* More sheet: a plain grid of destinations. */
+.consoleMoreGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.consoleMoreSheet .mobileMoreLink.consoleMoreTile {
+    position: relative;
+    min-width: 0;
+    min-height: 64px;
+    padding: 10px 12px !important;
+    display: grid !important;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    border: 1px solid var(--cs-line) !important;
+    border-radius: 11px !important;
+    color: var(--cs-ink) !important;
+    background: rgb(226 234 246 / 3%) !important;
+    box-shadow: none !important;
+    clip-path: none !important;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transform: none !important;
+    transition: border-color var(--cs-dur) ease, background-color var(--cs-dur) ease;
+}
+
+.consoleMoreSheet .consoleMoreTile::before,
+.consoleMoreSheet .consoleMoreTile::after {
+    display: none !important;
+}
+
+.consoleMoreSheet .consoleMoreTile .navItemIcon {
+    width: 36px !important;
+    height: 36px !important;
+    display: grid;
+    place-items: center;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+.consoleMoreSheet .consoleMoreTile .navItemIcon :is(svg, img) {
+    width: 32px;
+    height: 32px;
+}
+
+.consoleMoreText {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+}
+
+.consoleMoreSheet .consoleMoreTile .navItemLabel {
+    position: static !important;
+    overflow: hidden;
+    color: var(--cs-ivory) !important;
+    font: 400 21px/1.1 var(--cs-bold) !important;
+    letter-spacing: 0 !important;
+    text-overflow: ellipsis;
+    text-shadow: none !important;
+    text-transform: none !important;
+    white-space: nowrap;
+}
+
+.consoleMoreSheet .consoleMoreTile .mobileMoreCategory {
+    display: block !important;
+    overflow: hidden;
+    color: var(--cs-muted) !important;
+    font-family: var(--cs-font-label) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+    text-overflow: ellipsis;
+    text-transform: none !important;
+    white-space: nowrap;
+}
+
+@media (hover: hover) {
+    .consoleMoreSheet .mobileMoreLink.consoleMoreTile:hover {
+        border-color: var(--cs-line-hover) !important;
+        background: rgb(226 234 246 / 6%) !important;
+    }
+}
+
+.consoleMoreSheet .mobileMoreLink.consoleMoreTile.active {
+    border-color: var(--cs-accent-line) !important;
+    background: var(--cs-accent-wash) !important;
+}
+
+.consoleMoreSheet .consoleMoreTile.active .navItemLabel { color: var(--cs-accent) !important; }
+
+.consoleMoreSheet .consoleMoreTile .navPendingBadge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    margin: 0;
+}
+
+.consoleMoreSheet .mobileMoreSettings.consoleMoreTile { grid-column: 1 / -1; }
+
+/* ---- Settings sheet ------------------------------------------------------- */
+.uiDialogSurface.shellSettingsSheet[data-size] {
+    width: min(100%, 460px);
+}
+
+.shellSettingsForm {
+    display: grid;
+    gap: 14px;
+}
+
+.shellSettingsSection {
+    min-width: 0;
+    padding: 16px;
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    border: 1px solid var(--cs-line);
+    border-radius: 12px;
+    background: rgb(226 234 246 / 2.5%);
+}
+
+.shellSettingsSectionHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.shellSettingsEyebrow {
+    margin: 0;
+    color: var(--cs-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.shellSettingsSection h3 {
+    margin: 2px 0 0;
+    color: var(--cs-ivory);
+    font-family: var(--ca-font-display);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+}
+
+.shellSettingsToggle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+}
+
+.shellSettingsToggle:has(input:disabled) { cursor: not-allowed; }
+.shellSettingsToggle:has(input:disabled) .shellSettingsToggleCopy { opacity: 0.6; }
+
+.shellSettingsToggleCopy {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+}
+
+.shellSettingsToggleCopy strong {
+    color: var(--cs-ivory);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.shellSettingsToggleCopy > span {
+    color: var(--cs-muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.shellSettingsSwitch {
+    position: relative;
+    width: 46px;
+    height: 28px;
+    flex: none;
+}
+
+.shellSettingsSwitch input {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+}
+
+.shellSettingsSwitch > span {
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--cs-line-strong);
+    border-radius: 999px;
+    background: var(--cs-raised-2);
+    transition: background-color var(--cs-dur) ease, border-color var(--cs-dur) ease;
+}
+
+.shellSettingsSwitch > span::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #c6d0de;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 40%);
+    transition: transform var(--cs-dur) var(--cs-ease), background-color var(--cs-dur) ease;
+}
+
+.shellSettingsSwitch input:checked + span {
+    border-color: var(--cs-accent);
+    background: var(--cs-accent);
+}
+
+.shellSettingsSwitch input:checked + span::after {
+    transform: translateX(18px);
+    background: var(--cs-accent-ink);
+}
+
+.shellSettingsSwitch input:disabled + span { opacity: 0.45; }
+
+.shellSettingsSwitch input:focus-visible + span {
+    outline: 2px solid var(--cs-cyan);
+    outline-offset: 2px;
+}
+
+.shellSettingsRange {
+    display: grid;
+    gap: 6px;
+}
+
+.shellSettingsRangeHeading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--cs-ivory);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.shellSettingsRangeHeading output {
+    color: var(--cs-cyan-soft);
+    font-family: var(--cs-font-number);
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.shellSettingsRange input[type="range"] {
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.shellSettingsRange input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--cs-accent) var(--fill, 0%), var(--cs-raised-2) var(--fill, 0%));
+}
+
+.shellSettingsRange input[type="range"]::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    margin-top: -7px;
+    border: 3px solid var(--cs-accent);
+    border-radius: 50%;
+    background: var(--cs-ivory);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 45%);
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.shellSettingsRange input[type="range"]::-moz-range-track {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--cs-raised-2);
+}
+
+.shellSettingsRange input[type="range"]::-moz-range-progress {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--cs-accent);
+}
+
+.shellSettingsRange input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 3px solid var(--cs-accent);
+    border-radius: 50%;
+    background: var(--cs-ivory);
+}
+
+.shellSettingsRange input[type="range"]:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.shellSettingsRange input[type="range"]:focus-visible {
+    outline: 2px solid var(--cs-cyan);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+/* Intensity selector: three plain segments, lime for the primary action. */
+.shellSettingsSheet .uiSegmentedControl { margin: 0; }
+
+.shellSettingsSheet .uiSegmentedOptions {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px !important;
+    padding: 4px !important;
+    border: 1px solid var(--cs-line) !important;
+    border-radius: 11px !important;
+    background: var(--cs-well) !important;
+    box-shadow: none !important;
+}
+
+.shellSettingsSheet .uiSegmentedOption .uiSegmentedLabel {
+    min-width: 0 !important;
+    min-height: 38px;
+    padding: 8px 10px !important;
+    display: grid;
+    place-items: center;
+    border: 0 !important;
+    border-radius: 8px !important;
+    color: var(--cs-muted) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-family: var(--cs-font-label) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    transform: none !important;
+}
+
+.shellSettingsSheet .uiSegmentedOption .uiSegmentedInput:checked + .uiSegmentedLabel {
+    color: var(--cs-accent-ink) !important;
+    background: var(--cs-accent) !important;
+}
+
+.shellSettingsSheet .uiSegmentedOption .uiSegmentedInput:focus-visible + .uiSegmentedLabel {
+    outline: 2px solid var(--cs-cyan);
+    outline-offset: 2px;
+}
+
+/* Buttons inside the sheet: lime for the primary action, everything else quiet. */
+.shellSettingsSheet .uiAction {
+    min-height: 40px;
+    border: 1px solid var(--cs-line-strong) !important;
+    border-radius: 9px !important;
+    color: var(--cs-ink) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+    font-family: var(--cs-font-label) !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    text-shadow: none !important;
+    text-transform: none !important;
+    transform: none !important;
+}
+
+.shellSettingsSheet .shellSettingsSection .uiAction { justify-self: start; }
+
+.shellSettingsSheet .uiAction[data-intent="quiet"] {
+    border-color: transparent !important;
+    color: var(--cs-muted) !important;
+}
+
+@media (hover: hover) {
+    .shellSettingsSheet .uiAction:not(:disabled):hover {
+        border-color: var(--cs-line-hover) !important;
+        background: rgb(226 234 246 / 6%) !important;
+    }
+}
+
+.shellSettingsSheet .uiAction[data-intent="primary"] {
+    min-width: 104px;
+    border-color: var(--cs-accent) !important;
+    color: var(--cs-accent-ink) !important;
+    background: var(--cs-accent) !important;
+    font-weight: 700 !important;
+}
+
+.shellSettingsSheet .uiAction[data-intent="primary"]:not(:disabled):hover {
+    border-color: var(--cs-accent) !important;
+    background: #ddff6a !important;
+}
+
+.shellSettingsSheet .uiAction[data-intent="primary"]:disabled {
+    border-color: var(--cs-line-strong) !important;
+    color: var(--cs-muted) !important;
+    background: rgb(226 234 246 / 6%) !important;
+    opacity: 1 !important;
+    cursor: default;
+}
+
+.shellSettingsActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--cs-line);
+}
+
+.shellSettingsStatus {
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--cs-muted);
+    font-size: 12.5px;
+}
+
+.shellSettingsSpacer { flex: 1 1 auto; }
+
+@media (min-width: 900px) {
+    .uiDialogSurface.shellSettingsSheet[data-size] { width: min(100%, 800px); }
+
+    .shellSettingsForm {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+
+    .shellSettingsActions { grid-column: 1 / -1; }
+}
+
+@media (max-width: 520px) {
+    .shellSettingsStatus {
+        order: -1;
+        flex-basis: 100%;
+    }
+
+    .shellSettingsActions .uiAction[data-intent="primary"] { flex: 1 1 auto; }
+}
+
+/* ---- Focus: one visible cyan ring across the shell ------------------------ */
+:is(.topbar, .mobileDock, .consoleMoreSheet, .shellSettingsSheet, .idPass) :focus-visible {
+    outline: 2px solid var(--cs-cyan) !important;
+    outline-offset: 2px !important;
+    box-shadow: none;
+}
+
+.topbar .shellIdentityButton:focus-visible { outline-offset: 3px !important; }
+
+/* ---- Intermediate widths -------------------------------------------------- */
+/* Tabs stack the label under the emblem so all five keep their names. */
+@media (min-width: 821px) and (max-width: 1279px) {
+    .topbarInner,
+    .topbar.topbarArmory .topbarInner { gap: 14px !important; }
+
+    .topbar .navItem.consoleNavTab {
+        height: 52px;
+        min-width: 62px;
+        padding: 4px 8px;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+    }
+
+    .topbar .consoleNavTab .navItemIcon { width: 26px; height: 26px; }
+    .topbar .consoleNavTab .navItemIcon :is(svg, img) { width: 24px; height: 24px; }
+    .topbar .consoleNavTab .navItemLabel { font-size: 16px !important; }
+
+    .topbar .consoleNavTab .navPendingBadge {
+        position: absolute;
+        top: 2px;
+        right: 6px;
+        margin: 0;
+    }
+
+    .topbar .consoleNavTab .navNewBadge {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        margin: 0;
+    }
+
+    .topbar .shellIdentityButton .shellIdentityName,
+    .topbar .shellIdentityButton .shellIdentityRank { max-width: 116px; }
+}
+
+@media (min-width: 821px) and (max-width: 1023px) {
+    .topbar .shellIdentityButton .shellIdentityText { display: none !important; }
+    .topbar .shellIdentityButton { grid-template-columns: auto auto; }
+    .topbar .navItem.consoleNavIcon { width: 38px !important; min-width: 38px !important; }
+    .topbar .consoleNavUtility { padding-left: 6px !important; margin-left: 2px; }
+    .topbar .navItem.consoleNavTab { min-width: 56px; padding-inline: 6px; }
+}
+
+@media (min-width: 821px) and (max-width: 939px) {
+    .topbar .brandCluster .brandText { display: none !important; }
+}
+
+/* ---- Phones and small tablets -------------------------------------------- */
+@media (max-width: 820px) {
+    .appShell { --mobile-dock-height: 64px; }
+
+    .topbar,
+    .topbar.topbarArmory { min-height: 60px; }
+
+    .topbarInner,
+    .topbar.topbarArmory .topbarInner {
+        min-height: 60px !important;
+        padding-top: max(6px, env(safe-area-inset-top)) !important;
+        padding-bottom: 6px !important;
+        gap: 10px !important;
+    }
+
+    .topbar .brandLogo,
+    .topbar .brandLogoImage {
+        width: 32px !important;
+        height: 32px !important;
+    }
+
+    .topbar .brand { font-size: clamp(16px, 5vw, 21px) !important; }
+
+    .topbar .consoleNav { display: none !important; }
+
+    .topbar .shellIdentityButton {
+        width: auto !important;
+        min-height: 46px;
+        max-width: min(240px, 62vw);
+        padding-right: 10px !important;
+        gap: 8px !important;
+    }
+
+    .topbar .shellIdentityButton .shellAvatar {
+        width: 36px !important;
+        height: 36px !important;
+    }
+
+    .topbar .shellIdentityButton .shellIdentityName,
+    .topbar .shellIdentityButton .shellIdentityRank { max-width: 96px; font-size: 12px !important; }
+    .topbar .shellIdentityButton .shellIdentityName { font-size: 13px !important; }
+    .topbar .shellIdentityProgress { padding-left: 8px; }
+
+    .mobileDock {
+        border-top: 1px solid var(--cs-line) !important;
+        background: var(--cs-rail) !important;
+        box-shadow: 0 -10px 28px rgb(2 5 12 / 34%) !important;
+        backdrop-filter: none !important;
+        padding-top: 4px !important;
+    }
+
+    .mobileDockInner {
+        min-height: 58px !important;
+        gap: 4px !important;
+    }
+
+    .mobileDock .mobileDockItem {
+        min-height: 56px;
+        padding: 6px 2px 5px !important;
+        gap: 4px !important;
+        border: 0 !important;
+        border-radius: 10px !important;
+        color: var(--cs-muted) !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        transition: color var(--cs-dur) ease, background-color var(--cs-dur) ease;
+    }
+
+    .mobileDock .mobileDockItem .navItemIcon {
+        width: 26px;
+        height: 26px;
+        display: grid;
+        place-items: center;
+    }
+
+    .mobileDock .mobileDockItem .navItemIcon :is(svg, img) {
+        width: 24px;
+        height: 24px;
+    }
+
+    .mobileDock .mobileDockItem .navItemLabel {
+        font-family: var(--cs-font-label) !important;
+        font-size: 11.5px !important;
+        font-weight: 600 !important;
+        letter-spacing: 0 !important;
+        text-transform: none !important;
+    }
+
+    .mobileDock .mobileDockItem.active {
+        color: var(--cs-accent-ink) !important;
+        background: var(--cs-selected) !important;
+        box-shadow: inset 0 -3px #759306 !important;
+    }
+
+    .mobileDock .mobileDockItem.active::after { display: none !important; }
+
+    .mobileDock .mobileDockItem .navPendingBadge {
+        top: 2px;
+        right: max(4px, calc(50% - 26px));
+    }
+
+    .mobileDock .mobileDockItem .navNewBadge {
+        position: absolute;
+        top: 2px;
+        right: max(2px, calc(50% - 34px));
+        margin: 0;
+        border: 1px solid var(--cs-accent-line);
+        color: var(--cs-accent);
+        background: var(--cs-rail);
+        font-family: var(--cs-font-label);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .uiDialogSurface.consoleMoreSheet {
+        border-bottom: 0 !important;
+        border-radius: 18px 18px 0 0 !important;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+}
+
+@media (max-width: 820px) and (hover: hover) {
+    .mobileDock .mobileDockItem:not(.active):hover {
+        color: var(--cs-ivory) !important;
+        background: rgb(226 234 246 / 5%) !important;
+    }
+}
+
+@media (max-width: 420px) {
+    .topbar .shellIdentityButton .shellIdentityName,
+    .topbar .shellIdentityButton .shellIdentityRank { max-width: 74px; }
+}
+
+/* Narrow phones: the chip keeps the avatar and resources; the full name is one tap away. */
+@media (max-width: 374px) {
+    .topbar .shellIdentityButton .shellIdentityText { display: none !important; }
+    .topbar .shellIdentityButton { grid-template-columns: auto auto; }
+}
+
+@media (max-width: 374px) {
+    .consoleMoreSheet .consoleMoreTile .mobileMoreCategory { display: none !important; }
+    .consoleMoreSheet .mobileMoreLink.consoleMoreTile {
+        grid-template-columns: 30px minmax(0, 1fr);
+        gap: 10px;
+        padding: 10px !important;
+    }
+
+    .consoleMoreSheet .consoleMoreTile .navItemIcon :is(svg, img) { width: 28px; height: 28px; }
+}
+
+/* ---- Reduced motion ------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    .topbar,
+    .mobileDock,
+    .topbar *,
+    .mobileDock *,
+    .idPass,
+    :is(.consoleMoreSheet, .shellSettingsSheet),
+    :is(.consoleMoreSheet, .shellSettingsSheet) *,
+    .uiOverlayLayer:has(:is(.consoleMoreSheet, .shellSettingsSheet)) {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .topbar .navItem.consoleNavTab:hover .navItemIcon { transform: none !important; }
+}
+
+html[data-motion-reduced="true"] :is(
+    .topbar, .mobileDock, .topbar *, .mobileDock *, .idPass,
+    .consoleMoreSheet, .consoleMoreSheet *, .shellSettingsSheet, .shellSettingsSheet *
+),
+html[data-motion-reduced="true"] .uiOverlayLayer:has(:is(.consoleMoreSheet, .shellSettingsSheet)) {
+    animation: none !important;
+    transition: none !important;
+}
+
+html[data-motion-reduced="true"] .topbar .navItem.consoleNavTab:hover .navItemIcon { transform: none !important; }

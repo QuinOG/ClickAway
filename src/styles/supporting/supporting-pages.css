@@ -1,0 +1,623 @@
+/*
+ * Supporting pages design pass (2026-12-12).
+ * Ladder, History, Shop, Armory and Help import this sheet.
+ * Every rule is scoped to a page root, so the shell, the lobby and live play are untouched.
+ *
+ * Direction: midnight navy competitive arcade.
+ *   gold  = selected states and primary actions
+ *   cyan  = live data (progress, your row, live counts)
+ *   ivory = text
+ * Painted character, item and rank art stays as it is. Painted frames that compete with it
+ * (steel row plates, brass plaques, the red trophy cabinet, the parchment manual) become
+ * flat navy panels with one hairline.
+ *
+ * The legacy layers (game-feel.css, unslop.css) use !important widely, so the overrides
+ * here do too where needed. Lazy route CSS loads after app.css, so equal specificity wins.
+ */
+
+:is(.leaderboardPageScene, .historyPageScene, .shopCard, .armoryPage, .helpPageScene) {
+    --sp-navy-0: #050a15;
+    --sp-navy-1: #0a1426;
+    --sp-navy-2: #0f1c33;
+    --sp-navy-3: #162845;
+    --sp-line: rgb(156 186 232 / 13%);
+    --sp-line-strong: rgb(156 186 232 / 24%);
+    --sp-gold: #ffc94a;
+    --sp-gold-hi: #ffe39a;
+    --sp-gold-deep: #c98a1c;
+    --sp-gold-wash: rgb(255 201 74 / 12%);
+    --sp-gold-line: rgb(255 201 74 / 55%);
+    --sp-cyan: #5fe0ff;
+    --sp-cyan-wash: rgb(95 224 255 / 11%);
+    --sp-cyan-line: rgb(95 224 255 / 50%);
+    --sp-ivory: #f6efdf;
+    --sp-ink: #d7e0ee;
+    --sp-muted: #9fb0c8;
+    --sp-good: #6fe3b3;
+    --sp-bad: #ff8f80;
+    --sp-display: "Russo One", var(--ca-font-display);
+    --sp-ui: var(--ca-font-ui);
+    --sp-radius: 14px;
+    --sp-radius-sm: 10px;
+    --sp-panel: linear-gradient(180deg, rgb(22 40 69 / 72%), rgb(10 20 38 / 86%));
+    --sp-panel-shadow: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 12px 28px rgb(2 6 14 / 42%);
+}
+
+/* ============================================================
+ * Shared building blocks
+ * ============================================================ */
+
+/* Page titles: one display line in gold, no plate behind the emblem. */
+:is(.leaderboardPageScene, .historyPageScene, .helpPageScene) .commandHeaderTitle {
+    font-family: var(--sp-display) !important;
+    letter-spacing: 0.01em !important;
+    color: var(--sp-gold) !important;
+    filter: none !important;
+    text-shadow: 0 2px 0 #02050c !important;
+}
+
+/* Gold selected / quiet unselected tabs. Used by every tab row on these pages. */
+.leaderboardPageScene .leaderboardBoardTab,
+.shopCard .shopTab {
+    border-image: none !important;
+    border: 1px solid var(--sp-line-strong) !important;
+    border-radius: 999px !important;
+    background: rgb(10 20 38 / 70%) !important;
+    box-shadow: none !important;
+    color: var(--sp-ink) !important;
+    font-family: var(--sp-ui) !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    text-shadow: none !important;
+    clip-path: none !important;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.leaderboardPageScene .leaderboardBoardTab:hover:not(.isActive),
+.shopCard .shopTab:hover:not(.active) {
+    border-color: var(--sp-gold-line) !important;
+    color: var(--sp-ivory) !important;
+    filter: none !important;
+}
+.leaderboardPageScene .leaderboardBoardTab.isActive,
+.shopCard .shopTab.active {
+    border-color: var(--sp-gold) !important;
+    background: linear-gradient(180deg, var(--sp-gold-hi), var(--sp-gold) 55%, var(--sp-gold-deep)) !important;
+    color: #1c1100 !important;
+    box-shadow: 0 0 0 1px rgb(2 5 12 / 60%), 0 6px 14px rgb(255 201 74 / 18%) !important;
+}
+.leaderboardPageScene .leaderboardBoardTab:focus-visible,
+.shopCard .shopTab:focus-visible {
+    outline: 2px solid var(--sp-cyan) !important;
+    outline-offset: 3px !important;
+}
+
+/* ============================================================
+ * Ladder
+ * ============================================================ */
+
+/* Season strip: flat bar, cyan live progress. */
+.leaderboardPageScene .leaderboardSeasonBanner,
+.leaderboardPageScene .leaderboardControls,
+.leaderboardPageScene .leaderboardStatusCard,
+.leaderboardPageScene .ladderSkeletonRow {
+    border-image: none !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: var(--sp-radius) !important;
+    background: var(--sp-panel) !important;
+    box-shadow: var(--sp-panel-shadow) !important;
+}
+.leaderboardPageScene .leaderboardSeasonName { font-family: var(--sp-display) !important; color: var(--sp-ivory) !important; }
+.leaderboardPageScene .leaderboardSeasonMeta { color: var(--sp-muted) !important; }
+.leaderboardPageScene .leaderboardSeasonMeta strong { color: var(--sp-cyan) !important; }
+.leaderboardPageScene .leaderboardSeasonProgress :is(.gameProgressFill, span, i) { background: linear-gradient(90deg, #2bb8e6, var(--sp-cyan)) !important; }
+.leaderboardPageScene .leaderboardFieldCount {
+    border: 1px solid var(--sp-cyan-line) !important;
+    background: var(--sp-cyan-wash) !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+}
+.leaderboardPageScene .leaderboardFieldCount :is(strong, svg) { color: var(--sp-cyan) !important; font-family: var(--sp-display); font-weight: 400; }
+.leaderboardPageScene .leaderboardFieldCount small { color: var(--sp-ink) !important; }
+
+/* Podium panel: keep the illustrated podium, lose the bevelled frame. */
+.leaderboardPageScene .leaderboardPodium {
+    border-image: none !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: 18px !important;
+    background: radial-gradient(80% 70% at 50% 0%, rgb(255 201 74 / 9%), transparent 70%), var(--sp-panel) !important;
+    box-shadow: var(--sp-panel-shadow) !important;
+}
+.leaderboardPageScene .leaderboardPodium::before,
+.leaderboardPageScene .leaderboardPodium::after { display: none !important; }
+
+/* Controls: tabs, search and view toggle on one quiet panel. */
+.leaderboardPageScene .leaderboardControls { padding: 16px !important; gap: 12px !important; }
+.leaderboardPageScene .leaderboardControls .leaderboardBoardTabs { gap: 6px !important; border: 0 !important; }
+.leaderboardPageScene .leaderboardBoardTab { min-height: 42px !important; font-size: 13px !important; padding: 8px 10px !important; }
+.leaderboardPageScene .leaderboardSearchInput {
+    border: 1px solid var(--sp-line-strong) !important;
+    border-radius: 999px !important;
+    background: var(--sp-navy-0) !important;
+    box-shadow: none !important;
+    color: var(--sp-ivory) !important;
+}
+.leaderboardPageScene .leaderboardSearchInput:focus { border-color: var(--sp-cyan) !important; outline: none !important; box-shadow: 0 0 0 3px var(--sp-cyan-wash) !important; }
+.leaderboardPageScene .leaderboardViewToggle {
+    border: 1px solid var(--sp-line-strong) !important;
+    border-radius: 999px !important;
+    background: var(--sp-navy-0) !important;
+    box-shadow: none !important;
+    padding: 3px !important;
+}
+.leaderboardPageScene .leaderboardViewToggle .secondaryButton { border-radius: 999px !important; font-family: var(--sp-ui) !important; font-weight: 600 !important; color: var(--sp-ink) !important; min-height: 38px !important; }
+.leaderboardPageScene .leaderboardViewToggle .secondaryButton.isActive {
+    background: linear-gradient(180deg, var(--sp-gold-hi), var(--sp-gold)) !important;
+    color: #1c1100 !important;
+    box-shadow: none !important;
+}
+.leaderboardPageScene .ladderSortFlip { color: var(--sp-ink) !important; font-weight: 600; }
+
+/* Standings rows: flat navy rows; medal tint as a left rail; you are cyan. */
+.leaderboardPageScene .ladderPlates { gap: 8px !important; }
+.leaderboardPageScene .ladderPlate {
+    --rail: rgb(156 186 232 / 28%);
+    border-image: none !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: var(--sp-radius) !important;
+    background: linear-gradient(90deg, rgb(22 40 69 / 78%), rgb(10 20 38 / 88%)) !important;
+    box-shadow: inset 4px 0 0 var(--rail), 0 6px 18px rgb(2 6 14 / 30%) !important;
+    min-height: 84px !important;
+    padding: 12px 20px 12px 22px !important;
+    filter: none !important;
+}
+.leaderboardPageScene .ladderPlate.isRank1 { --rail: var(--sp-gold); background: linear-gradient(90deg, rgb(255 201 74 / 14%), rgb(10 20 38 / 88%) 45%) !important; border-color: rgb(255 201 74 / 30%) !important; }
+.leaderboardPageScene .ladderPlate.isRank2 { --rail: #cfd8e6; }
+.leaderboardPageScene .ladderPlate.isRank3 { --rail: #d58a55; }
+.leaderboardPageScene .ladderPlate.isCurrentUser {
+    --rail: var(--sp-cyan);
+    border-color: var(--sp-cyan-line) !important;
+    background: linear-gradient(90deg, rgb(95 224 255 / 14%), rgb(10 20 38 / 88%) 50%) !important;
+}
+.leaderboardPageScene .ladderPlate:hover,
+.leaderboardPageScene .ladderPlate:focus-within { border-color: var(--sp-line-strong) !important; filter: none !important; }
+.leaderboardPageScene .ladderPlateRank {
+    font-family: var(--sp-display) !important;
+    font-size: 28px !important;
+    -webkit-text-stroke: 0 !important;
+    color: var(--sp-muted) !important;
+}
+.leaderboardPageScene .ladderPlate.isRank1 .ladderPlateRank { color: var(--sp-gold) !important; }
+.leaderboardPageScene .ladderPlate.isRank2 .ladderPlateRank { color: #e6edf7 !important; }
+.leaderboardPageScene .ladderPlate.isRank3 .ladderPlateRank { color: #f0a879 !important; }
+.leaderboardPageScene .ladderPlate.isCurrentUser .ladderPlateRank { color: var(--sp-cyan) !important; }
+.leaderboardPageScene .ladderPlate .leaderboardPlayerName {
+    font-family: var(--sp-display) !important;
+    font-size: 18px !important;
+    color: var(--sp-ivory) !important;
+    text-shadow: none !important;
+}
+.leaderboardPageScene .ladderPlate .leaderboardYouBadge {
+    padding: 2px 8px !important;
+    border-radius: 999px !important;
+    background: var(--sp-cyan) !important;
+    color: #04131d !important;
+    font: 700 11px var(--sp-ui) !important;
+}
+.leaderboardPageScene .ladderPlate .leaderboardTierBadge { color: var(--sp-muted) !important; }
+.leaderboardPageScene .ladderPlateStat dt { color: var(--sp-muted) !important; font-size: 12px !important; font-weight: 600; }
+.leaderboardPageScene .ladderPlateStat dd { font-family: var(--sp-display) !important; color: var(--sp-ink) !important; font-size: 16px !important; font-variant-numeric: tabular-nums; }
+.leaderboardPageScene .ladderPlateStat { gap: 4px !important; min-width: 76px; }
+.leaderboardPageScene .ladderPlateStats { justify-content: space-between !important; }
+.leaderboardPageScene .ladderPlateHero strong { font-family: var(--sp-display) !important; color: var(--sp-ivory) !important; font-size: 24px !important; }
+.leaderboardPageScene .ladderPlate.isRank1 .ladderPlateHero strong { color: var(--sp-gold) !important; }
+.leaderboardPageScene .ladderPlate.isCurrentUser .ladderPlateHero strong { color: var(--sp-cyan) !important; }
+.leaderboardPageScene .ladderPlateHero small { color: var(--sp-muted) !important; font-size: 12px !important; }
+.leaderboardPageScene .ladderPlateDuel {
+    border: 1px solid var(--sp-line-strong);
+    border-radius: 12px;
+    color: var(--sp-ink) !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+}
+.leaderboardPageScene .ladderPlateDuel:hover { color: #1c1100 !important; background: var(--sp-gold); border-color: var(--sp-gold); }
+.leaderboardPageScene .ladderPlateEnd { grid-template-columns: minmax(0, 1fr) 48px !important; }
+
+/* Empty / error / no match: centered, one icon line, one action. */
+.leaderboardPageScene .leaderboardStatusCard { padding: 28px !important; color: var(--sp-ink) !important; }
+.leaderboardPageScene .leaderboardStatusTitle { font-family: var(--sp-display) !important; color: var(--sp-ivory) !important; font-weight: 400 !important; }
+
+@media (max-width: 600px) {
+    .leaderboardPageScene .ladderPlate { padding: 12px 12px 12px 16px !important; min-height: 72px !important; }
+    .leaderboardPageScene .ladderPlateRank { font-size: 20px !important; }
+    .leaderboardPageScene .ladderPlate .leaderboardPlayerName { font-size: 16px !important; }
+    .leaderboardPageScene .ladderPlateHero strong { font-size: 20px !important; }
+    .leaderboardPageScene .ladderPlateEnd { grid-template-columns: auto 44px !important; }
+    .leaderboardPageScene .ladderPlateDuel { min-width: 44px !important; min-height: 44px !important; }
+    .leaderboardPageScene .leaderboardControls { padding: 12px !important; }
+    .leaderboardPageScene .leaderboardBoardTab { min-height: 44px !important; }
+}
+
+/* ============================================================
+ * History
+ * ============================================================ */
+
+.historyPageScene .historyPageCard {
+    border-image: none !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+.historyPageScene .historyPageCard::before,
+.historyPageScene .historyPageCard::after { display: none !important; }
+
+.historyPageScene .historyArchiveCount {
+    border: 1px solid var(--sp-cyan-line) !important;
+    background: var(--sp-cyan-wash) !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+}
+.historyPageScene .historyArchiveCount :is(strong, svg) { color: var(--sp-cyan) !important; font-family: var(--sp-display); font-weight: 400; }
+
+/* Section titles: plain display labels, no gold flags. */
+.historyPageScene .historySectionTitle {
+    background: none !important;
+    clip-path: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: var(--sp-ivory) !important;
+    font-family: var(--sp-display) !important;
+    font-size: 17px !important;
+    font-weight: 400 !important;
+    letter-spacing: 0.01em !important;
+}
+.historyPageScene .historySectionHeader { align-items: center; gap: 12px; }
+.historyPageScene .historySectionHeader::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--sp-line-strong), transparent);
+}
+
+/* Trend panel: one flat frame. */
+.historyPageScene .historyTrajectory {
+    border-image: none !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: 18px !important;
+    background: var(--sp-panel) !important;
+    box-shadow: var(--sp-panel-shadow) !important;
+}
+.historyPageScene .historyTrajectory::before,
+.historyPageScene .historyTrajectory::after { display: none !important; }
+
+/* Highlights: navy cards; the latest run is featured in gold, the others stay quiet. */
+.historyPageScene .historyHighlightCard {
+    padding: 16px 18px !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: var(--sp-radius) !important;
+    background: var(--sp-panel) !important;
+    box-shadow: var(--sp-panel-shadow) !important;
+}
+.historyPageScene .historyHighlightCard::before,
+.historyPageScene .historyHighlightCard::after { display: none !important; content: none !important; }
+.historyPageScene .historyHighlightCard * {
+    color: var(--sp-ink) !important;
+    -webkit-text-fill-color: currentColor !important;
+    text-shadow: none !important;
+}
+.historyPageScene .historyHighlightCard:first-child {
+    border-color: var(--sp-gold-line) !important;
+    background: linear-gradient(180deg, rgb(255 201 74 / 16%), rgb(10 20 38 / 90%) 75%) !important;
+}
+.historyPageScene .historyHighlightCard .historyHighlightEyebrow { color: var(--sp-gold) !important; font-size: 12px !important; font-weight: 600 !important; }
+.historyPageScene .historyHighlightCard .historyHighlightTitle { color: var(--sp-ivory) !important; font-weight: 600 !important; }
+.historyPageScene .historyHighlightCard .historyHighlightValue {
+    font-family: var(--sp-display) !important;
+    font-weight: 400 !important;
+    color: var(--sp-ivory) !important;
+    letter-spacing: 0 !important;
+}
+.historyPageScene .historyHighlightCard:first-child .historyHighlightValue { color: var(--sp-gold) !important; }
+.historyPageScene .historyHighlightCard .historyHighlightMeta { color: var(--sp-muted) !important; }
+.historyPageScene .historyHighlightCard .historyHighlightStat {
+    border: 1px solid var(--sp-line-strong) !important;
+    border-radius: 999px !important;
+    background: rgb(5 10 21 / 55%) !important;
+    box-shadow: none !important;
+    color: var(--sp-ink) !important;
+}
+
+/* Summary strip at the end of the log: cyan live figures. */
+.historyPageScene .historyTrendStrip {
+    border: 1px solid var(--sp-line) !important;
+    border-radius: var(--sp-radius) !important;
+    background: var(--sp-panel) !important;
+    box-shadow: none !important;
+}
+.historyPageScene .historyTrendStatValue { color: var(--sp-cyan) !important; font-family: var(--sp-display) !important; font-weight: 400 !important; }
+.historyPageScene .historyTrendStatLabel,
+.historyPageScene .historyTrendLabel { color: var(--sp-muted) !important; }
+
+.historyPageScene .historyRoundCardScore { font-family: var(--sp-display) !important; }
+
+/* Empty archive. */
+.historyPageScene .historyEmptyState {
+    border: 1px dashed var(--sp-line-strong) !important;
+    border-radius: 18px !important;
+    background: var(--sp-panel) !important;
+    box-shadow: none !important;
+    text-align: center;
+    justify-items: center;
+}
+.historyPageScene .historyEmptyTitle { font-family: var(--sp-display) !important; color: var(--sp-ivory) !important; font-weight: 400 !important; }
+
+/* ============================================================
+ * Help chapters use the same palette as the interactive Field Guide.
+ * ============================================================ */
+
+.helpPageScene .helpDoc {
+    --sp-ink: var(--cs-ink);
+    --sp-ivory: var(--cs-ivory);
+    --sp-gold: var(--cs-accent);
+    --sp-gold-line: var(--cs-accent-line);
+    --sp-line: var(--cs-line);
+    --sp-line-strong: var(--cs-line-strong);
+    --sp-navy-1: var(--cs-void);
+    --sp-display: var(--cs-bold);
+    --sp-panel: linear-gradient(145deg, #321647, #180a25 60%);
+    --ca-color-env-base: var(--cs-void);
+    --ca-color-env-high: var(--cs-raised-2);
+    --ca-color-surface-panel: var(--cs-raised);
+    --ca-color-accent: var(--cs-accent);
+    --ca-color-ink-strong: var(--cs-ivory);
+    --ca-color-ink-muted: var(--cs-muted);
+    --ca-font-display: var(--cs-bold);
+}
+.helpPageScene .helpDoc .helpGroupHeader::before {
+    padding: 5px 8px;
+    border: none;
+    border-radius: 3px;
+    background: var(--cs-accent);
+    color: var(--cs-accent-ink);
+    font: 16px/1 var(--cs-bold);
+    box-shadow: none;
+    transform: skew(-7deg);
+}
+.helpPageScene .helpDoc.card {
+    border-image: none !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+.helpPageScene .helpDoc.card::before,
+.helpPageScene .helpDoc.card::after { display: none !important; }
+
+.helpPageScene .helpDoc .helpMissionMap,
+.helpPageScene .helpDoc .helpTopicGroup {
+    color: var(--sp-ink) !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: 18px !important;
+    background: var(--sp-panel) !important;
+    box-shadow: var(--sp-panel-shadow) !important;
+}
+.helpPageScene .helpDoc > .helpTopicGroup { padding: 8px 28px 28px !important; }
+.helpPageScene .helpDoc .helpTopicGroup::after { display: none !important; }
+.helpPageScene .helpDoc .helpTopicGroup::before {
+    color: rgb(255 201 74 / 7%) !important;
+    -webkit-text-stroke: 1px rgb(255 201 74 / 16%) !important;
+    font-family: var(--sp-display) !important;
+    font-size: 120px !important;
+    top: 4px !important;
+}
+.helpPageScene .helpDoc .helpTopicGroup .helpGroupTitle {
+    color: var(--sp-ivory) !important;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    font: clamp(19px, 4vw, 30px)/1.25 var(--cs-marker) !important;
+    font-weight: 400 !important;
+}
+.helpPageScene .helpDoc .helpTopicGroup .helpGroupHeader::after { background: linear-gradient(90deg, var(--sp-gold-line), transparent) !important; }
+.helpPageScene .helpDoc .helpTopicGroup .helpSubhead { color: var(--sp-gold) !important; }
+.helpPageScene .helpDoc .helpMissionMap :is(h2, h3, p, span):not(.helpMissionCard *) { color: var(--sp-ink) !important; }
+.helpPageScene .helpDoc .helpMissionMap .helpMissionMapHeader h2::before { color: var(--sp-gold) !important; }
+
+/* Spreads: dark inset panels; illustrations unchanged. */
+.helpPageScene .helpDoc .helpTopicGroup :is(.helpRoundStrip, .helpRuleCards, .helpPowerupCards) {
+    border: 1px solid var(--sp-line) !important;
+    border-radius: var(--sp-radius) !important;
+    background: var(--cs-well) !important;
+    box-shadow: none !important;
+}
+.helpPageScene .helpDoc .helpTopicGroup :is(.helpRoundPanel, .helpRuleCard, .helpPowerupCard) {
+    border-right-color: var(--sp-line) !important;
+    border-right-style: solid !important;
+    border-bottom-color: var(--sp-line) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.helpPageScene .helpDoc .helpTopicGroup .helpPowerupCard {
+    border: 0 !important;
+    border-radius: var(--sp-radius-sm) !important;
+}
+.helpPageScene .helpDoc .helpTopicGroup :is(.helpRoundPanel, .helpRuleCard, .helpPowerupCard)::before {
+    color: var(--sp-gold) !important;
+    border-bottom-color: var(--sp-gold-line) !important;
+    font-family: var(--sp-display) !important;
+    font-weight: 400 !important;
+}
+.helpPageScene .helpDoc .helpTopicGroup :is(.helpRoundPanel, .helpRuleCard, .helpPowerupCard) :is(h3, h4, strong, b):not(.helpPowerupEmblem *) {
+    color: var(--sp-ivory) !important;
+    font-family: var(--cs-bold) !important;
+}
+.helpPageScene .helpDoc .helpTopicGroup :is(.helpRoundPanel, .helpRuleCard, .helpPowerupCard) :is(p, span, small):not(.helpPowerupEmblem *):not(.helpSceneLabel) {
+    color: var(--sp-ink) !important;
+}
+.helpPageScene .helpDoc .helpTopicGroup .helpPowerupCard .helpPowerupMeta,
+.helpPageScene .helpDoc .helpTopicGroup .helpPowerupCard .helpPowerupMeta * { color: var(--sp-cyan) !important; }
+.helpPageScene .helpDoc .helpTopicGroup .helpPowerupEmblem { box-shadow: none !important; }
+.helpPageScene .helpDoc .helpTopicGroup :is(.helpModeCard, .rankTierCard) {
+    box-shadow: none !important;
+}
+.helpPageScene .helpDoc .helpTopicGroup .rankTierCard {
+    border: 1px solid var(--sp-line-strong) !important;
+    border-radius: var(--sp-radius-sm) !important;
+    background: var(--sp-navy-1) !important;
+}
+.helpPageScene .helpDoc .helpTopicGroup .rankTierCard .rankTierLabel { color: var(--sp-gold) !important; }
+
+/* Rulebook disclosures: one quiet bar. */
+.helpPageScene .helpDoc .helpTopicGroup .helpRulebook { background: var(--cs-well) !important; border-color: var(--sp-line) !important; border-radius: var(--sp-radius-sm) !important; }
+.helpPageScene .helpRulebook > summary {
+    color: var(--cs-accent) !important;
+    font: 18px/1.2 var(--cs-bold) !important;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.helpPageScene .helpRulebook > summary::after { content: "+"; }
+.helpPageScene .helpRulebook[open] > summary::after { content: "−"; }
+.helpPageScene .helpRulebook .helpArmoryLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-radius: 6px;
+    border-color: var(--cs-accent-line);
+}
+.helpPageScene .helpRulebook .helpTable :is(th, td) {
+    background: var(--cs-well);
+    border-color: var(--cs-line);
+}
+.helpPageScene .helpRulebook .helpTable th { color: var(--cs-accent); }
+.helpPageScene .helpRulebook .helpTable tbody tr:nth-child(even) td { background: var(--cs-raised); }
+
+/* Quick answers */
+.helpPageScene .helpDoc :is(.faqItem, .helpFaqCard, .faqCard) {
+    border: 1px solid var(--sp-line) !important;
+    border-radius: var(--sp-radius-sm) !important;
+    background: var(--sp-navy-1) !important;
+    box-shadow: none !important;
+}
+
+@media (max-width: 600px) {
+    .helpPageScene .helpDoc > .helpTopicGroup { padding: 8px 14px 18px !important; }
+    .helpPageScene .helpDoc .helpTopicGroup .helpPowerupCards { padding: 4px !important; }
+    .helpPageScene .helpDoc .helpTopicGroup .helpPowerupCard { padding: 8px !important; }
+    .helpPageScene .helpDoc .helpTopicGroup .helpPowerupCard::before { display: none; }
+    .helpPageScene .helpRulebook .helpTable :is(td, th) { padding: 9px 7px; overflow-wrap: anywhere; }
+    .helpPageScene .helpDoc .helpTopicGroup::before { font-size: 80px !important; }
+}
+
+/* ---------- History and help trims ---------- */
+.historyPageScene .historyTrajectoryCopy {
+    border-image: none !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: var(--sp-radius-sm) !important;
+    background: var(--sp-navy-0) !important;
+    box-shadow: none !important;
+}
+.historyPageScene .historyTrajectoryCopy::before,
+.historyPageScene .historyTrajectoryCopy::after,
+.helpPageScene .helpDoc .helpTopicGroup::before {
+    display: none !important;
+}
+@media (max-width: 640px) {
+    .historyPageScene .historyHighlightCard:not(:first-child) .historyHighlightValue {
+        font-size: 22px !important;
+        line-height: 1.1 !important;
+    }
+}
+
+/* ---------- Shop ---------- */
+.shopCard {
+    border-image: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.shopCard .shopTab { border-radius: 12px !important; }
+.shopCard .shopTab.active .shopTabLabel,
+.shopCard .shopTab.active .shopTabOwned { color: #1a1204 !important; }
+.shopCard .shopTab .shopTabLabel { font-family: var(--sp-ui) !important; font-weight: 700 !important; }
+.shopCard .shopCommandPreviewTitle {
+    font-family: var(--sp-display) !important;
+    color: var(--sp-ivory) !important;
+    letter-spacing: 0.01em !important;
+}
+.shopCard .shopBalanceChip {
+    border: 1px solid var(--sp-gold-line) !important;
+    border-radius: 999px !important;
+    background: var(--sp-gold-wash) !important;
+    color: var(--sp-gold-hi) !important;
+    font-family: var(--sp-display) !important;
+}
+.shopCard .shopInventoryDeck .shopSection {
+    border-image: none !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: var(--sp-radius) !important;
+    background: var(--sp-panel) !important;
+    box-shadow: var(--sp-panel-shadow) !important;
+}
+.shopCard .shopInventoryDeck .shopSection::before,
+.shopCard .shopInventoryDeck .shopSection::after,
+.shopCard .shopSectionTitleRow::before,
+.shopCard .shopSectionTitleRow::after { display: none !important; }
+.shopCard .shopSectionTitleRow {
+    border-image: none !important;
+    background: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    border-bottom: 2px solid var(--sp-gold-line) !important;
+    border-radius: 0 !important;
+    padding: 0 0 8px !important;
+}
+.shopCard .shopSectionTitleRow :is(h2, h3) {
+    font-family: var(--sp-display) !important;
+    color: var(--sp-ivory) !important;
+    text-shadow: none !important;
+}
+.shopCard .shopSectionHeader p { color: var(--sp-muted) !important; font-family: var(--sp-ui) !important; }
+.shopCard .shopItemCard.shopItemCard-selected {
+    outline: 2px solid var(--sp-gold) !important;
+    outline-offset: 2px !important;
+    transform: translateY(-2px) !important;
+}
+.shopCard :is(.shopActionButton.isBuy, .shopActionButton.isEquip, .shopPreviewActionButton) {
+    background: linear-gradient(180deg, var(--sp-gold-hi), var(--sp-gold) 55%, var(--sp-gold-deep)) !important;
+    color: #1a1204 !important;
+    border-color: var(--sp-gold-deep) !important;
+}
+
+/* ---------- Armory (light pass) ---------- */
+.armoryPage .armoryRailHeading,
+.armoryPage .armoryRailStepTitle {
+    font-family: var(--sp-display) !important;
+    letter-spacing: 0.01em !important;
+}
+.armoryPage .armoryRailHeading { color: var(--sp-ivory) !important; }
+.armoryPage .armoryRailEyebrow { color: var(--sp-gold) !important; }
+.armoryPage .armoryRailStepButton.isActive {
+    border-color: var(--sp-gold-line) !important;
+    background: var(--sp-gold-wash) !important;
+}
+.armoryPage .armoryRailStepButton.isActive .armoryRailStepIndex {
+    background: var(--sp-gold) !important;
+    color: #1a1204 !important;
+    border-color: var(--sp-gold-deep) !important;
+}
+.armoryPage .armoryLaneTab.isActive {
+    border-color: var(--sp-gold) !important;
+    background: var(--sp-gold-wash) !important;
+    color: var(--sp-gold-hi) !important;
+}
+.armoryPage .armoryCart.isActive {
+    box-shadow: inset 0 0 0 2px var(--sp-gold) !important;
+}
+.armoryPage .armoryCommandAction .primaryButton {
+    background: linear-gradient(180deg, var(--sp-gold-hi), var(--sp-gold) 55%, var(--sp-gold-deep)) !important;
+    color: #1a1204 !important;
+    border-color: var(--sp-gold-deep) !important;
+    text-shadow: none !important;
+}

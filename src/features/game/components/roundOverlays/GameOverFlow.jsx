@@ -27,6 +27,7 @@ function getFlowVariants(prefersReducedMotion) {
 }
 
 export function GameOverFlow({
+  recordingDuel = false,
   score,
   hits,
   bullseyes = 0,
@@ -98,6 +99,7 @@ export function GameOverFlow({
   const advanceTo = (phase) => () => setActivePhase(phase)
 
   const summaryProps = {
+    recordingDuel,
     rankEventLabel: isPromotion ? `Rank up: ${projectedRankLabel}` : null,
     score,
     hits,
@@ -171,6 +173,8 @@ export function GameOverFlow({
             isPlacementReveal={isPlacementReveal}
             currentRankLabel={currentRankLabel}
             projectedRankLabel={projectedRankLabel}
+            roundRankDelta={roundRankDelta}
+            projectedRankProgress={projectedRankProgress}
             buttonLabel="Play Again"
             onContinue={onRematch ?? onPlayAgain}
             secondaryLabel={showRewards ? "View Rewards" : null}

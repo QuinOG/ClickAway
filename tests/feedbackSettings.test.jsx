@@ -51,12 +51,12 @@ describe("Feedback settings", () => {
     render(<SettingsHarness />)
 
     await user.click(screen.getByRole("button", { name: "Open feedback settings" }))
+    await user.click(screen.getByRole("radio", { name: "High" }))
+    await user.click(screen.getByText("Audio"))
     const mute = screen.getByRole("checkbox", { name: /Mute all sound/i })
     const masterVolume = screen.getByRole("slider", { name: /Master volume/ })
-    const highIntensity = screen.getByRole("radio", { name: "High" })
 
     fireEvent.change(masterVolume, { target: { value: "35" } })
-    await user.click(highIntensity)
     await user.click(mute)
     expect(localStorage.getItem(FEEDBACK_PREFERENCES_STORAGE_KEY)).toBeNull()
 
@@ -71,6 +71,40 @@ describe("Feedback settings", () => {
     expect(screen.getByText("Preferences are saved.")).not.toBeNull()
   })
 
+  test("previews an unsaved intensity and keeps it across tabs until Cancel", async () => {
+    const user = userEvent.setup()
+    render(<SettingsHarness />)
+    const open = screen.getByRole("button", { name: "Open feedback settings" })
+    await user.click(open)
+    expect(screen.getByRole("radio", { name: "Standard" }).checked).toBe(true)
+    await user.click(screen.getByRole("radio", { name: "High" }))
+    await user.click(screen.getByRole("button", { name: /Replay hit/i }))
+    await user.click(screen.getByText("Audio"))
+    expect(screen.getByRole("slider", { name: /Master volume/ })).not.toBeNull()
+    await user.click(screen.getByText("Arena feedback"))
+    expect(screen.getByRole("radio", { name: "High" }).checked).toBe(true)
+    expect(localStorage.getItem(FEEDBACK_PREFERENCES_STORAGE_KEY)).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+    await user.click(open)
+    expect(screen.getByRole("radio", { name: "Standard" }).checked).toBe(true)
+  })
+
+  test("applies reduced motion from the draft and persists it on Apply", async () => {
+    const user = userEvent.setup()
+    render(<SettingsHarness />)
+
+    await user.click(screen.getByRole("button", { name: "Open feedback settings" }))
+    await user.click(screen.getByRole("checkbox", { name: "Reduce motion" }))
+
+    expect(screen.getByRole("checkbox", { name: "Screen shake" }).disabled).toBe(true)
+    expect(screen.getByRole("checkbox", { name: "Celebration effects" }).disabled).toBe(true)
+    expect(localStorage.getItem(FEEDBACK_PREFERENCES_STORAGE_KEY)).toBeNull()
+
+    await user.click(screen.getByRole("button", { name: "Apply" }))
+    expect(JSON.parse(localStorage.getItem(FEEDBACK_PREFERENCES_STORAGE_KEY)).reduceMotion).toBe(true)
+    expect(document.documentElement.dataset.motionReduced).toBe("true")
+  })
+
   test("announces persistence failure instead of claiming settings were saved", async () => {
     const user = userEvent.setup()
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
@@ -79,6 +113,7 @@ describe("Feedback settings", () => {
     render(<SettingsHarness />)
 
     await user.click(screen.getByRole("button", { name: "Open feedback settings" }))
+    await user.click(screen.getByText("Audio"))
     await user.click(screen.getByRole("checkbox", { name: /Mute all sound/i }))
     await user.click(screen.getByRole("button", { name: "Apply" }))
 
@@ -92,6 +127,7 @@ describe("Feedback settings", () => {
     })
     render(<SettingsHarness />)
     await user.click(screen.getByRole("button", { name: "Open feedback settings" }))
+    await user.click(screen.getByText("Audio"))
     await user.click(screen.getByRole("checkbox", { name: /Mute all sound/i }))
     await user.click(screen.getByRole("button", { name: "Apply" }))
     expect(await screen.findByText("Could not save preferences.")).not.toBeNull()

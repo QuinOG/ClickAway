@@ -61,7 +61,7 @@ describe("Arena lobby", () => {
     expect(within(modeRail).getByRole("button", { name: "Select Practice" })).not.toBeNull()
     expect(within(modeRail).getByRole("button", { name: "Select Casual" })).not.toBeNull()
     expect(within(modeRail).getByRole("button", { name: "Select Ranked" })).not.toBeNull()
-    expect(within(modeRail).getByText("XP + coins · no rank risk")).not.toBeNull()
+    expect(within(modeRail).getByText("Earn coins and XP. Rank stays put.")).not.toBeNull()
     expect(screen.getByText("Tempo Control")).not.toBeNull()
 
     await user.click(within(modeRail).getByRole("button", { name: "Select Ranked" }))
@@ -72,26 +72,21 @@ describe("Arena lobby", () => {
     expect(props.onStart).toHaveBeenCalledWith("hard")
   })
 
-  test("distinguishes every mode with a compact duration, goal, and reward summary", async () => {
-    const user = userEvent.setup()
+  test("lists modes in showcase order with each mode's timer and miss rule", async () => {
     renderLobby()
 
     const modeRail = screen.getByLabelText("Choose a game mode")
-    const practice = within(modeRail).getByRole("button", { name: "Select Practice" })
-    const casual = within(modeRail).getByRole("button", { name: "Select Casual" })
-    const ranked = within(modeRail).getByRole("button", { name: "Select Ranked" })
+    const picks = within(modeRail).getAllByRole("button")
+    expect(picks.map((pick) => pick.getAttribute("aria-label"))).toEqual(["Select Casual", "Select Ranked", "Select Practice"])
 
-    expect(within(practice).getByText("No limit · Sharpen accuracy or choose a drill")).not.toBeNull()
-    expect(within(casual).getByText("30s · Push your personal best")).not.toBeNull()
-    expect(within(ranked).getByText("15s · Climb your division")).not.toBeNull()
-    expect(within(practice).getByText("No stakes · drill PBs")).not.toBeNull()
-    expect(within(casual).getByText("XP + coins · no rank risk")).not.toBeNull()
-    expect(within(ranked).getByText("XP + coins · rank at stake")).not.toBeNull()
+    expect(within(picks[0]).getByText("30 sec · −1 pt / miss")).not.toBeNull()
+    expect(within(picks[1]).getByText("15 sec · −2 pt / miss")).not.toBeNull()
+    expect(within(picks[2]).getByText("Untimed · Drills")).not.toBeNull()
+    expect(within(picks[1]).getByText("Play for rank, coins and XP.")).not.toBeNull()
+    expect(picks[1].getAttribute("aria-describedby")).toBe("lobby-mode-summary-hard")
+    expect(document.getElementById("lobby-mode-summary-hard").textContent).toContain("15s. -2 score. Aggressive target pressure")
 
     DIFFICULTIES.forEach((mode) => expect(screen.queryByText(mode.description)).toBeNull())
-
-    await user.hover(ranked)
-    expect((await screen.findByRole("tooltip")).textContent).toContain("15s. -2 score. Aggressive target pressure")
   })
 
   test("supports arrow selection and Enter from the focused lobby", () => {
@@ -183,7 +178,7 @@ test("restores the prior focus when explicitly closed with Escape", () => {
 test("Tab wraps through summaries and skips controls in closed details", () => {
   renderLobby()
   const lobby = document.activeElement
-  const first = screen.getByText("Tempo Control")
+  const first = screen.getByRole("button", { name: "Select Casual" })
   const details = document.createElement("details")
   details.innerHTML = '<summary>More options</summary><button>Hidden action</button>'
   lobby.append(details)

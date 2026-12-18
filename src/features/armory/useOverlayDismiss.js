@@ -21,7 +21,8 @@ export function useOverlayDismiss(isOpen, onClose) {
       'button, a[href], input, select, textarea, [tabindex]'
     )).filter((node) => !node.disabled && node.tabIndex >= 0 && node.getClientRects().length)
     const focusFirst = () => (controls()[0] || dialog).focus({ preventScroll: true })
-    focusFirst()
+    const alreadyFocusedInside = dialog.contains(document.activeElement) && document.activeElement !== dialog
+    if (!alreadyFocusedInside) focusFirst()
     const handleKeyDown = (event) => {
       if (event.defaultPrevented || openDialogs.at(-1) !== dialog) return
       if (event.key === "Escape") {

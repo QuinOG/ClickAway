@@ -220,7 +220,7 @@ export async function initializeSchema() {
       (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),(16)
       ON CONFLICT (id) DO NOTHING;
 
-    INSERT INTO profile_images (id) VALUES (1),(2),(3),(4),(5),(6),(7) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO profile_images (id) VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12) ON CONFLICT (id) DO NOTHING;
   `)
 
   // Sign-up treats "Alice" and "alice" as the same name; this makes the database agree.

@@ -1,23 +1,64 @@
-﻿import { useMemo, useState } from "react"
+﻿import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { Link, useInRouterContext, useLocation } from "react-router-dom"
 import toast from "react-hot-toast"
 import { useFeedbackPreferences } from "../app/useFeedbackPreferences.js"
-import { SHOP_CATEGORIES, SHOP_ITEMS_BY_ID } from "../constants/shopCatalog.js"
+import { PILOT_PORTRAIT_ITEM_ID, SHOP_CATEGORIES, SHOP_ITEMS_BY_ID, isShopShelfItem } from "../constants/shopCatalog.js"
 import { celebrateShopEquip, celebrateShopPurchase } from "../features/shop/shopPurchaseEquipCelebration.js"
 import ShopCategoryTabs from "../features/shop/components/ShopCategoryTabs.jsx"
 import ShopHeroHeader from "../features/shop/components/ShopHeroHeader.jsx"
 import ShopItemCard from "../features/shop/components/ShopItemCard.jsx"
-import { getShopItemStatus } from "../utils/shopUtils.js"
+import ShopPilotPicker from "../features/shop/components/ShopPilotPicker.jsx"
+import { getShopItemStatus, isShopItemOwned } from "../utils/shopUtils.js"
 import { FEEDBACK_EVENTS } from "../constants/feedbackEvents.js"
 import { useActionFeedback } from "../hooks/useActionFeedback.js"
+import "../features/shop/stickerShop.css"
 
-const ALL_TAB_ID = "all_items"
 const SHOP_ITEMS = SHOP_CATEGORIES.flatMap((category) => category.items)
+// The five pilot picks sit inside the Pilot Portrait card, so they are not stickers of their own.
+const SHELF_ITEMS_BY_CATEGORY = Object.fromEntries(
+  SHOP_CATEGORIES.map((category) => [category.id, category.items.filter(isShopShelfItem)])
+)
+const SHELF_ITEM_COUNT = Object.values(SHELF_ITEMS_BY_CATEGORY).reduce((sum, items) => sum + items.length, 0)
+const TAB_LABELS = {
+  button_skins: "Button skins",
+  arena_themes: "Arenas",
+  profile_images: "Portraits",
+}
+// Fireball opens the shop on the poster; the other tabs open on their first paid item.
+const INITIAL_SELECTION = {
+  button_skins: "skin_fireball",
+  arena_themes: "theme_sunset",
+  profile_images: "profile_pilot_knight",
+}
+const CATEGORY_BY_TYPE = {
+  button_skin: "button_skins",
+  arena_theme: "arena_themes",
+  profile_image: "profile_images",
+}
+// Sticker card tints cycle through the catalog in order.
+const STICKER_TONES = ["#ff5157", "#fe4ac3", "#ff8d22", "#5bd9ff", "#409fff", "#ffcf3d", "#c2adc9", "#9b69f3"]
+const PANEL_ID = "shop-catalog-panel"
 
 function getOwnedCount(items, ownedItemIds) {
-  return items.filter((item) => item.builtIn || (Array.isArray(ownedItemIds) && ownedItemIds.includes(item.id))).length
+  return items.filter((item) => isShopItemOwned(item, ownedItemIds)).length
 }
 
-export default function ShopPage({
+function getEquipConfirmationMessage(item) {
+  if (item?.type === "profile_image") {
+    return `${item.name} equipped. Your profile portrait is updated.`
+  }
+  return `${item.name} equipped. Your live loadout is updated.`
+}
+
+function ShopReturnLink({ to, className, children }) {
+  const isInRouter = useInRouterContext()
+  if (isInRouter) return <Link to={to} className={className}>{children}</Link>
+  return <a href={to} className={className}>{children}</a>
+}
+
+function ShopPageContent({
+  openPortraits = false,
+  locationState = null,
   playerName = "Player",
   coins = 0,
   ownedItems = [],
@@ -29,52 +70,31 @@ export default function ShopPage({
 }) {
   const { effectivePreferences } = useFeedbackPreferences()
   const { signalAction } = useActionFeedback()
-  const [activeCategoryId, setActiveCategoryId] = useState(ALL_TAB_ID)
-  const [balancePulseKey, setBalancePulseKey] = useState(0)
-  const [selectedItemId, setSelectedItemId] = useState(equippedButtonSkinId)
+  const openedForPortraits = Boolean(openPortraits || locationState?.categoryId === "profile_images")
+  const fromPlay = locationState?.returnTo === "/game" && !openedForPortraits
+  const playRoute = locationState?.recordingDuel ? "/game?recordDuel=1" : "/game"
+  const showReturn = fromPlay || openedForPortraits || locationState?.returnTo === "/profile"
+  const [activeCategoryId, setActiveCategoryId] = useState(openedForPortraits ? "profile_images" : fromPlay ? "button_skins" : SHOP_CATEGORIES[0].id)
+  const [selectedIds, setSelectedIds] = useState(() => fromPlay ? { ...INITIAL_SELECTION, button_skins: equippedButtonSkinId } : INITIAL_SELECTION)
+  const [ownedOnly, setOwnedOnly] = useState(false)
   const [pendingItemId, setPendingItemId] = useState(null)
   const [actionFeedback, setActionFeedback] = useState(null)
+  const catalogRef = useRef(null)
 
-  const totalItems = SHOP_ITEMS.length
-  const categoryOwnedCounts = useMemo(
-    () =>
-      Object.fromEntries(
-        SHOP_CATEGORIES.map((category) => [category.id, getOwnedCount(category.items, ownedItems)])
-      ),
-    [ownedItems]
-  )
-  const totalOwnedCount = Object.values(categoryOwnedCounts).reduce(
-    (ownedCount, count) => ownedCount + count,
-    0
-  )
-  const tabs = useMemo(
-    () => [
-      {
-        id: ALL_TAB_ID,
-        label: "All Items",
-        itemCount: totalItems,
-        ownedCount: totalOwnedCount,
-      },
-      ...SHOP_CATEGORIES.map((category) => ({
-        id: category.id,
-        label: category.title,
-        itemCount: category.items.length,
-        ownedCount: categoryOwnedCounts[category.id] ?? 0,
-      })),
-    ],
-    [categoryOwnedCounts, totalItems, totalOwnedCount]
-  )
-  const visibleCategories = useMemo(
-    () =>
-      activeCategoryId === ALL_TAB_ID
-        ? SHOP_CATEGORIES
-        : SHOP_CATEGORIES.filter((category) => category.id === activeCategoryId),
-    [activeCategoryId]
-  )
-  const equippedButtonSkin = SHOP_ITEMS_BY_ID[equippedButtonSkinId] ?? null
-  const equippedArenaTheme = SHOP_ITEMS_BY_ID[equippedArenaThemeId] ?? null
-  const equippedProfileImage = SHOP_ITEMS_BY_ID[equippedProfileImageId] ?? null
-  const selectedItem = SHOP_ITEMS_BY_ID[selectedItemId] ?? equippedButtonSkin ?? SHOP_ITEMS[0]
+  const equippedIds = {
+    button_skins: equippedButtonSkinId,
+    arena_themes: equippedArenaThemeId,
+    profile_images: equippedProfileImageId,
+  }
+  const activeCategory = SHOP_CATEGORIES.find((category) => category.id === activeCategoryId) ?? SHOP_CATEGORIES[0]
+  const rawEquippedItem = SHOP_ITEMS_BY_ID[equippedIds[activeCategory.id]] ?? null
+  const equippedItem = (rawEquippedItem && CATEGORY_BY_TYPE[rawEquippedItem.type] === activeCategory.id)
+    ? rawEquippedItem
+    : activeCategory.items.find((item) => isShopItemOwned(item, ownedItems)) ?? activeCategory.items[0] ?? null
+  const rawSelectedItem = SHOP_ITEMS_BY_ID[selectedIds[activeCategory.id]] ?? null
+  const selectedItem = (rawSelectedItem && CATEGORY_BY_TYPE[rawSelectedItem.type] === activeCategory.id)
+    ? rawSelectedItem
+    : equippedItem
   const selectedItemStatus = getShopItemStatus({
     item: selectedItem,
     coins,
@@ -84,20 +104,66 @@ export default function ShopPage({
     equippedProfileImageId,
   })
 
-  function selectEquippedItemForType(itemType) {
-    const equippedItemId = itemType === "arena_theme"
-      ? equippedArenaThemeId
-      : itemType === "profile_image"
-        ? equippedProfileImageId
-        : equippedButtonSkinId
+  const categoryOwnedCounts = useMemo(
+    () => Object.fromEntries(SHOP_CATEGORIES.map((category) => [category.id, getOwnedCount(SHELF_ITEMS_BY_CATEGORY[category.id], ownedItems)])),
+    [ownedItems]
+  )
+  const totalOwnedCount = Object.values(categoryOwnedCounts).reduce((sum, count) => sum + count, 0)
+  const tabs = SHOP_CATEGORIES.map((category) => ({
+    id: category.id,
+    label: TAB_LABELS[category.id] ?? category.title,
+    itemCount: SHELF_ITEMS_BY_CATEGORY[category.id].length,
+    ownedCount: categoryOwnedCounts[category.id] ?? 0,
+  }))
+  const visibleItems = SHELF_ITEMS_BY_CATEGORY[activeCategory.id].filter((item) => !ownedOnly || isShopItemOwned(item, ownedItems))
 
-    setSelectedItemId(equippedItemId)
+  // Bring the chosen sticker into the shelf's own scroll area without moving the page.
+  useLayoutEffect(() => {
+    const shelf = catalogRef.current
+    const chosen = shelf?.querySelector(".stickerTile.isChosen")
+    if (!chosen) return
+    const top = chosen.offsetTop // the catalog is the offset parent (position: relative)
+    if (top < shelf.scrollTop || top + chosen.offsetHeight > shelf.scrollTop + shelf.clientHeight) {
+      shelf.scrollTop = Math.max(0, top - shelf.clientHeight / 3)
+    }
+  }, [activeCategoryId, ownedOnly, selectedItem?.id])
+
+  function selectItem(item) {
+    if (!item) return
+    const categoryId = CATEGORY_BY_TYPE[item.type ?? SHOP_ITEMS_BY_ID[item.id]?.type]
+    if (categoryId) setSelectedIds((ids) => ({ ...ids, [categoryId]: item.id }))
+  }
+
+  function handleShelfSelect(item, source) {
+    selectItem(item)
+    setActionFeedback(null)
+    signalAction(source, {
+      eventName: FEEDBACK_EVENTS.SELECTION,
+      eventId: `shop-select-${item.id}`,
+    })
+  }
+
+  function handleOwnedOnlyChange(event) {
+    const nextOwnedOnly = event.target.checked
+    setOwnedOnly(nextOwnedOnly)
+    // Keep the poster on something the filtered shelf still shows.
+    if (nextOwnedOnly && !selectedItemStatus.isOwned) {
+      const nextVisibleItems = SHELF_ITEMS_BY_CATEGORY[activeCategory.id].filter((item) => isShopItemOwned(item, ownedItems))
+      const fallbackOwnedItem = (equippedItem && isShopItemOwned(equippedItem, ownedItems))
+        ? equippedItem
+        : nextVisibleItems[0] ?? null
+      if (fallbackOwnedItem) selectItem(fallbackOwnedItem)
+    }
+    signalAction(event.currentTarget, {
+      eventName: FEEDBACK_EVENTS.FILTER,
+      eventId: `shop-owned-only-${nextOwnedOnly ? "on" : "off"}`,
+    })
   }
 
   async function handlePurchase(item, source) {
     if (pendingItemId) return false
 
-    setSelectedItemId(item.id)
+    selectItem(item)
     setPendingItemId(item.id)
     setActionFeedback({ kind: "pending", message: `Unlocking ${item.name}...` })
     signalAction(source, { state: "pending", silent: true })
@@ -111,7 +177,6 @@ export default function ShopPage({
       }
       if (purchaseResult?.ok) {
         celebrateShopPurchase({ enabled: effectivePreferences.flashes })
-        setBalancePulseKey((key) => key + 1)
         setActionFeedback({ kind: "success", message: `${item.name} unlocked. Preview held - equip when ready.` })
         signalAction(source, {
           eventName: FEEDBACK_EVENTS.PURCHASE,
@@ -139,7 +204,7 @@ export default function ShopPage({
   async function handleEquip(item, source) {
     if (pendingItemId) return false
 
-    setSelectedItemId(item.id)
+    selectItem(item)
     setPendingItemId(item.id)
     setActionFeedback({ kind: "pending", message: `Equipping ${item.name}...` })
     signalAction(source, { state: "pending", silent: true })
@@ -153,7 +218,7 @@ export default function ShopPage({
       }
       if (equipResult?.ok) {
         celebrateShopEquip({ enabled: effectivePreferences.flashes })
-        setActionFeedback({ kind: "success", message: `${item.name} equipped. Your live loadout is updated.` })
+        setActionFeedback({ kind: "success", message: getEquipConfirmationMessage(item) })
         signalAction(source, {
           eventName: FEEDBACK_EVENTS.EQUIP,
           eventId: `equip-${item.id}`,
@@ -178,31 +243,51 @@ export default function ShopPage({
   }
 
   return (
-    <div className="pageCenter">
-      <section className="card shopCard">
-        <ShopHeroHeader
-          playerName={playerName}
-          coins={coins}
-          buttonSkin={equippedButtonSkin}
-          arenaTheme={equippedArenaTheme}
-          profileImage={equippedProfileImage}
-          balancePulseKey={balancePulseKey}
-          selectedItem={selectedItem}
-          selectedItemStatus={selectedItemStatus}
-          isSubmitting={pendingItemId === selectedItem.id}
-          isBusy={Boolean(pendingItemId) && pendingItemId !== selectedItem.id}
-          onPurchase={handlePurchase}
-          onEquip={handleEquip}
-          onShowEquipped={() => selectEquippedItemForType(selectedItem.type)}
-          actionFeedback={actionFeedback}
-          actionSourceAware
-        />
+    <div className="stickerShop">
+      <ShopHeroHeader
+        playerName={playerName}
+        coins={coins}
+        selectedItem={selectedItem}
+        selectedItemStatus={selectedItemStatus}
+        equippedItem={equippedItem}
+        buttonSkin={SHOP_ITEMS_BY_ID[equippedButtonSkinId] ?? SHOP_ITEMS[0]}
+        arenaTheme={SHOP_ITEMS_BY_ID[equippedArenaThemeId] ?? null}
+        isSubmitting={pendingItemId === selectedItem?.id}
+        isBusy={Boolean(pendingItemId) && pendingItemId !== selectedItem?.id}
+        onPurchase={handlePurchase}
+        onEquip={handleEquip}
+        actionFeedback={actionFeedback}
+        actionSourceAware
+      />
+
+      <section className="stickerShelf" aria-labelledby="shop-title">
+        {showReturn ? (
+          <div className="stickerReturnBar">
+            <ShopReturnLink to={fromPlay ? playRoute : "/profile"} className="stickerReturnLink">
+              <span aria-hidden="true">{"←"}</span> Back to {fromPlay ? "Play" : "Profile"}
+            </ShopReturnLink>
+          </div>
+        ) : null}
+        <div className="stickerTitle">
+          <h1 id="shop-title"><span className="uiVisuallyHidden">Cosmetic</span> shop</h1>
+          <div className="stickerProgress">
+            <span><b>{totalOwnedCount} / {SHELF_ITEM_COUNT}</b> owned</span>
+            <label className="stickerFilter">
+              <input type="checkbox" checked={ownedOnly} onChange={handleOwnedOnlyChange} />
+              <i aria-hidden="true" />
+              Owned only
+            </label>
+          </div>
+        </div>
 
         <ShopCategoryTabs
           tabs={tabs}
-          activeCategoryId={activeCategoryId}
+          activeCategoryId={activeCategory.id}
+          panelId={PANEL_ID}
           onChange={(categoryId, source) => {
             setActiveCategoryId(categoryId)
+            setActionFeedback(null)
+            setOwnedOnly(false)
             signalAction(source, {
               eventName: FEEDBACK_EVENTS.FILTER,
               eventId: `shop-filter-${categoryId}`,
@@ -210,48 +295,66 @@ export default function ShopPage({
           }}
         />
 
-        <div className="shopInventoryDeck">
-          {visibleCategories.map((category) => (
-            <section key={category.id} className={`shopSection${category.id === "arena_themes" || category.id === "profile_images" ? " shopSectionClipboard" : ""}`} data-shop-family={category.id}>
-              <div className="shopSectionHeader">
-                <div className="shopSectionTitleRow">
-                  <h2>{category.title}</h2>
-                </div>
-                <p>{category.description}</p>
-              </div>
-
-              <div className="shopGrid">
-                {category.items.map((item) => (
-                  <ShopItemCard
-                    key={item.id}
-                    item={item}
-                    coins={coins}
-                    ownedItemIds={ownedItems}
-                    isSelected={item.id === selectedItem.id}
-                    isSubmitting={pendingItemId === item.id}
-                    isShopBusy={Boolean(pendingItemId) && pendingItemId !== item.id}
-                    onSelect={(selectedItemValue, source) => {
-                      setSelectedItemId(selectedItemValue.id)
-                      setActionFeedback(null)
-                      signalAction(source, {
-                        eventName: FEEDBACK_EVENTS.SELECTION,
-                        eventId: `shop-select-${selectedItemValue.id}`,
-                      })
-                    }}
-                    onPurchase={handlePurchase}
-                    onEquip={handleEquip}
-                    equippedButtonSkinId={equippedButtonSkinId}
-                    equippedArenaThemeId={equippedArenaThemeId}
-                    equippedProfileImageId={equippedProfileImageId}
-                    playerName={playerName}
-                    actionSourceAware
-                  />
-                ))}
-              </div>
-            </section>
+        <div
+          key={`${activeCategory.id}-${ownedOnly}`}
+          ref={catalogRef}
+          id={PANEL_ID}
+          className="stickerCatalog"
+          role="tabpanel"
+          aria-labelledby={`shop-tab-${activeCategory.id}`}
+          tabIndex={0}
+          data-shop-family={activeCategory.id}
+        >
+          {visibleItems.length === 0 ? (
+            <div className="stickerEmpty" role="status">
+              <p>No owned items in {activeCategory.title.toLowerCase()} yet.</p>
+              {ownedOnly ? (
+                <button
+                  type="button"
+                  className="stickerEmptyReset"
+                  onClick={() => setOwnedOnly(false)}
+                >
+                  Show all items
+                </button>
+              ) : null}
+            </div>
+          ) : visibleItems.map((item, index) => (
+            <Fragment key={item.id}>
+              <ShopItemCard
+                item={item}
+                tone={STICKER_TONES[index % STICKER_TONES.length]}
+                coins={coins}
+                ownedItemIds={ownedItems}
+                isSelected={item.id === selectedItem?.id}
+                equippedButtonSkinId={equippedButtonSkinId}
+                equippedArenaThemeId={equippedArenaThemeId}
+                equippedProfileImageId={equippedProfileImageId}
+                playerName={playerName}
+                onSelect={handleShelfSelect}
+                actionSourceAware
+              />
+              {item.id === PILOT_PORTRAIT_ITEM_ID ? (
+                <ShopPilotPicker
+                  selectedItemId={selectedItem?.id ?? ""}
+                  equippedProfileImageId={equippedProfileImageId}
+                  onSelect={handleShelfSelect}
+                />
+              ) : null}
+            </Fragment>
           ))}
         </div>
       </section>
     </div>
   )
+}
+
+function ShopPageWithRouter(props) {
+  const location = useLocation()
+  return <ShopPageContent {...props} locationState={location.state} />
+}
+
+export default function ShopPage(props) {
+  const isInRouter = useInRouterContext()
+  if (isInRouter) return <ShopPageWithRouter {...props} />
+  return <ShopPageContent {...props} locationState={null} />
 }

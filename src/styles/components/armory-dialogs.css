@@ -1,0 +1,124 @@
+/* Shared Armory dialog chrome, including the sticky title and dismissal. */
+.armoryScene.armoryBoard :is(.armoryCompareScrim, .armoryUnlockWallScrim, .armorySpecSheetScrim, .armoryPowerEditorBackdrop) {
+    background: rgb(10 3 17 / 78%);
+    backdrop-filter: blur(6px);
+}
+.armoryScene.armoryBoard [role="dialog"]:is(.armoryCompareBench, .armoryUnlockWall, .armorySpecSheet, .armoryPowerEditor) {
+    --dialog-pad: clamp(12px, 1.6vw, 26px);
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    padding: 0 var(--dialog-pad) var(--dialog-pad);
+    gap: clamp(12px, 1.7vh, 20px);
+    border: 2px solid #855291;
+    border-radius: 18px;
+    color: var(--ab-cream);
+    background:
+        radial-gradient(ellipse 75% 38% at 50% 0%, rgb(86 24 104 / 45%), transparent 70%),
+        var(--ab-ink);
+    box-shadow: 0 6px #09030f, 0 20px 80px #07020bcc;
+    overscroll-behavior: contain;
+    scrollbar-color: #845199 transparent;
+    scrollbar-width: thin;
+    font-family: var(--font-ui);
+    animation: none;
+}
+.armoryScene.armoryBoard [role="dialog"]:is(.armoryCompareBench, .armoryUnlockWall, .armorySpecSheet) {
+    position: fixed;
+    inset: 72px 0 16px;
+    margin: auto;
+    transform: none;
+    width: min(1160px, calc(100% - 32px));
+    height: fit-content;
+    max-height: calc(100dvh - 88px);
+    overflow: auto;
+}
+.armoryScene.armoryBoard [role="dialog"].armorySpecSheet { width: min(760px, calc(100% - 32px)); }
+.armoryScene.armoryBoard [role="dialog"] > :is(.armoryCompareHeader, .armoryUnlockWallHeader, .armorySpecSheetHeader, .armoryPowerEditorHeader) {
+    position: sticky;
+    inset: 0 auto auto;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 calc(-1 * var(--dialog-pad));
+    padding: clamp(12px, 2vh, 22px) var(--dialog-pad);
+    background: linear-gradient(104deg, #381449 10%, transparent 90%), radial-gradient(#52265e 18%, transparent 21%) 0 0 / 7px 7px, #23102f;
+    border: 0;
+    border-bottom: 2px solid #744083;
+    box-shadow: none;
+}
+.armoryScene.armoryBoard [role="dialog"] > header:is(.armoryCompareHeader, .armoryUnlockWallHeader, .armorySpecSheetHeader, .armoryPowerEditorHeader) h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    filter: none;
+    font: 400 clamp(22px, 2.3vw, 36px)/1.12 "Shop Marker", sans-serif;
+    text-transform: uppercase;
+    color: var(--ab-cream);
+    text-shadow: 2px 3px #12071b;
+    overflow-wrap: anywhere;
+}
+.armoryScene.armoryBoard [role="dialog"] > header :is(.armoryCompareEyebrow, .armoryUnlockWallEyebrow, .armorySpecSheetEyebrow, .armoryPowerEditorEyebrow) {
+    color: var(--ab-lime);
+    margin: 0 0 4px;
+    font: 400 15px/1.2 "Shop Bold", Impact, sans-serif;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.armoryScene.armoryBoard [role="dialog"] > :is(.armoryCompareHeader, .armoryUnlockWallHeader, .armorySpecSheetHeader, .armoryPowerEditorHeader) > button {
+    position: relative;
+    inset: auto;
+    flex: none;
+    width: auto;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 18px;
+    border: 2px solid #a675b4;
+    border-radius: 7px;
+    color: var(--ab-cream);
+    background: #24132f;
+    box-shadow: 0 4px #0c0411;
+    font: 400 18px "Shop Bold", Impact, sans-serif;
+    text-transform: uppercase;
+    text-shadow: none;
+    transform: skew(-8deg);
+    cursor: pointer;
+}
+.armoryScene.armoryBoard [role="dialog"] > :is(.armoryCompareHeader, .armoryUnlockWallHeader, .armorySpecSheetHeader, .armoryPowerEditorHeader) > button::before,
+.armoryScene.armoryBoard [role="dialog"] > :is(.armoryCompareHeader, .armoryUnlockWallHeader, .armorySpecSheetHeader, .armoryPowerEditorHeader) > button::after { content: none; }
+.armoryScene.armoryBoard [role="dialog"] > .armoryPowerEditorHeader > button,
+.armoryScene.armoryBoard [role="dialog"] > :is(.armoryCompareHeader, .armoryUnlockWallHeader, .armorySpecSheetHeader) > button:hover {
+    color: var(--ab-ink);
+    background: var(--ab-lime);
+    border-color: var(--ab-lime);
+    box-shadow: 0 4px var(--ab-lime-deep);
+}
+/* The fixed phone dock otherwise covers the last row of dialog actions. */
+body:has(.armoryBoard :is([aria-modal="true"], .armoryRange)) .mobileDock {
+    visibility: hidden;
+    pointer-events: none;
+}
+@media (max-width: 560px) {
+    .armoryScene.armoryBoard [role="dialog"]:is(.armoryCompareBench, .armoryUnlockWall, .armorySpecSheet) {
+        width: calc(100% - 16px);
+        inset: 66px 0 8px;
+        max-height: calc(100dvh - 74px - env(safe-area-inset-bottom));
+    }
+}
+
+/* Reserve the same space for navigation as the other Armory dialogs. */
+.armoryBoard .armoryPowerEditorBackdrop {
+    padding: 72px 12px 16px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+}
+.armoryBoard .armoryPowerEditor { max-height: 100%; }
+.armoryScene.armoryBoard .armoryRange .armoryRangeResults {
+    max-width: 780px;
+    margin-inline: auto;
+}

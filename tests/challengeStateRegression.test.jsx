@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, expect, test, vi } from "vitest"
 import ChallengesPage from "../src/pages/ChallengesPage.jsx"
-import { fetchChallenges, fetchUserReplays, respondToChallenge } from "../src/services/clickAwayHttpApiClient.js"
+import { fetchChallenges, fetchUserReplays, respondToChallenge, sendChallenge } from "../src/services/clickAwayHttpApiClient.js"
 
 vi.mock("../src/services/clickAwayHttpApiClient.js", () => ({
   fetchChallenges: vi.fn(), fetchUserReplays: vi.fn(), respondToChallenge: vi.fn(), sendChallenge: vi.fn(),
@@ -19,6 +19,9 @@ const deferred = () => {
   return { promise, resolve, reject }
 }
 const show = () => render(<MemoryRouter><ChallengesPage currentUserId={7} currentUsername="Viewer" /></MemoryRouter>)
+const pick = (name) => fireEvent.click(within(screen.getByRole("list", { name: "Duels" })).getByRole("button", { name: new RegExp(name) }))
+const accept = () => screen.getByRole("button", { name: "Accept" })
+const decline = () => screen.getByRole("button", { name: "Decline" })
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -30,22 +33,23 @@ test("concurrent responses keep each challenge disabled until its own completion
   const first = deferred(), second = deferred()
   respondToChallenge.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
   show()
-  const accepts = await screen.findAllByRole("button", { name: "Accept" })
-  fireEvent.click(accepts[0])
-  fireEvent.click(accepts[1])
-  const assertDisabled = (index, disabled) => {
-    const card = accepts[index].closest("article")
-    expect(within(card).getByRole("button", { name: "Accept" }).disabled).toBe(disabled)
-    expect(within(card).getByRole("button", { name: "Decline" }).disabled).toBe(disabled)
+  fireEvent.click(await screen.findByRole("button", { name: "Accept" }))
+  pick("Rival2")
+  expect(accept().disabled).toBe(false)
+  fireEvent.click(accept())
+  const assertDisabled = (name, disabled) => {
+    pick(name)
+    expect(accept().disabled).toBe(disabled)
+    expect(decline().disabled).toBe(disabled)
   }
-  assertDisabled(0, true)
-  assertDisabled(1, true)
+  assertDisabled("Rival1", true)
+  assertDisabled("Rival2", true)
   await act(async () => { first.resolve() })
-  assertDisabled(0, false)
-  assertDisabled(1, true)
+  assertDisabled("Rival1", false)
+  assertDisabled("Rival2", true)
   expect(respondToChallenge).toHaveBeenCalledTimes(2)
   await act(async () => { second.resolve() })
-  assertDisabled(1, false)
+  assertDisabled("Rival2", false)
 })
 
 test("response errors stay inline with the loaded list and clear on another response", async () => {
@@ -53,13 +57,13 @@ test("response errors stay inline with the loaded list and clear on another resp
   respondToChallenge.mockRejectedValueOnce(new Error("Unable to accept this duel"))
     .mockReturnValueOnce(second.promise)
   show()
-  const accepts = await screen.findAllByRole("button", { name: "Accept" })
-  fireEvent.click(accepts[0])
+  fireEvent.click(await screen.findByRole("button", { name: "Accept" }))
   expect((await screen.findByRole("alert")).textContent).toBe("Unable to accept this duel")
   expect(screen.queryByText("Rival network unavailable")).toBeNull()
-  expect(screen.getAllByRole("article")).toHaveLength(2)
-  await waitFor(() => expect(accepts[0].disabled).toBe(false))
-  fireEvent.click(accepts[1])
+  expect(within(screen.getByRole("list", { name: "Duels" })).getAllByRole("listitem")).toHaveLength(2)
+  await waitFor(() => expect(accept().disabled).toBe(false))
+  pick("Rival2")
+  fireEvent.click(accept())
   expect(screen.queryByRole("alert")).toBeNull()
   await act(async () => { second.resolve() })
 })
@@ -85,4 +89,47 @@ test("filter tabs rove focus and selection and label their inbox panel", async (
     expect(document.activeElement).toBe(tabs[index])
     assertSelected(index)
   }
+})
+
+test("New duel opens a focused modal that Escape closes, returning focus", async () => {
+  const user = userEvent.setup()
+  show()
+  await screen.findByRole("button", { name: "Accept" })
+  const opener = screen.getByRole("button", { name: "New duel" })
+  await user.click(opener)
+  const dialog = screen.getByRole("dialog", { name: "New duel" })
+  expect(document.activeElement).toBe(within(dialog).getByRole("textbox", { name: "Rival" }))
+  await user.keyboard("{Escape}")
+  expect(screen.queryByRole("dialog")).toBeNull()
+  expect(document.activeElement).toBe(opener)
+})
+
+test("composer validates self-challenges and clears errors when edited", async () => {
+  const user = userEvent.setup()
+  fetchUserReplays.mockResolvedValue({ replays: [{ id: 55, modeId: "normal", score: 300 }] })
+  show()
+  await screen.findByRole("button", { name: "Accept" })
+  await user.click(screen.getByRole("button", { name: "New duel" }))
+  const dialog = screen.getByRole("dialog", { name: "New duel" })
+  const input = within(dialog).getByRole("textbox", { name: "Rival" })
+
+  await user.type(input, "Viewer")
+  await user.click(within(dialog).getByRole("radio", { name: /300/ }))
+  await user.click(within(dialog).getByRole("button", { name: "Send duel" }))
+  expect(within(dialog).getByRole("alert").textContent).toBe("You cannot challenge yourself.")
+  expect(sendChallenge).not.toHaveBeenCalled()
+
+  await user.clear(input)
+  await user.type(input, "Kestrel")
+  expect(within(dialog).queryByRole("alert")).toBeNull()
+})
+
+test("missing ghost replay shows an inline error instead of crashing Race Ghost", async () => {
+  const user = userEvent.setup()
+  fetchChallenges.mockResolvedValue({ challenges: [
+    { id: 9, challengerUserId: 11, opponentUserId: 7, challengerUsername: "Rival1", opponentUsername: "Viewer", modeId: "normal", replayScore: 100, status: "accepted", replayId: null },
+  ] })
+  show()
+  await user.click(await screen.findByRole("button", { name: "Race Ghost" }))
+  expect(screen.getByRole("alert").textContent).toContain("missing its ghost replay")
 })

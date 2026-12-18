@@ -3,6 +3,7 @@ import { useContext } from "react"
 import ArmoryScreen from "../features/armory/components/ArmoryScreen.jsx"
 import { useArmoryScreenController } from "../features/armory/hooks/useArmoryScreenController.js"
 import { FeedbackPreferencesContext } from "../app/feedbackPreferencesContextValue.js"
+import "../styles/supporting/supporting-pages.css"
 
 export default function ArmoryPage(props) {
   // Read the context directly (not the throwing `useFeedbackPreferences`

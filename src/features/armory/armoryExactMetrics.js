@@ -9,7 +9,7 @@ export function getExactMetric(label, rules = {}) {
   }
   if (label === "Combo Ramp") {
     const value = Number(rules.comboStep) || 0
-    return { value, text: `every ${value} hits`, digits: 0, suffix: " hits" }
+    return { value, text: `every ${value} in a row`, digits: 0, suffix: " hits" }
   }
   if (label === "Miss Cost") {
     const value = Number(rules.missPenalty) || 0

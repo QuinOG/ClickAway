@@ -35,6 +35,25 @@ describe("Arena entrance", () => {
     expect(screen.getByText(/Input locked/i)).not.toBeNull()
   })
 
+  test("announces the Go cue and activates every countdown pip", () => {
+    renderEntrance({ countdownValue: 0, modeId: "hard", modeLabel: "Ranked", isGoCue: true })
+
+    expect(screen.getByRole("status").textContent).toBe("Go")
+    expect(screen.getByText("GO")).not.toBeNull()
+    expect(screen.getByText("Target live")).not.toBeNull()
+    expect(document.querySelectorAll(".roundCountdownPips .isLit")).toHaveLength(3)
+  })
+
+  test.each([
+    ["easy", "Practice", "Untimed"],
+    ["normal", "Casual", "30 sec"],
+    ["hard", "Ranked", "15 sec"],
+  ])("shows the %s round duration during countdown", (modeId, modeLabel, duration) => {
+    renderEntrance({ countdownValue: 2, modeId, modeLabel })
+    expect(screen.getByText(`${modeLabel} arena`).parentElement.textContent).toContain(duration)
+    expect(document.querySelectorAll(".roundCountdownPips .isLit")).toHaveLength(2)
+  })
+
   test("shows Ranked token waiting and recoverable failure states", () => {
     const onCancel = vi.fn()
     const onRetry = vi.fn()

@@ -1,5 +1,4 @@
-// The History score chart must stay readable from phones to desktops: separate axis labels,
-// nothing overlapping, nothing outside the chart.
+// History's live score trend must fit the available width on phones and desktops.
 import { expect, test } from "@playwright/test"
 import { AUTHENTICATED_ROUTES, gotoRoute, installApiMocks } from "./fixtures.js"
 
@@ -11,37 +10,63 @@ for (const [width, height] of [[320, 740], [390, 844], [768, 1024], [1024, 768],
     await installApiMocks(page)
     await gotoRoute(page, history)
 
-    const report = await page.evaluate(() => {
-      const chart = document.querySelector(".historyTrajectory")
-      const bounds = chart.getBoundingClientRect()
-      const box = (element) => element.getBoundingClientRect()
-      const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
-      const items = [
-        ["title", chart.querySelector("h2")],
-        ["change", chart.querySelector(".historyTrajectoryDelta")],
-        ...[...chart.querySelectorAll(".historyTrajectoryLegend button")].map((el) => [el.textContent.trim(), el]),
-        ...[...chart.querySelectorAll(".historyClimbMedal")].map((el, index) => [`score ${index + 1}`, el]),
-        ...[...chart.querySelectorAll(".historyClimbAxis span")].map((el) => [`axis ${el.textContent}`, el]),
-      ]
-      const clashes = []
-      for (let i = 0; i < items.length; i += 1) {
-        for (let j = i + 1; j < items.length; j += 1) {
-          if (overlaps(box(items[i][1]), box(items[j][1]))) clashes.push(`${items[i][0]} / ${items[j][0]}`)
-        }
-      }
-      const outside = items.filter(([, el]) => box(el).left < bounds.left - 1 || box(el).right > bounds.right + 1).map(([name]) => name)
-      const axisTops = [...chart.querySelectorAll(".historyClimbAxis span")].map((el) => Math.round(box(el).top))
-      const line = chart.querySelector(".historyClimbLine polyline")
+    await page.getByRole("button", { name: "Trends", exact: true }).click()
+    const chart = page.locator(".historyHub-chart")
+    await expect(chart).toBeVisible()
+    const report = await chart.evaluate((element) => {
+      const bounds = element.getBoundingClientRect()
+      const box = (el) => el.getBoundingClientRect()
+      const labels = [...element.querySelectorAll("h2, header span, button span, small")].map(box).filter(rect => rect.width)
+      const overlaps = labels.some((a, i) => labels.slice(i + 1).some((b) =>
+        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom))
+      const line = element.querySelector("polyline")
       const matrix = line.getScreenCTM()
-      const linePoints = [...Array(line.points.numberOfItems).keys()].map((index) => line.points.getItem(index).matrixTransform(matrix))
-      const dots = [...chart.querySelectorAll(".historyClimbPillar")].map((el) => ({ x: box(el).left + box(el).width / 2, y: box(el).top + box(el).height / 2 }))
-      const lineGap = Math.max(...linePoints.map((point, index) => Math.hypot(point.x - dots[index].x, point.y - dots[index].y)))
-      return { clashes, outside, axisTops, lineGap }
+      const dots = [...element.querySelectorAll(".historyHub-point i")].map(box)
+      const gaps = dots.map((rect, i) => {
+        const point = line.points.getItem(i).matrixTransform(matrix)
+        return Math.hypot(point.x - rect.left - rect.width / 2, point.y - rect.top - rect.height / 2)
+      })
+      return {
+        overlaps,
+        lineGap: Math.max(...gaps),
+        outside: labels.some(rect => rect.left < bounds.left - 1 || rect.right > bounds.right + 1),
+        overflow: document.documentElement.scrollWidth > innerWidth,
+      }
     })
-
-    expect(report.clashes, "nothing in the chart overlaps").toEqual([])
-    expect(report.outside, "nothing sits outside the chart").toEqual([])
-    expect(new Set(report.axisTops).size, "axis labels are on separate lines").toBe(report.axisTops.length)
-    expect(report.lineGap, "the trend line passes through every score dot").toBeLessThanOrEqual(2)
+    expect(report.overlaps).toBe(false)
+    expect(report.outside).toBe(false)
+    expect(report.overflow).toBe(false)
+    expect(report.lineGap).toBeLessThanOrEqual(2)
+    await chart.locator(".historyHub-point").first().click()
+    await expect(page.locator(".historyHub-score")).toHaveText("591")
+    await page.getByRole("button", { name: "View round" }).click()
+    await expect(page.locator(".historyHub-row[aria-pressed=true] .historyHub-rowScore")).toHaveText("591")
   })
 }
+
+test("History pages through the log and filters both views", async ({ page }) => {
+  await installApiMocks(page)
+  await gotoRoute(page, history)
+  await expect(page.locator(".historyHub-row")).toHaveCount(6)
+  await page.getByRole("button", { name: "Older page" }).click()
+  await expect(page.locator(".historyHub-row")).toHaveCount(2)
+  await expect(page.locator(".historyHub-score")).toHaveText("638")
+  await page.getByRole("button", { name: "Newer page" }).click()
+  await page.getByRole("button", { name: "Ranked", exact: true }).click()
+  await expect(page.locator(".historyHub-row")).toHaveCount(3)
+  await page.locator(".historyHub-row").nth(1).click()
+  await page.getByRole("button", { name: "Trends", exact: true }).click()
+  await expect(page.locator(".historyHub-point")).toHaveCount(3)
+  await expect(page.locator(".historyHub-score")).toHaveText("779")
+  await expect(page.locator(".historyHub-point[aria-pressed=true] span")).toHaveText("779")
+})
+
+test("Play opens the lobby with the selected round's mode", async ({ page }) => {
+  await installApiMocks(page)
+  await gotoRoute(page, history)
+  await page.getByRole("button", { name: "Practice", exact: true }).click()
+  await expect(page.getByText("No rewards")).toBeVisible()
+  await page.getByRole("button", { name: "Play Practice" }).click()
+  await expect(page).toHaveURL(/\/game$/)
+  await expect(page.getByRole("button", { name: "Select Practice" })).toHaveAttribute("aria-pressed", "true")
+})

@@ -32,10 +32,10 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844], [1280, 800]])
     if (phase && width === 1280) await page.screenshot({ path: `test-results/${phase}-desktop-branding.png` })
     expect(clipping).toEqual([])
     if (width < 400) {
-      const brief = page.locator('.lobbyModeBrief')
+      const brief = page.locator('.a2Pick.isOn .a2PickCopy')
       await brief.scrollIntoViewIfNeeded()
       if (process.env.LOBBY_SHOTS && width === 320) await page.screenshot({ path: `docs/feature-improvement/shots/cleanup/${process.env.LOBBY_SHOTS}-phone-lobby.png` })
-      for (const label of await brief.locator('small, b').all()) expect(await label.evaluate(clippedText)).toEqual([])
+      for (const label of await brief.locator('.a2PickName, .a2PickRule, .a2PickInfo').all()) expect(await label.evaluate(clippedText)).toEqual([])
     }
   })
 }
@@ -48,19 +48,29 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844], [1280, 800]])
       await gotoRoute(page, AUTHENTICATED_ROUTES.find(route => route.id === (area === 'round' ? 'play' : area)))
       if (area === 'round') {
         await page.clock.install()
-        await page.locator('.arenaLobbyStart').click()
+        await page.locator('.a2Start').click()
         await page.clock.runFor(3900)
         for (let i = 0; i < 8; i++) await page.locator('.arena .bigCircleButton').first().click({ force: true })
       }
-      const target = page.locator(area === 'round' ? '.gameHud' : '.armoryPartFeature')
+      if (area === 'armory') await page.getByRole('button', { name: /^Anchor,/ }).click()
+      const target = page.locator(area === 'round' ? '.gameHud' : '.armoryBuildSummary')
       await target.scrollIntoViewIfNeeded()
       const phase = process.env.CLIPPING_SHOTS
       if (phase && width === 360) await page.screenshot({ path: `docs/feature-improvement/shots/cleanup/${phase}-phone-${area}.png` })
       if (phase && width === 320) await page.screenshot({ path: `docs/feature-improvement/shots/cleanup/${phase}-phone-${area}-320.png` })
-      const labels = page.locator(area === 'round'
-        ? '.hudStreakLabel, .hudStreakValue'
-        : width < 400 ? '.armoryPartFeatureInstall, .armoryPartCard.isLocked .armoryStateEmblemLabel' : '.armoryPartFeatureInstall')
-      for (const label of await labels.all()) expect(await label.evaluate(clippedText)).toEqual([])
+      if (area === 'armory') {
+        const install = target.getByRole('button', { name: /^Install Anchor$/ })
+        await expect(install).toBeVisible()
+        expect(await install.evaluate(clippedText)).toEqual([])
+        await page.getByRole('button', { name: /^Flashpoint,/ }).click()
+        const locked = target.getByRole('button', { name: /^Unlocks at Level 21$/ })
+        await expect(locked).toBeDisabled()
+        expect(await locked.evaluate(clippedText)).toEqual([])
+      } else {
+        const labels = page.locator('.hudStreakLabel, .hudStreakValue')
+        await expect(labels.first()).toBeVisible()
+        for (const label of await labels.all()) expect(await label.evaluate(clippedText)).toEqual([])
+      }
     })
   }
 }

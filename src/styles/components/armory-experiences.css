@@ -1,0 +1,2263 @@
+/*
+ * Armory experiences: the powerup editor's contents (hotbar keys, parts
+ * gallery, cadence ruler, detail panel), the Test Range (readout, countdown,
+ * results), the walkthrough, first-touch tips and the unlock ceremony.
+ *
+ * Same comic-arcade language as armory-bays.css: ink plum panels, cream
+ * marker headings, condensed display labels, lime for the active choice,
+ * cyan / pink / orange accents and halftone art.
+ *
+ * Every rule is scoped to .armoryScene.armoryBoard. The older armory.css,
+ * game-armory.css and game-feel.css still target these class names, some
+ * with !important, so a few declarations here repeat !important to win.
+ * The dialog frame, header, close and backdrop of the powerup editor belong
+ * to the shared dialog styles and are not touched here.
+ */
+
+.armoryScene.armoryBoard {
+    --ax-ink: #1c0e29;
+    --ax-ink-deep: #0e0615;
+    --ax-ink-raised: #2a1640;
+    --ax-line: #674671;
+    --ax-line-soft: rgb(103 70 113 / 55%);
+    --ax-cream: #fff8dc;
+    --ax-muted: #d2bad8;
+    --ax-faint: #a58cae;
+    --ax-lime: var(--ab-lime, #cbff14);
+    --ax-lime-deep: #769308;
+    --ax-cyan: #22e1ff;
+    --ax-pink: #ff4fb8;
+    --ax-orange: #ff9a1f;
+    --ax-gain: #5bffd6;
+    --ax-cost: #ff8979;
+    --ax-shadow: #07020c;
+    --ax-dots: radial-gradient(rgb(255 248 220 / 9%) 1.1px, transparent 1.7px) 0 0 / 8px 8px;
+    --ax-dots-dark: radial-gradient(#14052b 24%, transparent 30%) 0 0 / 7px 7px;
+    --ax-display: "Shop Bold", Impact, "Arial Narrow", sans-serif;
+    --ax-marker: "Shop Marker", "Shop Bold", Impact, sans-serif;
+}
+
+/* ---- Shared buttons inside these surfaces -------------------------------- */
+.armoryScene.armoryBoard :is(
+    .armoryPartsGallery, .armoryRange, .armoryUnlockCeremony, .armoryWalkthroughPanel
+) :is(.primaryButton, .secondaryButton) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 22px;
+    border: 2px solid transparent;
+    border-radius: 7px;
+    font-family: var(--ax-display);
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    text-shadow: none;
+    transform: skew(-8deg);
+    cursor: pointer;
+    transition: filter 140ms ease, translate 140ms ease, box-shadow 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.armoryScene.armoryBoard :is(
+    .armoryPartsGallery, .armoryRange, .armoryUnlockCeremony, .armoryWalkthroughPanel
+) .primaryButton {
+    color: var(--ax-ink-deep);
+    background: var(--ax-lime);
+    border-color: var(--ax-lime);
+    box-shadow: 0 4px 0 var(--ax-lime-deep);
+}
+
+.armoryScene.armoryBoard :is(
+    .armoryPartsGallery, .armoryRange, .armoryUnlockCeremony, .armoryWalkthroughPanel
+) .primaryButton:hover {
+    filter: brightness(1.08);
+}
+
+.armoryScene.armoryBoard :is(
+    .armoryPartsGallery, .armoryRange, .armoryUnlockCeremony, .armoryWalkthroughPanel
+) .primaryButton:active {
+    translate: 0 3px;
+    box-shadow: 0 1px 0 var(--ax-lime-deep);
+}
+
+.armoryScene.armoryBoard :is(
+    .armoryPartsGallery, .armoryRange, .armoryUnlockCeremony, .armoryWalkthroughPanel
+) .secondaryButton {
+    color: var(--ax-cream);
+    background: var(--ax-ink-deep);
+    border-color: #dfc9e8;
+    box-shadow: 0 4px 0 var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard :is(
+    .armoryPartsGallery, .armoryRange, .armoryUnlockCeremony, .armoryWalkthroughPanel
+) .secondaryButton:hover {
+    color: var(--ax-lime);
+    border-color: var(--ax-lime);
+}
+
+.armoryScene.armoryBoard :is(
+    .armoryPartsGallery, .armoryRange, .armoryUnlockCeremony, .armoryWalkthroughPanel,
+    .armoryPowerEditor, .armoryFirstTouchTip
+) :is(button, [tabindex]):focus-visible {
+    outline: 3px solid var(--ax-lime);
+    outline-offset: 3px;
+}
+
+/* =========================================================================
+ * Powerup editor contents
+ * ========================================================================= */
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarTabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarButton {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    min-height: 66px;
+    padding: 10px 14px 10px 10px;
+    overflow: hidden;
+    border: 2px solid var(--ax-line);
+    border-radius: 10px;
+    color: var(--ax-cream);
+    background: var(--ax-dots), var(--ax-ink);
+    box-shadow: 0 4px 0 var(--ax-shadow);
+    text-align: left;
+    cursor: grab;
+    transition: border-color 140ms ease, background-color 140ms ease, translate 140ms ease;
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarButton:hover {
+    border-color: var(--ax-muted);
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarButton.isActive {
+    color: var(--ax-ink-deep);
+    border-color: var(--ax-lime);
+    background: var(--ax-lime);
+    box-shadow: 0 4px 0 var(--ax-lime-deep);
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarButton.isDragging {
+    opacity: 0.45;
+    border-style: dashed;
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarKey {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 2px solid currentColor;
+    border-radius: 6px;
+    color: var(--ax-muted);
+    background: var(--ax-ink-deep);
+    font-family: var(--ax-display);
+    font-size: 16px;
+    line-height: 1;
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarButton.isActive .armoryHotbarKey {
+    color: var(--ax-lime);
+    border-color: var(--ax-ink-deep);
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarSwap {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarGlyph {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 255 255 / 18%), transparent 70%);
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarGlyph .gameArt {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarBody {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarLabel {
+    overflow: hidden;
+    color: inherit;
+    font-family: var(--ax-display);
+    font-size: 19px;
+    font-weight: 400;
+    line-height: 1;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarMeta {
+    color: var(--ax-muted);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarButton.isActive .armoryHotbarMeta {
+    color: #3a4a06;
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarEditingHint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--ax-muted);
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+.armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarEditingHint kbd {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 5px;
+    color: var(--ax-ink-deep);
+    background: var(--ax-lime);
+    box-shadow: 0 3px 0 var(--ax-lime-deep);
+    font-family: var(--ax-display);
+    font-size: 15px;
+}
+
+/* ---- Parts gallery -------------------------------------------------------- */
+.armoryScene.armoryBoard .armoryPartsGallery {
+    display: grid;
+    gap: 16px !important;
+    min-width: 0;
+    color: var(--ax-cream);
+}
+
+/* Featured candidate: a halftone art plate on the left, the pitch on the right. */
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeature {
+    --feature-glow: var(--ax-orange);
+    --feature-deep: #e3451c;
+    position: relative;
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr) auto;
+    grid-template-areas:
+        "glyph head install"
+        "glyph trade trade";
+    align-items: start;
+    gap: 12px 20px;
+    margin: 0 !important;
+    padding: 16px 18px 16px 16px !important;
+    overflow: hidden;
+    border: 2px solid var(--ax-line);
+    border-radius: 14px;
+    background: var(--ax-dots), var(--ax-ink);
+    box-shadow: 0 5px 0 var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeature.tone-tempoCore {
+    --feature-glow: #00dcff;
+    --feature-deep: #4421ac;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeature.tone-streakLens {
+    --feature-glow: #ff65c4;
+    --feature-deep: #8f1383;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeature.isConfirmed {
+    grid-template-areas:
+        "glyph head install"
+        "glyph trade trade";
+    border-color: var(--ax-lime);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeature > .armoryPreviewArt {
+    grid-area: glyph;
+    align-self: stretch;
+    justify-self: stretch;
+    width: 100%;
+    height: 100%;
+    min-height: 120px;
+    padding: 18px;
+    border-radius: 10px;
+    object-fit: contain;
+    background:
+        var(--ax-dots-dark),
+        repeating-conic-gradient(from 8deg, rgb(255 255 255 / 22%) 0 9deg, transparent 9deg 24deg),
+        radial-gradient(circle, #fff 0%, var(--feature-glow) 38%, var(--feature-deep) 82%);
+    box-shadow: inset 0 0 0 2px var(--ax-shadow);
+    filter: drop-shadow(0 4px 0 rgb(7 2 12 / 45%));
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureHead {
+    grid-area: head;
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    padding-top: 4px;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureName {
+    justify-self: start;
+    color: var(--ax-cream);
+    font-family: var(--ax-marker);
+    font-size: clamp(26px, 2.6vw, 36px);
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+    text-shadow: 3px 3px 0 var(--ax-shadow) !important;
+    transform: rotate(-2deg);
+    transform-origin: left center;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureFeel {
+    display: block;
+    overflow: visible;
+    color: var(--ax-muted);
+    font-size: 15px;
+    line-height: 1.4;
+    -webkit-line-clamp: unset;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureInstall {
+    grid-area: install;
+    align-self: start;
+    min-width: 0;
+    margin-top: 4px;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureInstalled {
+    grid-area: install;
+    align-self: start;
+    margin-top: 4px;
+    padding: 8px 16px;
+    border-radius: 7px;
+    color: var(--ax-ink-deep);
+    background: var(--ax-lime);
+    box-shadow: 0 4px 0 var(--ax-lime-deep);
+    font-family: var(--ax-display);
+    font-size: 17px;
+    text-transform: uppercase;
+    transform: skew(-8deg);
+}
+
+/* Gain / give-up columns (modules only). */
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureTrade {
+    grid-area: trade;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureSide {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 2px solid rgb(91 255 214 / 50%);
+    border-radius: 10px;
+    background: var(--ax-ink-deep);
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureSide.is-cost {
+    border-color: rgb(255 137 121 / 50%);
+    background: var(--ax-ink-deep);
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureSideLabel {
+    color: var(--ax-gain);
+    font-family: var(--ax-display);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureSide.is-cost .armoryPartFeatureSideLabel,
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureSide.is-cost .armoryPartFeatureChip b {
+    color: var(--ax-cost);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureChip {
+    color: var(--ax-cream);
+    font-size: 15px;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureChip b {
+    color: var(--ax-gain);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureChip.is-none {
+    color: var(--ax-faint);
+}
+
+/* Charge rhythm: installed tool vs the candidate on two streak rulers. */
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythm {
+    grid-area: trade;
+    display: grid;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 2px solid var(--ax-line-soft);
+    border-radius: 10px;
+    background: var(--ax-ink-deep);
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmTitle {
+    color: var(--ax-cyan);
+    font-family: var(--ax-display);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmRow {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr) 88px;
+    align-items: center;
+    gap: 12px;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmLabel {
+    overflow: hidden;
+    color: var(--ax-cream);
+    font-family: var(--ax-display);
+    font-size: 15px;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmTrack {
+    display: grid;
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+    align-items: center;
+    gap: 3px;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmTrack i {
+    height: 6px;
+    border-radius: 2px;
+    background: rgb(210 186 216 / 18%);
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmTrack i.isCharge {
+    height: 16px;
+    border-radius: 3px;
+    background: var(--ax-muted);
+    box-shadow: 0 0 0 2px var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmRow.isCandidate .armoryChargeRhythmTrack i.isCharge {
+    background: var(--ax-lime);
+    box-shadow: 0 0 0 2px var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmRow.isInstalled :is(.armoryChargeRhythmLabel, .armoryChargeRhythmCount) {
+    opacity: 0.7;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmCount {
+    color: var(--ax-muted);
+    font-size: 13px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmCount b {
+    color: var(--ax-cream);
+    font-family: var(--ax-display);
+    font-size: 20px;
+    font-weight: 400;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythm.isGain .isCandidate .armoryChargeRhythmCount b {
+    color: var(--ax-gain);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythm.isLoss .isCandidate .armoryChargeRhythmCount b {
+    color: var(--ax-cost);
+}
+
+/* Swap report (module galleries). */
+.armoryScene.armoryBoard .armoryPartsGallery .armorySwapReport {
+    grid-area: trade;
+    padding: 10px 14px !important;
+    border: 2px solid var(--ax-line-soft);
+    border-radius: 10px;
+    background: var(--ax-ink-deep);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armorySwapReportRow > * {
+    background: none !important;
+    color: var(--ax-cream);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armorySwapReportRow.isGain .armorySwapReportTo {
+    color: var(--ax-gain);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armorySwapReportRow.isLoss .armorySwapReportTo {
+    color: var(--ax-cost);
+}
+
+/* ---- Parts shelf ---------------------------------------------------------- */
+.armoryScene.armoryBoard .armoryPartsGallery > .armoryPartsShelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0 !important;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard {
+    position: relative;
+    display: grid;
+    grid-column: auto;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    align-content: start;
+    gap: 6px !important;
+    min-height: 118px !important;
+    height: auto;
+    padding: 14px 10px 12px !important;
+    overflow: hidden;
+    border: 2px solid var(--ax-line);
+    border-radius: 10px;
+    color: var(--ax-cream);
+    background: var(--ax-ink);
+    box-shadow: 0 4px 0 var(--ax-shadow);
+    outline: none;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 140ms ease, translate 140ms ease, background-color 140ms ease;
+}
+
+/* Wipe the legacy colored top strips. */
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard::before,
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard::after {
+    content: none;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard:not(:disabled):hover {
+    border-color: var(--ax-muted);
+    translate: 0 -2px;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard.isFeatured {
+    border-color: var(--ax-lime);
+    background: var(--ax-dots), var(--ax-ink-raised);
+    outline: none !important;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard.isHighlighted {
+    border-color: var(--ax-lime);
+    box-shadow: 0 0 0 2px var(--ax-ink-deep), 0 0 0 5px var(--ax-lime), 0 0 22px rgb(203 255 20 / 50%);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard.isInstalled {
+    order: -1;
+    grid-column: auto;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    align-items: start;
+    border-color: var(--ax-cyan);
+    text-align: center;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard.isLocked {
+    border-style: dashed;
+    border-color: var(--ax-line-soft);
+    background: var(--ax-dots), var(--ax-ink-deep);
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryChoiceArt {
+    display: block;
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 0 rgb(7 2 12 / 60%));
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard.isLocked .armoryChoiceArt {
+    opacity: 0.35;
+    filter: grayscale(1);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartBody {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    opacity: 1;
+    filter: none;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartLabel {
+    display: block;
+    overflow: hidden;
+    color: inherit;
+    font-family: var(--ax-display);
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard.isLocked .armoryPartLabel {
+    color: var(--ax-faint);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf :is(.armoryPartFeel, .armoryPartDeltas) {
+    display: none;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartGlass {
+    display: none;
+}
+
+/* State pill under the name, same place on every card. */
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard > .armoryStateEmblem {
+    position: static;
+    inset: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    margin: 0;
+    padding: 3px 9px 3px 4px;
+    border: 0;
+    border-radius: 999px;
+    color: var(--ax-cream);
+    background: var(--ax-ink-deep);
+    box-shadow: inset 0 0 0 1.5px var(--ax-line);
+    font-size: 11px;
+    white-space: nowrap;
+    transform: none;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard > .armoryStateEmblem.is-available {
+    display: none;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard > .armoryStateEmblem .armoryStateEmblemIcon {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 50%;
+    clip-path: none;
+    color: var(--ax-ink-deep);
+    background: var(--ax-muted);
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard > .armoryStateEmblem .armoryStateEmblemIcon svg {
+    width: 11px;
+    height: 11px;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryStateEmblemLabel {
+    overflow: hidden;
+    color: inherit;
+    font-family: var(--ax-display);
+    font-size: 13px;
+    font-weight: 400 !important;
+    letter-spacing: 0.01em !important;
+    line-height: 1;
+    text-overflow: ellipsis;
+    text-transform: uppercase !important;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryStateEmblem.is-installed {
+    color: var(--ax-ink-deep);
+    background: var(--ax-cyan);
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryStateEmblem.is-installed .armoryStateEmblemIcon {
+    color: var(--ax-cyan);
+    background: var(--ax-ink-deep);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryStateEmblem.is-racked {
+    box-shadow: inset 0 0 0 1.5px var(--ax-orange);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryStateEmblem.is-racked .armoryStateEmblemIcon {
+    background: var(--ax-orange);
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryStateEmblem.is-locked {
+    display: inline-flex !important;
+    color: var(--ax-muted);
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--ax-line-soft);
+}
+
+/* game-armory.css floats the locked plate over the card center. Put it back in flow. */
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard.isLocked > .armoryStateEmblem {
+    position: static !important;
+    inset: auto !important;
+    width: auto;
+    flex-direction: row;
+    transform: none !important;
+    white-space: nowrap;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: inset 0 0 0 1.5px var(--ax-line-soft) !important;
+    color: var(--ax-muted) !important;
+    font-size: 11px !important;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard.isLocked .armoryPartBody {
+    visibility: visible;
+    opacity: 1;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard.isLocked .armoryPartLabel {
+    opacity: 1;
+}
+
+.armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryStateEmblem.is-locked .armoryStateEmblemIcon {
+    display: grid !important;
+    background: var(--ax-line);
+    color: var(--ax-cream);
+}
+
+/* Footer: cadence ruler beside the key's detail card. */
+.armoryScene.armoryBoard .armoryPartsGallery > .armoryGalleryFooter {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+/* ---- Cadence timeline ------------------------------------------------------ */
+.armoryScene.armoryBoard .armoryCadenceTimeline {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    margin: 0;
+    padding: 16px;
+    border: 2px solid var(--ax-line);
+    border-radius: 14px;
+    color: var(--ax-cream);
+    background: var(--ax-dots), var(--ax-ink-deep);
+    box-shadow: 0 5px 0 var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryCadenceHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin: 0 0 2px;
+}
+
+.armoryScene.armoryBoard .armoryCadenceTitle {
+    color: var(--ax-cream);
+    font-family: var(--ax-marker);
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    transform: rotate(-2deg);
+    text-shadow: 2px 2px 0 var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryCadenceScale {
+    color: var(--ax-muted);
+    font-family: var(--ax-display);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+}
+
+.armoryScene.armoryBoard .armoryCadenceRow {
+    --cadence-tone: var(--ax-cyan);
+    display: grid;
+    grid-template-columns: 28px 32px 104px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 12px 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--ax-ink);
+    box-shadow: inset 4px 0 0 var(--cadence-tone);
+}
+
+.armoryScene.armoryBoard .armoryCadenceRow:nth-of-type(2) {
+    --cadence-tone: var(--ax-pink);
+}
+
+.armoryScene.armoryBoard .armoryCadenceRow:nth-of-type(3) {
+    --cadence-tone: var(--ax-orange);
+}
+
+.armoryScene.armoryBoard .armoryCadenceKey {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 2px solid var(--cadence-tone);
+    border-radius: 6px;
+    color: var(--cadence-tone);
+    background: var(--ax-ink-deep);
+    font-family: var(--ax-display);
+    font-size: 14px;
+    line-height: 1;
+}
+
+.armoryScene.armoryBoard .armoryCadenceGlyph {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryCadenceGlyph .gameArt {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+}
+
+.armoryScene.armoryBoard .armoryCadenceLabel {
+    overflow: hidden;
+    color: var(--ax-cream);
+    font-family: var(--ax-display);
+    font-size: 15px;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.armoryScene.armoryBoard .armoryCadenceTrack {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    height: 22px;
+}
+
+.armoryScene.armoryBoard .armoryCadenceTick {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 6px;
+    border-radius: 2px;
+    background: rgb(210 186 216 / 18%);
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryCadenceTick.isCharge {
+    height: 18px;
+    border-radius: 3px;
+    background: var(--cadence-tone);
+    box-shadow: 0 0 0 2px var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryCadenceStartPip {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: var(--ax-lime);
+    box-shadow: 0 0 0 2px var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryCadenceEvery {
+    color: var(--ax-muted);
+    font-family: var(--ax-display);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* ---- Detail panel (powerup editor footer) --------------------------------- */
+.armoryScene.armoryBoard .armoryGalleryFooter .armoryDetailPanel {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    margin: 0;
+    padding: 16px;
+    border: 2px solid var(--ax-line);
+    border-radius: 14px;
+    color: var(--ax-cream);
+    background: var(--ax-ink);
+    box-shadow: 0 5px 0 var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryGalleryFooter .armoryDetailHeader {
+    display: grid;
+    gap: 6px;
+}
+
+.armoryScene.armoryBoard .armoryGalleryFooter .armoryDetailEyebrow {
+    justify-self: start;
+    margin: 0;
+    padding: 3px 9px;
+    border-radius: 5px;
+    color: var(--ax-ink-deep);
+    background: var(--ax-lime);
+    font-family: var(--ax-display);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    transform: skew(-8deg);
+}
+
+.armoryScene.armoryBoard .armoryGalleryFooter .armoryDetailTitle {
+    margin: 2px 0 0;
+    color: var(--ax-cream);
+    font-family: var(--ax-marker);
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+    text-shadow: 2px 2px 0 var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryGalleryFooter .armoryDetailLead {
+    margin: 0;
+    color: var(--ax-muted);
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.armoryScene.armoryBoard .armoryGalleryFooter .armoryDetailRows {
+    display: grid;
+    gap: 6px;
+}
+
+.armoryScene.armoryBoard .armoryGalleryFooter .armoryDetailRow {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--ax-ink-deep);
+}
+
+.armoryScene.armoryBoard .armoryGalleryFooter .armoryDetailLabel {
+    color: var(--ax-cyan);
+    font-family: var(--ax-display);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.armoryScene.armoryBoard .armoryGalleryFooter .armoryDetailValue {
+    color: var(--ax-cream);
+    font-size: 14px;
+    line-height: 1.35;
+    text-align: left;
+}
+
+.armoryScene.armoryBoard .armoryGalleryFooter .armoryExactList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.armoryScene.armoryBoard .armoryGalleryFooter .armoryExactChip {
+    padding: 5px 10px;
+    border: 1.5px solid var(--ax-line);
+    border-radius: 999px;
+    color: var(--ax-cream);
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* =========================================================================
+ * Test Range
+ * ========================================================================= */
+
+.armoryScene.armoryBoard .armoryRange {
+    height: 100dvh;
+    max-height: 100dvh;
+    gap: clamp(8px, 1.4vh, 16px);
+    padding: clamp(10px, 2vw, 22px) clamp(12px, 2.6vw, 28px) calc(clamp(8px, 1.4vh, 16px) + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+    color: var(--ax-cream);
+    background:
+        var(--ax-dots),
+        linear-gradient(110deg, #120827eb, #501757ca 52%, #120827eb),
+        url("/art/arena/stadium.webp") center / cover,
+        var(--ax-ink-deep);
+}
+
+.armoryScene.armoryBoard .armoryRangeStage {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    justify-content: space-between;
+    gap: clamp(8px, 1.2vh, 14px);
+}
+
+.armoryScene.armoryBoard .armoryRangeHeader {
+    align-items: center;
+}
+
+.armoryRangeParts {
+    display: flex;
+    gap: 6px;
+    margin: 0 auto 0 8px;
+    padding: 0;
+    list-style: none;
+}
+.armoryRangeParts li {
+    display: grid;
+    place-items: center;
+    padding: 4px;
+    background: var(--ax-ink);
+    border: 2px solid var(--ax-line);
+    border-radius: 10px;
+    box-shadow: 0 3px var(--ax-shadow);
+}
+@media (max-width: 850px) {
+    .armoryRangeParts { display: none; }
+}
+
+.armoryScene.armoryBoard .armoryRangeHeaderCopy {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.armoryScene.armoryBoard .armoryRangeEyebrow {
+    justify-self: start;
+    margin: 0;
+    padding: 3px 10px;
+    border-radius: 5px;
+    color: var(--ax-ink-deep);
+    background: var(--ax-lime);
+    font-family: var(--ax-display);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    transform: skew(-8deg);
+}
+
+.armoryScene.armoryBoard .armoryRangeTitle {
+    margin: 0;
+    overflow: hidden;
+    color: var(--ax-cream);
+    font-family: var(--ax-marker);
+    font-size: clamp(22px, 3vw, 36px);
+    font-weight: 400;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    text-shadow: 3px 3px 0 var(--ax-shadow);
+    white-space: nowrap;
+}
+
+/* Readout: score and streak flank a lime time ring. */
+.armoryScene.armoryBoard .armoryRangeStage .armoryRangeReadout {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(110px, 170px) 92px minmax(110px, 170px);
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    padding: 8px 26px 12px;
+    border: 2px solid var(--ax-line);
+    border-radius: 14px;
+    border-inline-color: var(--ax-cyan) var(--ax-pink);
+    background: var(--ax-dots), linear-gradient(110deg, #174668, #241339 34%, #150921 34% 66%, #32163f 66%, #721255);
+    box-shadow: 0 5px 0 var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryRangeReadoutStat:is(.isScore, .isStreak) {
+    justify-items: center;
+    text-align: center;
+}
+
+.armoryScene.armoryBoard .armoryRangeReadout .armoryRangeReadoutLabel {
+    color: var(--ax-muted);
+    font-family: var(--ax-display);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.armoryScene.armoryBoard .armoryRangeReadout .armoryRangeReadoutStat.isScore .armoryRangeReadoutLabel {
+    color: var(--ax-cyan);
+}
+
+.armoryScene.armoryBoard .armoryRangeReadout .armoryRangeReadoutStat.isStreak .armoryRangeReadoutLabel {
+    color: var(--ax-pink);
+}
+
+.armoryScene.armoryBoard .armoryRangeReadout .armoryRangeReadoutValue {
+    color: var(--ax-cream);
+    font-family: var(--ax-display);
+    font-size: 46px;
+    font-weight: 400;
+    line-height: 1;
+    -webkit-text-stroke: 0;
+    text-shadow: 3px 3px 0 var(--ax-shadow);
+    font-variant-numeric: tabular-nums;
+}
+
+.armoryScene.armoryBoard .armoryRangeReadout .armoryRangeCombo {
+    padding: 2px 8px;
+    border-radius: 6px;
+    color: var(--ax-ink-deep);
+    background: var(--ax-orange);
+    box-shadow: 0 0 0 2px var(--ax-shadow);
+    font-size: 20px;
+    text-shadow: none;
+    transform: skew(-8deg);
+}
+
+.armoryScene.armoryBoard .armoryRangeReadout .armoryRangeReadoutStat.isTime {
+    width: 86px;
+    height: 86px;
+    margin-block: -16px -20px;
+    background:
+        radial-gradient(closest-side, var(--ax-ink-deep) 78%, transparent 80%),
+        conic-gradient(var(--ax-lime) var(--range-time), rgb(210 186 216 / 16%) 0);
+    box-shadow: 0 0 0 3px var(--ax-shadow), 0 5px 0 var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryRangeReadout .armoryRangeReadoutStat.isTime.isLow {
+    background:
+        radial-gradient(closest-side, var(--ax-ink-deep) 78%, transparent 80%),
+        conic-gradient(var(--ax-cost) var(--range-time), rgb(210 186 216 / 16%) 0);
+}
+
+.armoryScene.armoryBoard .armoryRangeReadout .armoryRangeReadoutStat.isTime .armoryRangeReadoutValue {
+    font-size: 34px;
+}
+
+.armoryScene.armoryBoard .armoryRangeReadout .armoryRangeReadoutStat.isTime .armoryRangeReadoutLabel {
+    margin-top: 2px;
+    color: var(--ax-muted);
+    font-size: 11px;
+}
+
+.armoryScene.armoryBoard .armoryRangeReadoutTag {
+    bottom: -12px;
+    padding: 3px 10px;
+    border: 0;
+    border-radius: 5px;
+    color: var(--ax-ink-deep);
+    background: var(--ax-cream);
+    box-shadow: 0 0 0 2px var(--ax-shadow);
+    font-family: var(--ax-display);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+}
+
+.armoryScene.armoryBoard .armoryRangeArenaWrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    border-radius: 18px;
+}
+
+.armoryScene.armoryBoard .armoryRangeArenaWrap .arena {
+    container-type: size;
+    box-shadow: 0 0 0 2px #946fa7, 0 8px var(--ax-shadow);
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+}
+
+/* Countdown: a big marker number on a halftone burst. */
+.armoryScene.armoryBoard .armoryRangeCountdown {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background:
+        radial-gradient(circle at 50% 50%, rgb(14 6 21 / 0%) 0 22%, rgb(14 6 21 / 55%) 70%);
+}
+
+.armoryScene.armoryBoard .armoryRangeCountdownValue {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(48cqh, 56cqw, 240px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: var(--ax-cream);
+    background:
+        var(--ax-dots-dark),
+        repeating-conic-gradient(from 6deg, rgb(255 255 255 / 20%) 0 9deg, transparent 9deg 24deg),
+        radial-gradient(circle, #fff 0%, var(--ax-pink) 40%, #8f1383 82%);
+    box-shadow: 0 0 0 4px var(--ax-shadow), 0 8px 0 var(--ax-shadow);
+    font-family: var(--ax-marker);
+    font-size: min(26cqh, 30cqw, 132px);
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+    -webkit-text-stroke: 4px var(--ax-shadow);
+    paint-order: stroke fill;
+    text-shadow: 5px 6px 0 var(--ax-shadow);
+    transform: rotate(-4deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .armoryScene.armoryBoard .armoryRangeCountdownValue {
+        animation: armoryExperienceStamp 280ms cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+
+    .armoryScene.armoryBoard .armoryUnlockCeremony {
+        animation: armoryExperienceStampCenter 320ms cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+
+    .armoryScene.armoryBoard .armoryRangeResults {
+        animation: armoryExperienceFade 200ms ease-out;
+    }
+}
+
+@keyframes armoryExperienceStamp {
+    from { opacity: 0; transform: rotate(-4deg) scale(1.35); }
+    to { opacity: 1; transform: rotate(-4deg) scale(1); }
+}
+
+@keyframes armoryExperienceStampCenter {
+    from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes armoryExperienceFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Ensure the shared arcade powerup tray fits cleanly inside the Test Range. */
+.armoryScene.armoryBoard .armoryRange .powerupHotbar.arcadeTray {
+    flex: 0 0 auto;
+    width: min(100%, 760px);
+    max-width: 100%;
+    padding-bottom: 0;
+}
+
+@media (max-height: 760px) {
+    .armoryScene.armoryBoard .armoryRange .powerupHotbar.arcadeTray .arcadeTrayRow {
+        --m: clamp(4.2px, calc(100cqw / 72), 8.8px);
+        padding-top: calc(var(--m) * 2.1);
+        padding-bottom: calc(var(--m) * 0.5);
+    }
+}
+
+/* ---- Range results --------------------------------------------------------- */
+.armoryScene.armoryBoard .armoryRangeResults {
+    z-index: 4;
+    align-content: safe center;
+    gap: 8px;
+    padding: clamp(14px, 3vw, 28px);
+    overflow-y: auto;
+    border: 2px solid var(--ax-line);
+    border-radius: 18px;
+    background:
+        var(--ax-dots),
+        radial-gradient(ellipse 60% 40% at 50% 0%, rgb(255 79 184 / 18%), transparent 70%),
+        rgb(14 6 21 / 95%);
+    backdrop-filter: blur(6px);
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsEyebrow {
+    padding: 3px 10px;
+    border-radius: 5px;
+    color: var(--ax-ink-deep);
+    background: var(--ax-cyan);
+    font-family: var(--ax-display);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    transform: skew(-8deg);
+}
+
+.armoryScene.armoryBoard .armoryRangeDuel {
+    --win: var(--ax-cyan);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    width: min(560px, 100%);
+}
+
+.armoryScene.armoryBoard .armoryRangeDuel.is-gain {
+    --win: var(--ax-lime);
+}
+
+.armoryScene.armoryBoard .armoryRangeDuel.is-cost {
+    --win: var(--ax-cost);
+}
+
+.armoryScene.armoryBoard .armoryRangeDuelPlate {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px 12px;
+    border: 2px solid var(--ax-line);
+    border-radius: 12px;
+    background: var(--ax-ink);
+    box-shadow: 0 5px 0 var(--ax-shadow);
+    opacity: 1;
+    transform: none;
+}
+
+.armoryScene.armoryBoard .armoryRangeDuelPlate.isPrev {
+    transform: rotate(-1.5deg);
+}
+
+.armoryScene.armoryBoard .armoryRangeDuelPlate.isLatest {
+    border-color: var(--win);
+    background: var(--ax-dots), var(--ax-ink-raised);
+    box-shadow: 0 0 0 2px var(--ax-shadow), 6px 7px 0 var(--win);
+    transform: rotate(1.5deg);
+}
+
+.armoryScene.armoryBoard .armoryRangeDuelLabel {
+    color: var(--ax-muted);
+    font-family: var(--ax-display);
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.armoryScene.armoryBoard .armoryRangeDuelPlate.isLatest .armoryRangeDuelLabel {
+    color: var(--win);
+}
+
+.armoryScene.armoryBoard .armoryRangeDuelScore {
+    color: var(--ax-cream);
+    font-family: var(--ax-marker);
+    font-size: clamp(40px, 5vw, 54px);
+    font-weight: 400;
+    line-height: 1;
+    text-shadow: 4px 4px 0 var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryRangeDuelPlate.isEmpty .armoryRangeDuelScore {
+    color: var(--ax-faint);
+}
+
+.armoryScene.armoryBoard .armoryRangeDuelVs {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    color: var(--ax-ink-deep);
+    background: var(--ax-pink);
+    box-shadow: 0 0 0 3px var(--ax-shadow), 0 4px 0 var(--ax-shadow);
+    font-family: var(--ax-marker);
+    font-size: 20px;
+    font-style: normal;
+    transform: rotate(-8deg);
+}
+
+.armoryScene.armoryBoard .armoryRangeResults .armoryRangeResultsVerdict {
+    margin: 2px 0 0;
+    padding: 6px 18px;
+    border: 0;
+    border-radius: 6px;
+    color: var(--ax-ink-deep);
+    background: var(--ax-cream);
+    box-shadow: 0 0 0 2px var(--ax-shadow), 0 4px 0 var(--ax-shadow);
+    font-family: var(--ax-display);
+    font-size: clamp(17px, 2vw, 21px);
+    font-weight: 400;
+    line-height: 1.05;
+    text-shadow: none;
+    text-transform: uppercase;
+    transform: skew(-8deg);
+}
+
+.armoryScene.armoryBoard .armoryRangeResults .armoryRangeResultsVerdict.is-gain {
+    color: var(--ax-ink-deep);
+    background: var(--ax-lime);
+    box-shadow: 0 0 0 2px var(--ax-shadow), 0 4px 0 var(--ax-lime-deep);
+}
+
+.armoryScene.armoryBoard .armoryRangeResults .armoryRangeResultsVerdict.is-cost {
+    color: var(--ax-ink-deep);
+    background: var(--ax-cost);
+    box-shadow: 0 0 0 2px var(--ax-shadow), 0 4px 0 #9b3a2e;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsBuild {
+    justify-content: center;
+    margin: 0;
+    color: var(--ax-muted);
+    font-size: 14px;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsBuild strong {
+    color: var(--ax-cream);
+    font-family: var(--ax-display);
+    font-size: 16px;
+    font-weight: 400;
+    text-transform: uppercase;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsMode {
+    padding: 3px 8px;
+    border-radius: 5px;
+    color: var(--ax-cream);
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--ax-line);
+    font-family: var(--ax-display);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsMode.isAB {
+    color: var(--ax-ink-deep);
+    background: var(--ax-cyan);
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsTable {
+    display: grid;
+    gap: 4px;
+    width: min(620px, 100%);
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsRow {
+    padding: 5px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--ax-ink);
+    box-shadow: inset 0 0 0 1.5px var(--ax-line-soft);
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsRow.isHead {
+    padding-block: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ax-muted);
+    font-family: var(--ax-display);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsRow .armoryRangeResultLabel {
+    color: var(--ax-muted);
+    font-family: var(--ax-display);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultPrev {
+    color: var(--ax-faint);
+    font-family: var(--ax-display);
+    font-size: 20px;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsRow .armoryRangeResultValue {
+    color: var(--ax-cream);
+    font-family: var(--ax-display);
+    font-size: 21px;
+    font-weight: 400;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultBar {
+    height: 10px;
+    border-radius: 3px;
+    background: rgb(210 186 216 / 14%);
+}
+
+.armoryScene.armoryBoard .armoryRangeResultBar em,
+.armoryScene.armoryBoard .armoryRangeResultsRow.is-cost .armoryRangeResultBar.isPrev em {
+    border-radius: 3px;
+    background: var(--ax-muted);
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultBar.isLatest em {
+    background: var(--ax-cyan);
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsRow.is-gain .armoryRangeResultBar.isLatest em {
+    background: var(--ax-lime);
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsRow.is-cost .armoryRangeResultBar.isLatest em {
+    background: var(--ax-cost);
+}
+
+.armoryScene.armoryBoard .armoryRangeResultDelta {
+    font-family: var(--ax-display);
+    font-size: 17px;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultDelta.is-gain {
+    color: var(--ax-lime);
+}
+
+.armoryScene.armoryBoard .armoryRangeResultDelta.is-cost {
+    color: var(--ax-cost);
+}
+
+.armoryScene.armoryBoard .armoryRangeResultDelta.is-same {
+    color: var(--ax-faint);
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsNote {
+    max-width: 52ch;
+    color: var(--ax-muted);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.armoryScene.armoryBoard .armoryRangeResultsActions {
+    gap: 14px;
+    margin-top: 4px;
+}
+
+/* =========================================================================
+ * Walkthrough
+ * ========================================================================= */
+
+.armoryScene.armoryBoard .armoryWalkthroughBlocker {
+    background: rgb(14 6 21 / 80%);
+    backdrop-filter: blur(4px);
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughSpotlight {
+    border: 3px dashed var(--ax-lime);
+    border-radius: 16px;
+    background: none;
+    box-shadow: 0 0 0 4px rgb(14 6 21 / 80%);
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughPanel {
+    gap: 14px;
+    width: min(390px, calc(100% - 40px));
+    padding: 0 20px 20px;
+    overflow: hidden;
+    border: 2px solid #855291;
+    border-radius: 18px;
+    color: var(--ax-cream);
+    background:
+        var(--ax-dots),
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgb(86 24 104 / 50%), transparent 70%),
+        var(--ab-ink, #15081f);
+    box-shadow: 0 6px 0 #09030f, 0 20px 80px rgb(7 2 11 / 80%);
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughPanel.isLeft {
+    right: auto;
+    left: 20px;
+}
+
+/* Lime top accent bar matching the purple/lime Armory dialog aesthetic. */
+.armoryScene.armoryBoard .armoryWalkthroughPanel::before {
+    content: "";
+    display: block;
+    height: 6px;
+    margin: 0 -20px;
+    background: var(--ax-lime);
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughPanelHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 12px;
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughEyebrow {
+    color: var(--ax-lime);
+    font-family: var(--ax-display);
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughProgress {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughProgress i {
+    height: 5px;
+    border-radius: 2px;
+    background: rgb(210 186 216 / 20%);
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughProgress i.isDone {
+    background: var(--ax-lime);
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughDismiss {
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 1.5px solid var(--ax-line);
+    border-radius: 6px;
+    color: var(--ax-muted);
+    background: var(--ax-ink-deep);
+    font-family: var(--ax-display);
+    font-size: 14px;
+    font-weight: 400;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughDismiss:hover {
+    color: var(--ax-cream);
+    border-color: var(--ax-muted);
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughCopy {
+    gap: 8px;
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughTitle {
+    justify-self: start;
+    color: var(--ax-cream);
+    font-family: var(--ax-marker);
+    font-size: clamp(26px, 2.4vw, 32px);
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+    text-shadow: 3px 3px 0 var(--ax-shadow);
+    transform: rotate(-2deg);
+    transform-origin: left center;
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughLead {
+    color: var(--ax-cream);
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughNote {
+    color: var(--ax-muted);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.armoryScene.armoryBoard .armoryWalkthroughActions :is(.primaryButton, .secondaryButton) {
+    flex: 1 1 120px;
+    width: auto;
+}
+
+/* =========================================================================
+ * First-touch tips
+ * ========================================================================= */
+
+.armoryScene.armoryBoard .armoryFirstTouchTip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: min(480px, calc(100vw - 32px));
+    padding: 10px 10px 10px 12px;
+    border: 2px solid var(--ax-lime);
+    border-radius: 10px;
+    background: var(--ax-dots), var(--ax-ink);
+    box-shadow: 0 0 0 2px var(--ax-shadow), 6px 7px 0 var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryFirstTouchTip::before {
+    content: "Tip";
+    flex: none;
+    align-self: start;
+    padding: 4px 9px;
+    border-radius: 5px;
+    color: var(--ax-ink-deep);
+    background: var(--ax-lime);
+    font-family: var(--ax-display);
+    font-size: 15px;
+    line-height: 1;
+    text-transform: uppercase;
+    transform: skew(-8deg) rotate(-3deg);
+}
+
+.armoryScene.armoryBoard .armoryFirstTouchTipText {
+    color: var(--ax-cream);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.armoryScene.armoryBoard .armoryFirstTouchTipDismiss {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1.5px solid var(--ax-line);
+    border-radius: 7px;
+    color: var(--ax-muted);
+    background: var(--ax-ink-deep);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.armoryScene.armoryBoard .armoryFirstTouchTipDismiss:hover {
+    color: var(--ax-ink-deep);
+    border-color: var(--ax-lime);
+    background: var(--ax-lime);
+}
+
+/* =========================================================================
+ * Unlock ceremony
+ * ========================================================================= */
+
+.armoryScene.armoryBoard .armoryCeremonyScrim {
+    background: var(--ax-dots), rgb(14 6 21 / 84%);
+    backdrop-filter: blur(5px);
+}
+
+.armoryScene.armoryBoard .armoryUnlockCeremony {
+    gap: 10px;
+    width: min(440px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: 0 26px 24px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 2px solid #855291;
+    border-radius: 18px;
+    color: var(--ax-cream);
+    background:
+        var(--ax-dots),
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgb(86 24 104 / 50%), transparent 70%),
+        var(--ab-ink, #15081f);
+    box-shadow: 0 6px 0 #09030f, 0 20px 80px rgb(7 2 11 / 80%);
+}
+
+.armoryScene.armoryBoard .armoryUnlockCeremony.isBatch {
+    width: min(520px, calc(100vw - 32px));
+}
+
+.armoryScene.armoryBoard .armoryUnlockCeremony::before {
+    content: "";
+    display: block;
+    align-self: stretch;
+    height: 6px;
+    margin: 0 -26px 10px;
+    background: var(--ax-lime);
+}
+
+.armoryScene.armoryBoard .armoryCeremonyEyebrow {
+    padding: 4px 12px;
+    border-radius: 5px;
+    color: var(--ax-ink-deep);
+    background: var(--ax-lime);
+    font-family: var(--ax-display);
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    transform: skew(-8deg);
+}
+
+.armoryScene.armoryBoard .armoryCeremonyBatch {
+    gap: 8px;
+    padding: 10px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--ax-ink-deep);
+}
+
+.armoryScene.armoryBoard .armoryCeremonyBatchPart {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--ax-line);
+    border-radius: 8px;
+    background: var(--ax-ink);
+    opacity: 0.75;
+}
+
+.armoryScene.armoryBoard .armoryCeremonyBatchPart .gameArt {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+}
+
+.armoryScene.armoryBoard .armoryCeremonyBatchPart.isCurrent {
+    border-color: var(--ax-lime);
+    background: var(--ax-ink-raised);
+    box-shadow: 0 3px 0 var(--ax-lime-deep);
+    opacity: 1;
+    translate: 0 -2px;
+}
+
+.armoryScene.armoryBoard .armoryCeremonyBatchPart.isProcessed {
+    border-radius: 8px;
+    border-color: var(--ax-line-soft);
+    opacity: 0.4;
+}
+
+.armoryScene.armoryBoard .armoryCeremonyBatchPart.isProcessed::after {
+    content: "✓";
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    color: var(--ax-ink-deep);
+    background: var(--ax-gain);
+    font-size: 10px;
+    font-weight: 800;
+}
+
+/* The part sits on a burst plate in its bay's colors. */
+.armoryScene.armoryBoard .armoryCeremonyCase {
+    --case-glow: var(--ax-orange);
+    --case-deep: #e3451c;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 156px;
+    height: 156px;
+    margin: 8px 0 4px;
+    border: 0;
+    border-radius: 50%;
+    background:
+        var(--ax-dots-dark),
+        repeating-conic-gradient(from 4deg, rgb(255 255 255 / 24%) 0 9deg, transparent 9deg 24deg),
+        radial-gradient(circle, #fff 0%, var(--case-glow) 38%, var(--case-deep) 82%);
+    box-shadow: 0 0 0 3px var(--ax-shadow), 0 7px 0 var(--ax-shadow);
+}
+
+.armoryScene.armoryBoard .armoryCeremonyCase.tone-tempoCore {
+    --case-glow: #00dcff;
+    --case-deep: #4421ac;
+}
+
+.armoryScene.armoryBoard .armoryCeremonyCase.tone-streakLens {
+    --case-glow: #ff65c4;
+    --case-deep: #8f1383;
+}
+
+.armoryScene.armoryBoard .armoryCeremonyGlyph {
+    width: 96px;
+    height: 96px;
+    filter: drop-shadow(0 5px 0 rgb(7 2 12 / 55%));
+}
+
+.armoryScene.armoryBoard .armoryCeremonyGlyph :is(.gameArt, svg) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.armoryScene.armoryBoard .armoryCeremonyTitle {
+    position: relative;
+    margin: 6px 0 6px;
+    color: var(--ax-cream);
+    font-family: var(--ax-marker);
+    font-size: clamp(28px, 6vw, 38px);
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+    text-shadow: 3px 3px 0 var(--ax-shadow);
+    transform: rotate(-3deg);
+}
+
+.armoryScene.armoryBoard .armoryCeremonyTitle::after {
+    content: "";
+    position: absolute;
+    right: -4%;
+    bottom: -10px;
+    width: 70%;
+    height: 10px;
+    background: var(--ax-lime);
+    clip-path: polygon(0 65%, 100% 0, 65% 54%, 84% 53%, 16% 100%, 36% 61%);
+}
+
+.armoryScene.armoryBoard .armoryCeremonyDescription {
+    margin: 4px 0 0;
+    color: var(--ax-cream);
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.armoryScene.armoryBoard .armoryUnlockCeremony > .armoryStateEmblem {
+    gap: 6px;
+    padding: 4px 10px 4px 4px;
+    border-radius: 999px;
+    color: var(--ax-ink-deep);
+    background: var(--ax-gain);
+}
+
+.armoryScene.armoryBoard .armoryUnlockCeremony > .armoryStateEmblem .armoryStateEmblemIcon {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 0;
+    border-radius: 50%;
+    clip-path: none;
+    color: var(--ax-gain);
+    background: var(--ax-ink-deep);
+    box-shadow: none;
+}
+
+.armoryScene.armoryBoard .armoryUnlockCeremony > .armoryStateEmblem .armoryStateEmblemIcon svg {
+    width: 12px;
+    height: 12px;
+}
+
+.armoryScene.armoryBoard .armoryUnlockCeremony .armoryStateEmblemLabel {
+    color: inherit;
+    font-family: var(--ax-display);
+    font-size: 14px;
+    font-weight: 400 !important;
+    letter-spacing: 0.01em !important;
+    text-transform: uppercase !important;
+}
+
+.armoryScene.armoryBoard .armoryCeremonyOwnershipNote {
+    margin: 0;
+    color: var(--ax-muted);
+    font-size: 13px;
+}
+
+.armoryScene.armoryBoard .armoryCeremonyActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.armoryScene.armoryBoard .armoryCeremonySkipAll {
+    min-height: 40px;
+    margin-top: 4px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 6px;
+    color: var(--ax-muted);
+    background: none;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--ax-line);
+    text-underline-offset: 4px;
+    cursor: pointer;
+}
+
+.armoryScene.armoryBoard .armoryCeremonySkipAll:hover,
+.armoryScene.armoryBoard .armoryCeremonySkipAll:focus-visible {
+    color: var(--ax-lime);
+    text-decoration-color: var(--ax-lime);
+}
+
+/* =========================================================================
+ * Narrow screens
+ * ========================================================================= */
+
+@media (max-width: 900px) {
+    .armoryScene.armoryBoard .armoryPartsGallery > .armoryGalleryFooter {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 700px) {
+    .armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarTabs {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .armoryScene.armoryBoard .armoryPowerEditor .armoryHotbarButton {
+        min-height: 56px;
+        padding-block: 7px;
+    }
+
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeature {
+        grid-template-columns: 88px minmax(0, 1fr);
+        grid-template-areas:
+            "glyph head"
+            "trade trade"
+            "install install";
+        gap: 12px 14px;
+        padding: 14px !important;
+    }
+
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeature.isConfirmed {
+        grid-template-areas:
+            "glyph head"
+            "trade trade"
+            "install install";
+    }
+
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeature > .armoryPreviewArt {
+        align-self: start;
+        height: 88px;
+        min-height: 0;
+        padding: 12px;
+    }
+
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureName {
+        font-size: 26px;
+    }
+
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureFeel {
+        font-size: 14px;
+    }
+
+    .armoryScene.armoryBoard .armoryPartsGallery :is(.armoryPartFeatureInstall, .armoryPartFeatureInstalled) {
+        justify-self: stretch;
+        margin-top: 0;
+        text-align: center;
+    }
+
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryPartFeatureTrade {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmRow {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "label count"
+            "track track";
+        gap: 4px 10px;
+    }
+
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmLabel { grid-area: label; }
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmTrack { grid-area: track; }
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryChargeRhythmCount { grid-area: count; }
+
+    .armoryScene.armoryBoard .armoryPartsGallery > .armoryPartsShelf {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartCard {
+        min-height: 104px !important;
+        padding: 12px 8px 10px !important;
+    }
+
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryChoiceArt {
+        width: 40px;
+        height: 40px;
+    }
+
+    .armoryScene.armoryBoard .armoryPartsGallery .armoryPartsShelf .armoryPartLabel {
+        font-size: 15px;
+    }
+
+    .armoryScene.armoryBoard .armoryCadenceTimeline {
+        padding: 12px;
+    }
+
+    .armoryScene.armoryBoard .armoryCadenceRow {
+        grid-template-columns: 26px 30px minmax(0, 1fr);
+        gap: 8px;
+        padding-right: 10px;
+    }
+
+    .armoryScene.armoryBoard :is(.armoryCadenceLabel, .armoryCadenceEvery) {
+        display: none;
+    }
+
+    .armoryScene.armoryBoard .armoryGalleryFooter .armoryDetailRow {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+
+    /* Range */
+    .armoryScene.armoryBoard .armoryRangeTitle {
+        font-size: clamp(16px, 4.8vw, 22px);
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .armoryScene.armoryBoard .armoryRangeHeader .secondaryButton {
+        flex: none;
+        padding-inline: 12px;
+        font-size: 16px;
+        white-space: nowrap;
+    }
+
+    .armoryScene.armoryBoard .armoryRangeStage .armoryRangeReadout {
+        grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr);
+        gap: 12px;
+        width: 100%;
+        padding: 6px 14px 12px;
+    }
+
+    .armoryScene.armoryBoard .armoryRangeReadout .armoryRangeReadoutValue {
+        font-size: 34px;
+    }
+
+    .armoryScene.armoryBoard .armoryRangeReadout .armoryRangeReadoutStat.isTime {
+        width: 72px;
+        height: 72px;
+        margin-block: -10px -14px;
+    }
+
+    .armoryScene.armoryBoard .armoryRangeReadout .armoryRangeReadoutStat.isTime .armoryRangeReadoutValue {
+        font-size: 28px;
+    }
+
+    .armoryScene.armoryBoard .armoryRangeResults {
+        align-content: start;
+        gap: 10px;
+        padding: 14px 12px;
+    }
+
+    .armoryScene.armoryBoard .armoryRangeDuel {
+        gap: 10px;
+    }
+
+    .armoryScene.armoryBoard .armoryRangeDuelVs {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+    }
+
+    .armoryScene.armoryBoard .armoryRangeDuelPlate {
+        padding: 10px 8px 12px;
+    }
+
+    .armoryScene.armoryBoard .armoryRangeResultsRow {
+        padding: 6px 8px;
+    }
+
+    .armoryScene.armoryBoard .armoryRangeResultsActions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    /* Walkthrough card docks to the bottom edge. */
+    .armoryScene.armoryBoard .armoryWalkthroughPanel,
+    .armoryScene.armoryBoard .armoryWalkthroughPanel.isLeft {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        padding: 0 16px 16px;
+    }
+
+    .armoryScene.armoryBoard .armoryWalkthroughPanel::before {
+        margin: 0 -16px;
+    }
+
+    .armoryScene.armoryBoard .armoryWalkthroughPanel.isCentered {
+        top: auto;
+        left: 12px;
+        right: 12px;
+        transform: none;
+    }
+
+    /* Tips sit above the mobile dock. */
+    .armoryScene.armoryBoard .armoryFirstTouchTip {
+        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+        width: calc(100vw - 24px);
+        max-width: none;
+    }
+
+    .armoryScene.armoryBoard .armoryUnlockCeremony {
+        padding: 0 18px 20px;
+    }
+
+    .armoryScene.armoryBoard .armoryUnlockCeremony::before {
+        margin: 0 -18px 8px;
+    }
+
+    .armoryScene.armoryBoard .armoryCeremonyCase {
+        width: 124px;
+        height: 124px;
+    }
+
+    .armoryScene.armoryBoard .armoryCeremonyGlyph {
+        width: 76px;
+        height: 76px;
+    }
+
+    .armoryScene.armoryBoard .armoryCeremonyActions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .armoryScene.armoryBoard :is(
+        .armoryHotbarButton, .armoryPartCard, .primaryButton, .secondaryButton
+    ) {
+        transition: none;
+    }
+}

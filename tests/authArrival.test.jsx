@@ -49,13 +49,22 @@ describe("Branded auth arrival", () => {
     expect(screen.queryByText("Game destination")).toBeNull()
   })
 
-  test("keeps the login form primary and labels the arena as a demonstration", () => {
-    renderPage(<LoginPage onLogin={vi.fn()} />)
+  test.each([
+    ["login", LoginPage, /welcome back/i],
+    ["signup", SignupPage, /get your pass/i],
+  ])("personalizes the %s ticket and resets it when cleared", async (mode, Page, heading) => {
+    const user = userEvent.setup()
+    renderPage(<Page onLogin={vi.fn()} onSignup={vi.fn()} />)
 
-    expect(screen.getByRole("heading", { level: 1, name: "Return to the arena." })).not.toBeNull()
-    expect(screen.getByLabelText("Username")).not.toBeNull()
+    expect(screen.getByRole("heading", { level: 1, name: heading })).not.toBeNull()
+    const username = screen.getByLabelText("Username")
     expect(screen.getByLabelText("Password")).not.toBeNull()
-    expect(screen.getByText(/Arena preview · demonstration only/i)).not.toBeNull()
+    expect(screen.getByText(/^arena pass$/i)).not.toBeNull()
+    await user.type(username, "Pilot123")
+    expect(screen.getByText("Pilot123")).not.toBeNull()
+    await user.clear(username)
+    expect(screen.queryByText("Pilot123")).toBeNull()
+    expect(screen.getByText(/^arena pass$/i)).not.toBeNull()
   })
 
   test("does not submit signup values outside the server validation limits", async () => {

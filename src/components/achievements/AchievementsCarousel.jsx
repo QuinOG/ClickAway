@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from "react"
 
 import AchievementTile from "./AchievementTile.jsx"
 
-const MOBILE_MAX_WIDTH = 700
+const COMPACT_MOBILE_MAX_WIDTH = 440
+const MOBILE_MAX_WIDTH = 760
 const TABLET_MAX_WIDTH = 1024
 
 function getItemsPerPage(viewportWidth) {
-  if (viewportWidth <= 360) return 1
+  if (viewportWidth <= COMPACT_MOBILE_MAX_WIDTH) return 1
   if (viewportWidth <= MOBILE_MAX_WIDTH) return 2
   if (viewportWidth <= TABLET_MAX_WIDTH) return 3
   return 5
@@ -85,7 +86,7 @@ export default function AchievementsCarousel({ achievements = [] }) {
             disabled={!canGoPrevious}
             aria-label="View previous achievement page"
           >
-            &lt;
+            <span aria-hidden="true">{"‹"}</span>
           </button>
         ) : null}
 
@@ -114,7 +115,7 @@ export default function AchievementsCarousel({ achievements = [] }) {
             disabled={!canGoNext}
             aria-label="View next achievement page"
           >
-            &gt;
+            <span aria-hidden="true">{"›"}</span>
           </button>
         ) : null}
       </div>

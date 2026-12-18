@@ -1,0 +1,715 @@
+/*
+ * Ladder, from docs/mockups/ladder-mix.html. Sizes follow the mockup in container
+ * units (--u is 1% of the Ladder's width), then switch to fixed sizes on phones.
+ * Fonts: "Shop Marker" (titles) and "Shop Bold" (body), declared in arcade-shell.css.
+ */
+
+.ladderMix {
+  --lm-lime: #cbff14;
+  --lm-lime-deep: #738c0a;
+  --lm-milk: #fff8dc;
+  --lm-pink: #ff459b;
+  --lm-ink: #160920;
+  --lm-muted: #c4afcf;
+  --lm-row: #2c193c;
+  --lm-row-alt: #251431;
+  --u: clamp(7.5px, 1cqw, 16px);
+  --lm-marker: "Shop Marker", var(--ca-font-display, sans-serif);
+  --lm-bold: "Shop Bold", var(--ca-font-ui, sans-serif);
+  --lm-caps: 700 max(11px, calc(var(--u) * 1)) / 1.2 Arial, sans-serif;
+  container: ladder / inline-size;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding-bottom: 32px;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 25% 0, #49164c, transparent 63%), #150920;
+  color: var(--lm-milk);
+  font-family: var(--lm-bold);
+  line-height: 1;
+}
+
+.ladderMix :is(button, input) { font: inherit; color: inherit; }
+.ladderMix :is(button, a):focus-visible,
+.ladderMix .ladderPlate:focus-within .leaderboardPlayerName:focus-visible {
+  outline: max(2px, calc(var(--u) * 0.18)) solid var(--lm-milk);
+  outline-offset: 2px;
+}
+.ladderMix p { margin: 0; }
+
+/* Shared poster art: a two-tone glow with sun rays and halftone dots. */
+.ladderMixArt {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 62% 60%, var(--a), var(--b) 85%);
+  border-radius: calc(var(--u) * 1);
+}
+.ladderMixArt::before,
+.ladderMixArt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-conic-gradient(from 10deg at 63% 65%, #fff2 0 9deg, transparent 10deg 22deg);
+  pointer-events: none;
+}
+.ladderMixArt::after {
+  background: radial-gradient(#15042666 20%, transparent 24%) 0 0 / calc(var(--u) * 0.63) calc(var(--u) * 0.63);
+  mask-image: linear-gradient(25deg, black, transparent 70%);
+}
+
+.ladderMixCta {
+  display: inline-block;
+  border: 0;
+  border-radius: calc(var(--u) * 0.4);
+  padding: calc(var(--u) * 0.61) calc(var(--u) * 1.2);
+  background: var(--cs-selected);
+  box-shadow: 0 calc(var(--u) * 0.24) var(--lm-lime-deep);
+  color: var(--lm-ink) !important;
+  font: calc(var(--u) * 1.65) / 1 var(--lm-bold);
+  text-decoration: none;
+  transform: skew(-7deg);
+  min-height: 40px;
+  text-align: center;
+  cursor: pointer;
+}
+.ladderMixCta:hover { filter: brightness(1.08); }
+.ladderMixCta:active { transform: skew(-7deg) translateY(2px); box-shadow: 0 1px var(--lm-lime-deep); }
+
+.ladderMixProgress {
+  height: calc(var(--u) * 0.72);
+  background: #12081f;
+  transform: skew(-18deg);
+  overflow: hidden;
+}
+.ladderMixProgress > span { display: block; height: 100%; background: var(--lm-lime); }
+
+.ladderMixCaption { font: var(--lm-caps); letter-spacing: 0.09em; text-transform: uppercase; color: var(--lm-muted); }
+
+/* Header: title, boards and search. */
+.ladderMixHeader {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2.25);
+  min-height: calc(var(--u) * 8.7);
+  margin: 0 calc(var(--u) * 3);
+  color: #cebbda;
+}
+.ladderMixTitle {
+  position: relative;
+  isolation: isolate;
+  margin: 0 auto 0 0;
+  color: var(--lm-milk);
+  font: calc(var(--u) * 4.4) / 0.95 var(--lm-marker);
+  text-transform: uppercase;
+  text-shadow: calc(var(--u) * 0.22) calc(var(--u) * 0.27) #12071e;
+  transform: rotate(-3deg);
+}
+.ladderMixTitle::after {
+  content: "";
+  position: absolute;
+  inset: 80% -6% -9% 0;
+  z-index: -1;
+  background: var(--lm-pink);
+  clip-path: polygon(0 25%, 100% 0, 75% 50%, 90% 70%, 2% 100%);
+}
+.ladderMixBoards { display: flex; align-items: center; gap: calc(var(--u) * 2.25); }
+.ladderMixBoardTab {
+  min-height: 36px;
+  padding: calc(var(--u) * 0.5) 0;
+  border: 0;
+  border-bottom: calc(var(--u) * 0.28) solid transparent;
+  background: none;
+  font-size: calc(var(--u) * 1.65) !important;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ladderMixBoardTab:hover { color: var(--lm-milk); }
+.ladderMixBoardTab.isActive { color: var(--lm-lime); border-bottom-color: currentColor; }
+.ladderMixSearch {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.65);
+  width: calc(var(--u) * 16);
+  margin-left: calc(var(--u) * 1);
+  padding: 0 calc(var(--u) * 1);
+  border: 1px solid #795784;
+  border-radius: calc(var(--u) * 0.6);
+  color: #d4bddb;
+  font: max(12px, calc(var(--u) * 1.13)) Arial, sans-serif;
+}
+.ladderMixSearch:focus-within { border-color: var(--lm-lime); }
+.ladderMixSearch svg { flex: none; width: calc(var(--u) * 1.15); height: calc(var(--u) * 1.15); min-width: 13px; min-height: 13px; }
+.ladderMixSearch input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit !important;
+}
+.ladderMixSearch input::placeholder { color: #d4bddb; opacity: 1; }
+
+/* Two columns: your standing on the left, the board on the right. */
+.ladderMixSplit {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 31) minmax(0, 1fr);
+  align-items: start;
+  gap: calc(var(--u) * 1.8);
+  margin: 0 calc(var(--u) * 3);
+}
+.ladderMixRail { min-width: 0; }
+@media (min-height: 760px) {
+  .ladderMixRail { position: sticky; top: 12px; }
+}
+
+/* Your standing. */
+.ladderMixHero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  border: calc(var(--u) * 0.13) solid #8753a4;
+  border-radius: calc(var(--u) * 1);
+  background: linear-gradient(#401866, #291436);
+  text-align: center;
+}
+.ladderMixHeroArt {
+  --a: #90faff;
+  --b: #5222ba;
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  height: calc(var(--u) * 24);
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 93%, 0 100%);
+}
+.ladderMixHeroArt .ladderMixRankCrest {
+  width: calc(var(--u) * 21);
+  height: auto;
+  margin-top: calc(var(--u) * 1);
+  filter: drop-shadow(0 calc(var(--u) * 0.6) 0 #260a48);
+}
+.ladderMixHeroBody { display: flex; flex-direction: column; align-items: center; align-self: stretch; }
+.ladderMixHeroSpot strong {
+  display: block;
+  margin: calc(var(--u) * -5) 0 calc(var(--u) * 1);
+  color: var(--lm-milk);
+  font: calc(var(--u) * 5.7) / 0.95 var(--lm-marker);
+  -webkit-text-stroke: calc(var(--u) * 0.65) #1d0929;
+  paint-order: stroke fill;
+  text-shadow: calc(var(--u) * 0.22) calc(var(--u) * 0.27) #12071e;
+  transform: rotate(-3deg);
+}
+.ladderMixHeroSpot strong.isWord { font-size: calc(var(--u) * 3.4); }
+.ladderMixHeroIdentity { font: var(--lm-caps); letter-spacing: 0.09em; text-transform: uppercase; color: var(--lm-muted); }
+.ladderMix .ladderMixHeroTier {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.ladderMixHeroTier .tierBadgeIcon { display: none; }
+.ladderMixHeroRating { margin-top: calc(var(--u) * 0.5) !important; font-size: calc(var(--u) * 1.65); }
+.ladderMixHeroRating big { font: calc(var(--u) * 3.5) / 1 var(--lm-bold); }
+.ladderMixHero .ladderMixProgress { align-self: stretch; margin: calc(var(--u) * 0.8) calc(var(--u) * 3) 0; }
+.ladderMixProgress > span { transition: width 400ms ease; }
+.ladderMixHeroClimb { margin: calc(var(--u) * 1.5) !important; font-size: max(13px, calc(var(--u) * 1.4)); }
+.ladderMixHeroNote {
+  margin: 0 calc(var(--u) * 2) calc(var(--u) * 1.2);
+  color: #d9c9e2;
+  font: max(12px, calc(var(--u) * 1.1)) / 1.35 Arial, sans-serif;
+}
+.ladderMixHeroNoteTitle { margin: 0 0 calc(var(--u) * 0.35); color: var(--lm-milk); font: max(14px, calc(var(--u) * 1.4)) / 1.1 var(--lm-bold); }
+.ladderMixHeroStats { display: flex; justify-content: center; gap: calc(var(--u) * 2.4); margin-bottom: calc(var(--u) * 1.4); }
+.ladderMixHeroStats article { display: grid; gap: calc(var(--u) * 0.35); }
+.ladderMixHeroStats span { font: var(--lm-caps); letter-spacing: 0.09em; text-transform: uppercase; color: var(--lm-muted); }
+.ladderMixHeroStats strong { font: max(14px, calc(var(--u) * 1.5)) / 1 var(--lm-bold); }
+.ladderMixHeroPlay { width: 85%; margin: 0 0 calc(var(--u) * 1.8); padding: calc(var(--u) * 0.9); font-size: calc(var(--u) * 2); }
+.ladderMixSwitch {
+  min-height: 40px;
+  margin: calc(var(--u) * -0.6) 0 calc(var(--u) * 0.8);
+  padding: 0 calc(var(--u) * 1);
+  border: 0;
+  background: none;
+  color: var(--lm-lime) !important;
+  font-size: max(13px, calc(var(--u) * 1.4)) !important;
+  cursor: pointer;
+}
+.ladderMixSwitch:hover { text-decoration: underline; }
+
+/* While comparing, your standing shrinks to a strip above the comparison. */
+.ladderMixHero.isCompact {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 7) minmax(0, 1fr);
+  align-items: center;
+  gap: calc(var(--u) * 0.65);
+  min-height: calc(var(--u) * 9);
+  margin-bottom: calc(var(--u) * 1);
+  padding: 0 calc(var(--u) * 0.9);
+  border: 0;
+  border-radius: calc(var(--u) * 0.9);
+  background: linear-gradient(115deg, #47259b, #33174f);
+  text-align: left;
+}
+.ladderMixHero.isCompact .ladderMixHeroArt { height: auto; background: none; clip-path: none; }
+.ladderMixHero.isCompact .ladderMixHeroArt::before,
+.ladderMixHero.isCompact .ladderMixHeroArt::after { display: none; }
+.ladderMixHero.isCompact .ladderMixHeroArt .ladderMixRankCrest { width: calc(var(--u) * 7); margin: 0; filter: none; }
+.ladderMixHero.isCompact .ladderMixHeroBody {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: calc(var(--u) * 0.9);
+  align-items: center;
+}
+.ladderMixHero.isCompact .ladderMixHeroSpot { grid-row: span 3; }
+.ladderMixHero.isCompact .ladderMixHeroSpot strong { margin: 0; font-size: calc(var(--u) * 3.1); -webkit-text-stroke-width: calc(var(--u) * 0.45); }
+.ladderMixHero.isCompact .ladderMixHeroName,
+.ladderMixHero.isCompact .ladderMixHeroIdentity > span[aria-hidden],
+.ladderMixHero.isCompact .ladderMixHeroRating,
+.ladderMixHero.isCompact :is(.ladderMixHeroNote, .ladderMixHeroStats, .ladderMixHeroPlay, .ladderMixSwitch) { display: none; }
+.ladderMixHero.isCompact .ladderMixHeroIdentity { color: var(--lm-milk); font: max(13px, calc(var(--u) * 1.4)) / 1.1 var(--lm-bold); letter-spacing: 0; text-transform: none; }
+.ladderMixHero.isCompact .ladderMixProgress { margin: calc(var(--u) * 0.65) 0; height: calc(var(--u) * 0.46); min-height: 4px; }
+.ladderMixHero.isCompact .ladderMixHeroClimb { margin: 0 !important; font: var(--lm-caps); font-size: max(11px, calc(var(--u) * 0.91)); letter-spacing: 0.09em; text-transform: uppercase; color: var(--lm-muted); }
+
+/* You against a picked player. */
+.ladderMixCompare {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: calc(var(--u) * 1.4);
+  border-radius: calc(var(--u) * 1);
+  background: #30173f;
+  text-align: center;
+  outline: 0;
+  animation: ladderMixIn 220ms ease-out;
+}
+.ladderMixCompare:focus-visible { box-shadow: inset 0 0 0 2px var(--lm-milk); }
+.ladderMixPair { position: relative; display: flex; }
+.ladderMixPairSide {
+  --a: #86ffff;
+  --b: #1558b6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 50%;
+  height: calc(var(--u) * 15.5);
+  border-radius: 0;
+}
+.ladderMixPairSide.isRival { --a: #ff9d64; --b: #d51664; }
+.ladderMixPairSide .playerPortrait { width: calc(var(--u) * 14); height: auto; margin-top: calc(var(--u) * 0.9); }
+.ladderMixPairSide h2 {
+  max-width: 94%;
+  margin: calc(var(--u) * -3.5) 0 0;
+  overflow: hidden;
+  color: var(--lm-milk);
+  font: calc(var(--u) * 2.2) / 1.1 var(--lm-marker);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-text-stroke: calc(var(--u) * 0.45) #160820;
+  paint-order: stroke fill;
+  transform: rotate(-3deg);
+}
+.ladderMixVs {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  color: #ffea53;
+  font: calc(var(--u) * 3.6) / 1 var(--lm-marker);
+  -webkit-text-stroke: calc(var(--u) * 0.65) #160820;
+  paint-order: stroke fill;
+  transform: translateX(-50%) rotate(-3deg);
+}
+.ladderMixCompareStat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(var(--u) * 3.5);
+  margin: 0 calc(var(--u) * 1.2);
+  border-bottom: 1px solid #ffffff20;
+  font-size: calc(var(--u) * 1.85);
+}
+.ladderMixCompareStat > span:not(.ladderMixCompareLabel) { width: calc(var(--u) * 7); }
+.ladderMixCompareStat > .isWin { color: var(--lm-lime); }
+.ladderMixCompareLabel { font: var(--lm-caps); letter-spacing: 0.09em; text-transform: uppercase; color: var(--lm-muted); }
+.ladderMixDuel { width: 85%; margin-top: calc(var(--u) * 0.95); padding: calc(var(--u) * 0.9); font-size: calc(var(--u) * 1.78); }
+.ladderMixCompareNote {
+  margin: calc(var(--u) * 0.7) calc(var(--u) * 1.4) 0 !important;
+  color: var(--lm-muted);
+  font: max(11px, calc(var(--u) * 1)) / 1.3 Arial, sans-serif;
+}
+.ladderMixClose {
+  position: absolute;
+  top: calc(var(--u) * 0.5);
+  right: calc(var(--u) * 0.5);
+  display: grid;
+  place-items: center;
+  width: max(36px, calc(var(--u) * 2.4));
+  height: max(36px, calc(var(--u) * 2.4));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #170a28dd;
+  font: max(20px, calc(var(--u) * 2)) / 1 Arial, sans-serif !important;
+  cursor: pointer;
+}
+
+/* The board. */
+.ladderMixBoard { min-width: 0; }
+
+.ladderMixPodium { display: flex; align-items: flex-end; gap: calc(var(--u) * 0.72); margin: calc(var(--u) * 0.6) calc(var(--u) * 0.5) calc(var(--u) * 0.8); }
+.ladderMixPodiumCard {
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--u) * 10);
+  padding: calc(var(--u) * 0.7);
+  border: calc(var(--u) * 0.25) solid var(--a);
+  color: #160921;
+  text-align: left;
+  transform: skew(-4deg);
+}
+button.ladderMixPodiumCard { cursor: pointer; }
+.ladderMixPodiumCard.isRank1 { --a: #fff898; --b: #ff9015; flex: 1.23; height: calc(var(--u) * 11.8); }
+.ladderMixPodiumCard.isRank2 { --a: #deffff; --b: #5099d4; }
+.ladderMixPodiumCard.isRank3 { --a: #ffd498; --b: #e85b32; }
+.ladderMixPodiumCard.isPicked { border-color: #ff469d; box-shadow: 0 0 0 calc(var(--u) * 0.18) #ff469d; }
+.ladderMixPodiumCard.isCurrentUser { box-shadow: 0 0 0 calc(var(--u) * 0.18) var(--lm-lime); }
+.ladderMixPodiumPortrait {
+  position: absolute;
+  right: -6%;
+  bottom: -10%;
+  width: 58%;
+  height: auto;
+  filter: drop-shadow(calc(var(--u) * 0.25) calc(var(--u) * 0.1) 0 white);
+  transform: skew(4deg) rotate(7deg);
+}
+.ladderMixPodiumCard > :not(.ladderMixPodiumPortrait) { position: relative; z-index: 1; display: block; }
+.ladderMixPodiumRank { font: italic calc(var(--u) * 3) / 0.95 var(--lm-bold); }
+.ladderMixPodiumCard.isRank1 .ladderMixPodiumRank { font-size: calc(var(--u) * 4); }
+.ladderMixPodiumName {
+  max-width: 62%;
+  margin: calc(var(--u) * 0.3) 0;
+  overflow: hidden;
+  color: var(--lm-milk);
+  font: calc(var(--u) * 1.95) / 1.15 var(--lm-marker);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-text-stroke: calc(var(--u) * 0.42) #190925;
+  paint-order: stroke fill;
+  transform: rotate(-3deg);
+}
+.ladderMixPodiumValue { font-size: calc(var(--u) * 1.55); }
+.ladderMixPodiumValue small { font-size: 0.7em; }
+.ladderMix .ladderMixPodiumCrest {
+  position: absolute !important;
+  top: calc(var(--u) * 0.5);
+  right: calc(var(--u) * 0.6);
+  width: calc(var(--u) * 2.4);
+  min-width: 20px;
+  height: auto;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.ladderMix .ladderMixPodiumCrest img { display: block; width: 100%; height: auto; }
+
+.ladderMixTools { display: flex; align-items: center; gap: calc(var(--u) * 1.7); min-height: calc(var(--u) * 3.7); color: #bfabce; }
+.ladderMixViews { display: flex; gap: calc(var(--u) * 0.4); }
+.ladderMixViews button {
+  min-height: max(36px, calc(var(--u) * 2.8));
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 1);
+  border: 0;
+  border-radius: calc(var(--u) * 0.35);
+  background: none;
+  font-size: calc(var(--u) * 1.65) !important;
+  cursor: pointer;
+}
+.ladderMixViews button:hover:not(.isActive) { color: var(--lm-milk); }
+.ladderMixViews button.isActive {
+  background: var(--cs-selected);
+  box-shadow: 0 calc(var(--u) * 0.22) #728606;
+  color: #190924;
+  transform: skew(-6deg);
+}
+.ladderMixEndnote { margin-left: auto !important; font: var(--lm-caps); letter-spacing: 0.09em; text-transform: uppercase; color: var(--lm-muted); text-align: right; }
+
+/* Rows and their column header share one grid. */
+.ladderMixBar,
+.ladderMix .ladderPlate {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 3.5) minmax(0, 1fr) calc(var(--u) * 11) calc(var(--u) * 9) calc(var(--u) * 7) max(40px, calc(var(--u) * 3.4));
+  align-items: center;
+  gap: calc(var(--u) * 1);
+  padding: 0 calc(var(--u) * 1.3);
+}
+.ladderMixBar { min-height: calc(var(--u) * 2.5); font: var(--lm-caps); letter-spacing: 0.09em; text-transform: uppercase; color: var(--lm-muted); }
+.ladderMixBar > span:first-child { text-align: center; }
+.ladderMixBarStat { text-align: right; }
+.ladderMixSortFlip {
+  grid-column: 5 / 7;
+  justify-self: end;
+  min-height: 36px;
+  margin-right: calc(max(40px, calc(var(--u) * 3.4)) + calc(var(--u) * 1));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lm-milk) !important;
+  font: var(--lm-caps) !important;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ladderMixSortFlip:hover { color: var(--lm-lime) !important; }
+
+.ladderMix .ladderPlates { display: grid; gap: calc(var(--u) * 0.32); margin: 0; padding: 0; list-style: none; }
+.ladderMix .ladderPlate {
+  position: relative;
+  min-height: calc(var(--u) * 4.8);
+  border-radius: calc(var(--u) * 0.45);
+  background: var(--lm-row);
+  cursor: pointer;
+}
+.ladderMix .ladderPlate:nth-child(even) { background: var(--lm-row-alt); }
+.ladderMix .ladderPlate:not(.isCurrentUser):hover {
+  outline: calc(var(--u) * 0.18) solid var(--lm-milk);
+  outline-offset: calc(var(--u) * -0.2);
+  filter: brightness(1.13);
+}
+.ladderMix .ladderPlate.isPicked { background: #512040; box-shadow: inset 0 0 0 calc(var(--u) * 0.17) #ff64ab; }
+.ladderMix .ladderPlate.isCurrentUser { background: var(--cs-selected); color: #160821; cursor: pointer; transform: skew(-3deg); }
+.ladderMix .ladderPlateRank { text-align: center; font: calc(var(--u) * 1.65) / 1 var(--lm-marker); }
+.ladderMix .ladderPlate.isRank1 .ladderPlateRank { color: #ffe95f; }
+.ladderMix .ladderPlate.isRank2 .ladderPlateRank { color: #bff6ff; }
+.ladderMix .ladderPlate.isRank3 .ladderPlateRank { color: #ffb47e; }
+.ladderMix .ladderPlate.isCurrentUser .ladderPlateRank { color: inherit; }
+.ladderMix .ladderPlateIdentity { position: relative; min-width: 0; align-self: stretch; display: flex; }
+.ladderMix .ladderPlate .leaderboardPlayerName {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1);
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.ladderMix .ladderPlate .leaderboardPlayerPortrait { flex: 0 0 auto; width: calc(var(--u) * 3.9); height: calc(var(--u) * 3.9); border: 0; border-radius: 0; box-shadow: none; }
+.ladderMix .ladderPlayerLabel { min-width: 0; overflow: hidden; font: calc(var(--u) * 1.84) / 1.15 var(--lm-bold); text-overflow: ellipsis; white-space: nowrap; }
+.ladderMix .leaderboardYouBadge {
+  flex: none;
+  padding: calc(var(--u) * 0.14) calc(var(--u) * 0.5);
+  border-radius: calc(var(--u) * 0.25);
+  background: #200d2b;
+  color: var(--lm-lime);
+  font: max(10px, calc(var(--u) * 1)) / 1.2 var(--lm-bold);
+}
+.ladderMix .ladderPlateTier {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.5);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ccbbdc;
+  font: calc(var(--u) * 1.4) / 1.1 var(--lm-bold);
+  white-space: nowrap;
+}
+.ladderMix .ladderPlateTier > span { overflow: hidden; text-overflow: ellipsis; }
+.ladderMix .ladderPlateTier .tierBadgeIcon { flex: none; width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); }
+.ladderMix .ladderPlate.isCurrentUser .ladderPlateTier { color: inherit; }
+.ladderMix .ladderPlateStats { margin: 0; text-align: right; }
+.ladderMix .ladderPlateStat dd { margin: 0; font-size: calc(var(--u) * 1.65); }
+/* Only one stat shows on screen; the rest stay for screen readers and in the hover card. */
+.ladderMix .ladderPlateStat dt,
+.ladderMix .ladderPlateStat:not(.isShown) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ladderMix .ladderPlateHero { color: #ffdc62; font: calc(var(--u) * 2) / 1 var(--lm-bold); text-align: right; white-space: nowrap; }
+.ladderMix .ladderPlate.isCurrentUser .ladderPlateHero { color: inherit; }
+.ladderMix .ladderPlateDuel {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 40px;
+  aspect-ratio: 1;
+  border-radius: calc(var(--u) * 0.4);
+  color: #ccbbdc;
+  font-size: max(16px, calc(var(--u) * 1.5));
+}
+.ladderMix .ladderPlateDuel:hover { background: var(--lm-lime); color: var(--lm-ink); }
+
+.ladderMixStatus {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin: calc(var(--u) * 1) 0;
+  padding: 18px 20px;
+  border-radius: calc(var(--u) * 0.6);
+  background: var(--lm-row);
+  color: #d9c9e2;
+  font: 14px / 1.4 Arial, sans-serif;
+}
+.ladderMixStatusTitle { color: var(--lm-milk); font: 18px / 1.2 var(--lm-bold); }
+.ladderMixStatus .ladderMixCta { min-height: 40px; font-size: 16px; }
+
+.ladderMixSkeleton { display: grid; gap: 8px; margin-top: 8px; }
+.ladderMixSkeleton > div { display: grid; gap: calc(var(--u) * 0.32); }
+.ladderMixSkeletonRow { height: max(44px, calc(var(--u) * 4.8)); border-radius: calc(var(--u) * 0.45); background: var(--lm-row); animation: ladderMixPulse 1.2s ease-in-out infinite alternate; }
+
+.ladderMixPages { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; color: var(--lm-muted); font: var(--lm-caps); text-transform: uppercase; letter-spacing: 0.09em; }
+.ladderMixPages button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #795784;
+  border-radius: 6px;
+  background: var(--lm-row);
+  color: var(--lm-milk);
+  font: 15px var(--lm-bold) !important;
+  cursor: pointer;
+}
+.ladderMixPages button:disabled { opacity: 0.4; cursor: not-allowed; }
+.ladderMixPages button:not(:disabled):hover { border-color: var(--lm-lime); color: var(--lm-lime); }
+
+.ladderMixSeason { display: grid; gap: 8px; margin-top: 18px; }
+.ladderMixSeasonMeter { display: grid; gap: 6px; max-width: 420px; }
+.ladderMixSeasonMeter p { color: #d9c9e2; font: max(12px, calc(var(--u) * 1.1)) / 1.3 Arial, sans-serif; }
+.ladderMixSeasonMeter strong { color: var(--lm-milk); font-family: var(--lm-bold); font-weight: 400; }
+.ladderMixSeasonMeter .ladderMixProgress { height: 5px; }
+.ladderMixFieldCount strong { color: var(--lm-lime); }
+
+@keyframes ladderMixIn { from { opacity: 0; transform: translateY(6px); } }
+@keyframes ladderMixPulse { to { opacity: 0.55; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ladderMixCompare, .ladderMixSkeletonRow { animation: none; }
+  .ladderMixProgress > span { transition: none; }
+}
+
+/* Mid widths: the header wraps so boards and search keep room. */
+@container ladder (max-width: 1100px) {
+  .ladderMixHeader { flex-wrap: wrap; row-gap: 4px; padding: 12px 0; }
+  .ladderMixTitle { flex: 1 0 auto; }
+  .ladderMixBoards { order: 3; flex: 1 1 100%; }
+  .ladderMixBoardTab { font-size: max(14px, calc(var(--u) * 1.65)) !important; }
+}
+
+/* Phones and narrow windows: one column with fixed, touch-sized controls. */
+@container ladder (max-width: 760px) {
+  .ladderMix { --u: 8px; }
+  .ladderMixHeader { gap: 10px; margin: 0 16px; padding: 18px 0 12px; }
+  .ladderMixTitle { font-size: 40px; }
+  .ladderMixSearch { order: 2; flex: 1 1 100%; width: auto; min-height: 42px; margin: 0; font-size: 15px; }
+  .ladderMixSearch svg { width: 16px; height: 16px; }
+  .ladderMixBoards { order: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ladderMixBoardTab {
+    min-height: 40px;
+    padding: 0 6px;
+    border: 1px solid #4b2e5c;
+    border-radius: 6px;
+    font-size: 14px !important;
+  }
+  .ladderMixBoardTab.isActive { border-color: var(--lm-lime); background: rgb(203 255 20 / 10%); }
+
+  .ladderMixSplit { grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0 16px; }
+  .ladderMixRail { position: static; }
+
+  .ladderMixHero {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    padding-bottom: 14px;
+    border-width: 1px;
+    border-radius: 12px;
+    text-align: left;
+  }
+  .ladderMixHeroArt { height: 124px; clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%); }
+  .ladderMixHeroArt .ladderMixRankCrest { width: 112px; margin-top: 8px; }
+  .ladderMixHeroBody { align-items: flex-start; padding: 10px 12px 0 14px; }
+  .ladderMixHeroSpot strong { margin: 0 0 6px; font-size: 40px; -webkit-text-stroke-width: 4px; }
+  .ladderMixHeroSpot strong.isWord { font-size: 26px; }
+  .ladderMixHeroIdentity { font-size: 11px; }
+  .ladderMixHeroRating { font-size: 13px; }
+  .ladderMixHeroRating big { font-size: 24px; }
+  .ladderMixHero .ladderMixProgress { width: 100%; height: 6px; margin: 8px 0 0; }
+  .ladderMixHeroClimb { margin: 8px 0 0 !important; font-size: 13px; }
+  .ladderMixHero > :is(.ladderMixHeroNote, .ladderMixHeroStats, .ladderMixHeroPlay, .ladderMixSwitch) { grid-column: 1 / -1; justify-self: stretch; }
+  .ladderMixHeroNote { margin: 12px 14px 0; font-size: 13px; }
+  .ladderMixHeroNoteTitle { font-size: 16px; }
+  .ladderMixHeroStats { justify-content: flex-start; gap: 22px; margin: 12px 14px 12px; }
+  .ladderMixHeroStats strong { font-size: 16px; }
+  .ladderMixHeroPlay { width: auto; min-height: 48px; margin: 0 14px; font-size: 19px; text-align: center; }
+  .ladderMixSwitch { justify-self: center !important; margin: 8px 0 0; font-size: 15px !important; }
+
+  .ladderMixHero.isCompact { grid-template-columns: 64px minmax(0, 1fr); min-height: 80px; padding: 6px 10px; border-radius: 12px; }
+  .ladderMixHero.isCompact .ladderMixHeroArt .ladderMixRankCrest { width: 64px; }
+  .ladderMixHero.isCompact .ladderMixHeroBody { padding: 0; }
+  .ladderMixHero.isCompact .ladderMixHeroSpot strong { font-size: 30px; -webkit-text-stroke-width: 3px; }
+  .ladderMixHero.isCompact .ladderMixProgress { height: 5px; margin: 6px 0; }
+
+  .ladderMixCompare { border-radius: 12px; padding-bottom: 14px; }
+  .ladderMixPairSide { height: 150px; }
+  .ladderMixPairSide .playerPortrait { width: 118px; margin-top: 6px; }
+  .ladderMixPairSide h2 { margin-top: -24px; font-size: 20px; -webkit-text-stroke-width: 4px; }
+  .ladderMixVs { font-size: 30px; -webkit-text-stroke-width: 5px; }
+  .ladderMixCompareStat { min-height: 40px; margin: 0 14px; font-size: 17px; }
+  .ladderMixCompareStat > span:not(.ladderMixCompareLabel) { width: 76px; }
+  .ladderMixCompareStat > span:last-child { text-align: right; }
+  .ladderMixCompareStat > span:first-child { text-align: left; }
+  .ladderMixDuel { min-height: 48px; font-size: 17px; }
+
+  .ladderMixPodium { gap: 6px; margin: 4px 0 10px; }
+  .ladderMixPodiumCard { height: 112px; padding: 7px; border-width: 2px; border-radius: 10px; }
+  .ladderMixPodiumCard.isRank1 { height: 132px; }
+  .ladderMixPodiumRank { font-size: 22px; }
+  .ladderMixPodiumCard.isRank1 .ladderMixPodiumRank { font-size: 28px; }
+  .ladderMixPodiumName { max-width: 100%; font-size: 15px; -webkit-text-stroke-width: 3px; }
+  .ladderMixPodiumValue { font-size: 13px; }
+  .ladderMixPodiumPortrait { width: 66%; right: -10%; bottom: -12%; }
+  .ladderMix .ladderMixPodiumCrest { width: 22px; top: 5px; right: 5px; }
+
+  .ladderMixTools { flex-wrap: wrap; gap: 8px 12px; padding: 4px 0 8px; }
+  .ladderMixViews button { min-height: 40px; padding: 0 12px; font-size: 16px !important; }
+  .ladderMixEndnote { flex: 1 1 100%; margin-left: 0 !important; text-align: left; }
+
+  .ladderMixBar,
+  .ladderMix .ladderPlate {
+    grid-template-columns: 26px minmax(0, 1fr) 26px auto 44px;
+    gap: 8px;
+    padding: 0 8px 0 6px;
+  }
+  .ladderMixBarTier, .ladderMixBarStat { display: none; }
+  .ladderMixSortFlip { grid-column: 3 / 5; margin-right: 0; }
+  .ladderMix .ladderPlate { min-height: 58px; }
+  .ladderMix .ladderPlate.isCurrentUser { transform: none; }
+  .ladderMix .ladderPlateRank { font-size: 16px; }
+  .ladderMix .ladderPlate .leaderboardPlayerName { gap: 8px; min-height: 48px; }
+  .ladderMix .ladderPlate .leaderboardPlayerPortrait { width: 38px; height: 38px; }
+  .ladderMix .ladderPlayerLabel { font-size: 16px; }
+  .ladderMix .leaderboardYouBadge { font-size: 10px; }
+  .ladderMix .ladderPlateTier > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ladderMix .ladderPlateTier .tierBadgeIcon { width: 24px; height: 24px; }
+  .ladderMix .ladderPlateStats { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ladderMix .ladderPlateHero { font-size: 17px; }
+  .ladderMix .ladderPlateDuel { width: 44px; height: 44px; aspect-ratio: auto; font-size: 18px; }
+  .ladderMix .ladderPlateDuelGap { width: 44px; }
+
+  /* The hover card would cover the row on a phone; tapping a row opens the comparison instead. */
+  .ladderMix .leaderboardEntryHoverCard { display: none; }
+
+  .ladderMixPages { gap: 8px; }
+  .ladderMixPages button { padding: 0 12px; }
+}

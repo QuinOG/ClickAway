@@ -18,7 +18,7 @@ export const QUICKSTART_CARDS = [
   {
     eyebrow: "3",
     title: "Hit to build",
-    body: "Click the target to grow streak and multiplier. A Bullseye lands within the inner third of its radius and doubles the points for that hit. Hit a gold target within 1.5 seconds of its appearance for triple points, stacking with Bullseye. An unprotected miss resets your streak and applies your build's mode penalty.",
+    body: "Click the target to grow streak and multiplier. A Bullseye lands within the inner third of its radius and doubles the points for that hit. Hit a gold target within 1.5 seconds of its appearance for triple points, stacking with Bullseye. An unprotected miss resets your streak and applies your loadout's mode penalty.",
   },
   {
     eyebrow: "4",
@@ -42,7 +42,7 @@ export const ROUND_FLOW_STEPS = [
   },
   {
     title: "Miss",
-    body: "An unprotected miss resets streak to 0 and applies your build's score penalty. Guard blocks both; Second Wind saves streak only.",
+    body: "An unprotected miss resets streak to 0 and applies your loadout's score penalty. Guard blocks both; Second Wind saves streak only.",
   },
   {
     title: "Game Over",
@@ -66,13 +66,13 @@ export const CONTROLS_ROWS = [
 ]
 
 export const NAVIGATION_ROWS = [
-  ["Play", "Play rounds, use power-ups, and generate score/reward history."],
-  ["Armory", "Tune loadouts, compare mode sims, and set which build Ready uses next."],
+  ["Play", "Pick a mode, play a round, and see your score and rewards."],
+  ["Armory", "Compare loadouts, install parts, and choose the loadout for your next round."],
   ["Profile", "View identity, ranked insights, achievement progress, and logout controls."],
   ["Shop", "Spend coins on cosmetics and equip owned items instantly."],
   ["History", "Review past rounds (mode, score, XP, coins, rank result)."],
   ["Ladder", "Compare placed ranked players and competitive rating positions."],
-  ["Duels", "Challenge rivals and race their recorded rounds."],
+  ["Duels", "Send a public replay to a rival or race a ghost from your inbox."],
   ["Settings", "Open the gear button or mobile More menu to tune feedback for this device."],
   ["Help", "Reference systems, formulas, controls, and progression rules."],
 ]
@@ -114,7 +114,7 @@ export const RANK_RULES_POINTS = [
   `Each placement match awards a simple 0-${PLACEMENT_MATCH_SCORE_MAX} score based on score, accuracy, streak, and miss control.`,
   `Your first placement rank comes from the average of ${PLACEMENT_MATCH_COUNT} placement scores and is capped at Gold III.`,
   "After placements, score, accuracy, streak, and misses determine each RR result; the lobby never promises a fixed change.",
-  "The Ranked preflight shows placement progress or division RR, promotion distance, protection matches, recent trend, and your active build before Start.",
+  "Select Ranked in Play to check your standing and active loadout before you start.",
 ]
 
 export const SCORING_ROWS = [
@@ -131,7 +131,7 @@ export const SCORING_ROWS = [
 export const POWERUP_ROWS = LOADOUT_POWERUPS.map((powerup) => [
   powerup.label,
   `Lv ${powerup.unlockLevel}`,
-  `Every ${powerup.awardEvery} streak (base)`,
+  `Every ${powerup.awardEvery} hits in a row (base)`,
   powerup.description,
 ])
 
@@ -139,18 +139,18 @@ export const POWERUP_RULES_POINTS = [
   "Charges don't carry across rounds. Each round starts with your Power Rig's starting charges: none for most rigs, 1 per power with Reserve Rig, 2 with Vault Rig.",
   "Your active loadout chooses which 3 powers occupy keys 1, 2, and 3 for that round.",
   "Charges are awarded when your streak hits each equipped power's milestone. Milestones shown are base values; your Power Rig makes them faster or slower.",
-  "Power-ups can only be activated while the round is actively playing.",
+  "Use a charged power during a live round by pressing its key or tapping its button.",
   "Time +2s has no effect in Practice (no timer). In Casual and Ranked it can't raise the time left above 30 or 24 seconds.",
 ]
 
 export const LOADOUT_POINTS = [
-  "Every account has 3 saved bays, and Ready always launches whichever bay is active in Armory.",
-  "Each bay is a machine with 3 passive parts (Tempo Core, Streak Lens, Power Rig) and a 3-key tool rack.",
-  "Hovering or focusing a part previews its effect before you install it; nothing commits until you click.",
-  "Passive parts always come with tradeoffs. Faster scoring setups usually make misses or target pressure harsher.",
-  "The Test Range runs a live, unrewarded 10-second sample of your active bay so you can feel a build before trusting it.",
-  "New accounts get a one-time guided Armory walkthrough, and you can restart it later from the Armory rail.",
-  "Builds are legal in every mode, including Ranked. XP, coin, and rating formulas stay the same; only gameplay conditions change.",
+  "You can save three loadouts. Play uses the one you select in Armory.",
+  "Each loadout has a Tempo Core, Streak Lens, Power Rig, and three powers on keys 1, 2, and 3.",
+  "Select a part to preview it. Choose Install to change your loadout.",
+  "Use the preview to compare target size, scoring, and miss penalties with your installed parts.",
+  "Try your loadout in the 10-second Test Range. Test runs give no rewards.",
+  "To repeat the tour, open the Armory menu and choose Restart walkthrough.",
+  "You can use any loadout in any mode. Changing Stats mode in Armory keeps your Play selection intact.",
 ]
 
 // Deep links into Armory using the URL state (?step=, ?lane=) the Armory
@@ -159,13 +159,13 @@ export const ARMORY_DEEP_LINKS = [
   { label: "Open Tempo Core", to: "/armory?step=passives&lane=tempoCore" },
   { label: "Open Streak Lens", to: "/armory?step=passives&lane=streakLens" },
   { label: "Open Power Rig", to: "/armory?step=passives&lane=powerRig" },
-  { label: "Open the tool rack", to: "/armory?step=hotbar" },
-  { label: "Open the Test Range", to: "/armory?step=review" },
+  { label: "Edit powers", to: "/armory?step=hotbar" },
+  { label: "Find Test run in Armory", to: "/armory?step=review" },
 ]
 
 export const SHOP_POINTS = [
   "Shop is cosmetic-only: no paid item changes scoring, hitbox, or rank gain.",
-  "Buildcraft loadouts are separate from the shop and are edited in Armory.",
+  "Edit your loadouts in Armory.",
   "Shop categories are button skins, arena themes, and profile images.",
   "Buy unowned items with coins; owned items can be equipped repeatedly for free.",
   "Profile image, button skin, and arena theme equip independently.",
@@ -240,7 +240,7 @@ export const FAQ_ITEMS = [
     answer: `Rank movement only happens in Ranked rounds. During placements, your visible rank stays hidden until match ${PLACEMENT_MATCH_COUNT}.`,
   },
   {
-    question: "Do power-ups carry to the next round?",
+    question: "Do power charges carry over?",
     answer: "No. Charges reset at the start of each round.",
   },
   {

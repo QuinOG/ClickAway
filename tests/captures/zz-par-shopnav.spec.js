@@ -40,7 +40,7 @@ for (const [device, viewport] of [["desktop", { width: 1440, height: 900 }], ["p
       for (let i = 1; i < await tabs.count(); i += 1) {
         await tabs.nth(i).click()
         await expect(tabs.nth(i)).toHaveAttribute("aria-selected", "true")
-        await expect(page.locator(".shopSection")).toHaveCount(1)
+        await expect(page.locator(".stickerCatalog[data-shop-family]")).toHaveCount(1)
         await checkRoute("/shop")
       }
       // Issue the next navigation as soon as the URL updates, during page exit.

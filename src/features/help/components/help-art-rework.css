@@ -1,3 +1,16 @@
+.helpPowerLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--cs-accent);
+  text-underline-offset: 4px;
+}
+.helpPowerLink:focus-visible {
+  outline: 2px solid var(--cs-ivory);
+  outline-offset: 2px;
+}
+
 .helpSceneArt {
   position: relative;
   width: min(200px, 100%);
@@ -22,11 +35,10 @@
   bottom: 3px;
   padding: 2px 6px;
   border-radius: 5px;
-  background: #ffdf8a;
-  color: #382514;
-  border: 1px solid #76501d;
-  font-family: "Russo One", sans-serif;
-  font-size: 12px;
+  background: var(--cs-accent);
+  color: var(--cs-accent-ink);
+  border: 1px solid var(--cs-void);
+  font: 15px/1.1 var(--cs-bold);
   max-width: calc(100% - 4px);
   white-space: normal;
   text-align: center;

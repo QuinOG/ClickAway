@@ -1,0 +1,180 @@
+/* Approved gameplay, docs/mockups/gameplay-approved.html.
+   Put the stadium behind all three rows. Only the middle row receives hits. */
+.appShell.isLiveRound .gameScreen {
+  padding: max(8px, env(safe-area-inset-top)) 0 max(12px, 2.5dvh, env(safe-area-inset-bottom));
+  gap: 0;
+  --tint: transparent;
+  background:
+    linear-gradient(var(--tint), var(--tint)),
+    linear-gradient(#0c041dc9, transparent 31%, #1a093533 66%, #0e061fd9),
+    radial-gradient(ellipse at center, transparent 48%, #0b052055),
+    linear-gradient(#0e0522ce, #23104265 43%, #100824b0 76%, #09041cf0),
+    url("/art/arena/stadium.webp") center 54% / cover #110823;
+}
+
+.appShell.isLiveRound .gameScreen:has(> .theme-sunset) { --tint: rgb(225 100 55 / 28%); }
+.appShell.isLiveRound .gameScreen:has(> .theme-forest) { --tint: rgb(45 190 100 / 28%); }
+.appShell.isLiveRound .gameScreen:has(> .theme-arcade) { --tint: rgb(160 60 235 / 28%); }
+
+.gameScreen > .powerupHotbar.arcadeTray {
+  flex: none;
+}
+
+.appShell.isLiveRound .arena .arenaHeatGlow {
+  mask-image: linear-gradient(black 60%, transparent);
+}
+
+.appShell.isLiveRound .gameScreen > .arena {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.appShell.isLiveRound .gameScreen > .arena,
+.appShell.isLiveRound .gameScreen > .arena .arenaStage {
+  background: transparent;
+  box-shadow: none;
+}
+
+.appShell.isLiveRound .arena > .arenaStage > :is(.arenaWorldArt, .arenaFloor, .arenaGameplayBackdrop, .arenaCorner),
+.appShell.isLiveRound .arena::before,
+.appShell.isLiveRound .arena::after { display: none; }
+
+.gameScreen .gameHud.clubhouse {
+  --unit: clamp(7.5px, min(1vw, 1.67dvh), 14px);
+  --cream: #fff9e6;
+  --lime: #d1ff3b;
+  --gold: #ffd054;
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 0 3%;
+  color: var(--cream);
+  font: 400 calc(1.85 * var(--unit))/1 "Shop Bold", sans-serif;
+}
+
+.clubhouseBar, .clubhouseBrand, .clubhouseMode, .clubhouseBoard, .clubhouseClock {
+  display: flex;
+  align-items: center;
+}
+
+.clubhouseBar {
+  justify-content: center;
+  min-height: calc(11 * var(--unit));
+}
+
+.clubhouseBrand, .clubhouseMode {
+  position: absolute;
+  gap: .4em;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  text-shadow: 0 2px 4px #0d051d;
+}
+.clubhouseBrand { left: 3%; }
+.clubhouseMode { right: 3%; }
+.clubhouseBar img { width: 1.55em; height: 1.55em; object-fit: contain; }
+
+.clubhouseBoard {
+  width: min(100%, 54em);
+  height: 7.7em;
+  font-size: var(--unit);
+  justify-content: space-between;
+  padding: 0 2.7em;
+  background: linear-gradient(#382654, #160d2b 72%);
+  border: .19em solid #9678bc;
+  border-radius: 6em;
+  box-shadow: inset 0 .22em #ffffff1f, 0 .44em #09051a, 0 1em 2em #07021488;
+}
+
+.gameScreen .clubhouse .clubhouseBoard :is(.hudScoreAnchor, .gameStatusRow) {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 1.3em;
+  white-space: nowrap;
+}
+
+.gameScreen .gameHud.clubhouse .clubhouseBoard .scoreNumber {
+  all: unset;
+  font-size: 4.45em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gameScreen .gameHud.clubhouse .hudScoreAnchor[data-wide] .scoreNumber { font-size: 3.35em; }
+.clubhouseBoard .hudScoreAnchor[data-wide] .clubhouseMeta span { font-size: 1.5em; }
+.clubhouseMeta { display: grid; gap: .38em; }
+.clubhouseMeta span { color: var(--lime); font-size: 1.8em; }
+.clubhouseMeta .pace-behind { color: #ffae87; }
+.gameScreen .gameHud.clubhouse .clubhouseBoard small {
+  all: unset;
+  color: #c3b3dc;
+  font-size: 1.44em;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.gameScreen .gameHud.clubhouse .clubhouseChain .hudStreakLabel {
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-size: max(10px, 1.44em);
+}
+
+.clubhouseClock {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10.4em;
+  aspect-ratio: 1;
+  justify-content: center;
+  border-radius: 50%;
+  border: .53em solid #10081e;
+  background: radial-gradient(closest-side, #1a0e31 81%, transparent 83%),
+    conic-gradient(var(--lime) var(--remaining), #4a3963 0);
+  box-shadow: 0 0 0 .2em #a28cc8, 0 .6em 1em #09051a;
+}
+.clubhouseClock span { font-size: 5.1em; }
+.clubhouseClock.is-urgent { --lime: var(--gold); }
+.clubhouseClock.is-danger { --lime: #ff604d; color: #ff9882; }
+.clubhouseClock.is-untimed span { font-family: system-ui, sans-serif; }
+.gameScreen .gameHud.clubhouse .clubhouseChain .hudStreakValue {
+  all: unset;
+  font-size: 2.05em;
+  margin-right: .25em;
+}
+.clubhouseMultiplier { color: var(--gold); font: inherit; font-size: 3.7em; }
+.clubhousePips { display: flex; gap: .32em; margin-top: .52em; width: 9em; }
+.clubhousePips i { flex: 1; height: .56em; border-radius: .2em; background: #ffffff26; }
+.clubhousePips .isLit { background: var(--gold); }
+
+.clubhouseEnd {
+  position: absolute;
+  right: 3%;
+  top: calc(5.5 * var(--unit));
+  transform: translateY(-50%);
+  padding: .65em 1em;
+  background: #392856;
+  border: 1px solid #9678bc;
+  border-radius: 2em;
+  color: var(--cream);
+  font: inherit;
+  cursor: pointer;
+}
+.clubhouseEnd:hover { background: #53387d; }
+.clubhouse:has(.clubhouseEnd) .clubhouseMode { display: none; }
+
+@media (max-width: 740px) {
+  .clubhouseBrand, .clubhouseMode { display: none; }
+  .gameScreen .gameHud.clubhouse { --unit: min(1.72vw, 10px, 1.8dvh); }
+  .clubhouseEnd {
+    position: static;
+    justify-self: center;
+    transform: none;
+    font-size: 15px;
+    padding: 7px 15px;
+  }
+  .gameScreen .gameHud.clubhouse .clubhouseBoard small { font-size: max(10px, 1.44em); }
+  .clubhouseMeta span { font-size: max(11px, 1.8em); }
+  .clubhouseBoard .hudScoreAnchor[data-wide] .clubhouseMeta span { font-size: max(10px, 1.5em); }
+}

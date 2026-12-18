@@ -85,3 +85,12 @@ The file's header has a query that finds existing names that differ only by case
 
 `initializeSchema` now also creates `idx_consumed_round_tokens_user`, which migration 012
 already had. `tests/integration/schema.test.js` compares the two schemas.
+
+## Migration 016: pilot portrait profile images
+
+Apply `016_add_pilot_portrait_profile_images.sql` before deploying with DB_AUTO_MIGRATE=false.
+Pending; not applied to any remote database. It seeds `profile_images` ids 8 to 12, one
+per pilot in the free Pilot Portrait (helmet, goggles, hood, knight, headset).
+initializeSchema seeds the same rows. No column changes, and no foreign key reads
+these rows, so equipping works before the migration runs; the rows keep the reference
+table complete.

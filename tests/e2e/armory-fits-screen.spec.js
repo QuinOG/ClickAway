@@ -10,12 +10,18 @@ for (const [width, height] of [[320, 740], [390, 844], [768, 1024], [900, 700], 
     await installApiMocks(page)
     await gotoRoute(page, armory)
 
+    await page.getByRole("button", { name: /^Anchor,/ }).click()
+    await expect(page.locator(".armoryModBay")).toHaveCount(3)
+    const rows = await page.locator(".armoryModBayTiles").evaluateAll(groups =>
+      groups.map(group => new Set(Array.from(group.children, tile => tile.offsetTop)).size)
+    )
+    expect(rows, "Each bay keeps its five mods in one row").toEqual([1, 1, 1])
     const report = await page.evaluate(() => {
       const viewport = document.documentElement.clientWidth
       const box = (selector) => document.querySelector(selector)?.getBoundingClientRect()
-      const install = box(".armoryPartFeatureInstall")
-      const card = box(".armoryStepCard")
-      const panels = [".armoryRail", ".armoryStage", ".armoryWorkspace", ".armoryCommandBar"]
+      const install = box(".armoryBuildSummary .armoryActionButton")
+      const card = box(".armoryBuildSummary")
+      const panels = [".armoryModBays", ".armoryBuildSummary", ".armoryBoardFooter", ".armoryBoardHeader"]
         .map((selector) => [selector, box(selector)])
         .filter(([, rect]) => rect && rect.width > 0)
         .map(([selector, rect]) => ({ selector, left: rect.left, right: rect.right, width: rect.width }))

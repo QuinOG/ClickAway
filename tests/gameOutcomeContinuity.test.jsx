@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
@@ -100,7 +100,7 @@ describe("B3 outcome and reward continuity", () => {
     await user.click(screen.getByText(/Round details/))
     expect(screen.getByText(/24 hits/)).not.toBeNull()
     expect(screen.getByText("+18 over your previous best")).not.toBeNull()
-    expect(screen.queryByRole("heading", { name: "Rewards Settled" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: "Rewards" })).toBeNull()
     expect(screen.getByLabelText("Round rewards").textContent).toContain("+18")
     expect(screen.getByLabelText("Level 4 progress")).not.toBeNull()
     expect(screen.getByRole("button", { name: "Play Again" })).not.toBeNull()
@@ -139,7 +139,7 @@ describe("B3 outcome and reward continuity", () => {
     })
 
     await user.click(screen.getByRole("button", { name: "Reveal Rank" }))
-    expect(screen.getByRole("heading", { name: "Promotion Secured" })).not.toBeNull()
+    expect(screen.getByRole("heading", { name: "Rank up!" })).not.toBeNull()
 
     expect(screen.getByRole("button", { name: "Play Again" })).not.toBeNull()
     await user.click(screen.getByRole("button", { name: "View Rewards" }))
@@ -176,7 +176,7 @@ describe("B3 outcome and reward continuity", () => {
 
     const rankPath = screen.getByLabelText(/Rank movement: Placement 4\/5 to Silver II/)
     expect(rankPath.getAttribute("aria-label")).toContain("+16 placement points")
-    expect(rankPath.textContent).toContain("+16 placement points")
+    expect(rankPath.textContent).not.toContain("+16 placement points")
     expect(rankPath.textContent).not.toContain("+16 RR")
     expect(screen.getByText("Placement Score")).not.toBeNull()
     expect(screen.getByText("16 / 20")).not.toBeNull()
@@ -195,7 +195,7 @@ describe("B3 outcome and reward continuity", () => {
     })
 
     expect(screen.getByText("Practice result recorded. No coins, XP, or RR earned.")).not.toBeNull()
-    expect(screen.queryByText("Rewards Settled")).toBeNull()
+    expect(screen.queryByText("Rewards")).toBeNull()
     await user.click(screen.getByRole("button", { name: "Play Again" }))
     expect(props.onRematch).toHaveBeenCalledOnce()
   })
@@ -221,7 +221,17 @@ describe("next-round goal", () => {
 test("an unlocked powerup's Equip opens the Armory's powerup keys", () => {
   renderOutcome({ playerLevel: 1, playerXpIntoLevel: 0, playerXpToNextLevel: 100, roundXpEarned: 160, allowsCoinRewards: true, allowsLevelProgression: true })
   const link = screen.getByLabelText(/Unlocked Magnet Center/)
-  expect(link.getAttribute("href")).toBe("/armory?step=hotbar&powerSlot=1")
+  expect(link.getAttribute("href")).toBe("/armory?step=hotbar&powerSlot=1&part=magnet_center")
+})
+
+test("the duel draft return appears only after saving a recording", () => {
+  renderOutcome({ recordingDuel: true })
+  expect(screen.getByRole("link", { name: "Back to duel draft" }).getAttribute("href")).toBe("/challenges?resumeDuel=1")
+})
+
+test.each(["saving", "failed"])("a %s recording keeps the draft return out of the results", (roundSaveStatus) => {
+  renderOutcome({ recordingDuel: true, roundSaveStatus })
+  expect(screen.queryByRole("link", { name: "Back to duel draft" })).toBeNull()
 })
 
 function continuityTree(overrides) {
@@ -250,7 +260,7 @@ test("normal result keeps details collapsed and the replay focused", async () =>
   await userEvent.setup().click(screen.getByText(/Round details/))
   expect(details.open).toBe(true)
   expect(screen.getByText(/Test loadout/)).toBeTruthy()
-  for (const label of ["Accuracy", "Streak", "Avg speed", "Fastest", "Vs best"]) expect(screen.getByText(label)).toBeTruthy()
+  for (const label of ["Accuracy", "Streak", "Avg reaction", "Best reaction", "Vs best"]) expect(within(details).getByText(label)).toBeTruthy()
   await userEvent.setup().click(screen.getByText(/Round details/))
   expect(details.open).toBe(false)
 })

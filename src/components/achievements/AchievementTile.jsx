@@ -116,6 +116,11 @@ export default function AchievementTile({ achievement, variant = "default", tier
     percentText,
   } = achievement
   const medalTier = getMedalTier({ tierIndex, tierCount, isCategoryMaster, isMasterOfMasters })
+  const progressTone = isUnlocked
+    ? "lime"
+    : (isCategoryMaster || isMasterOfMasters || isFeaturedBannerVariant)
+      ? "pink"
+      : "cyan"
 
   if (isFeaturedBannerVariant) {
     return (
@@ -148,6 +153,7 @@ export default function AchievementTile({ achievement, variant = "default", tier
           isUnavailable={!isProgressAvailable}
           progressText={progressText}
           percentText={percentText}
+          tone={progressTone}
         />
       </article>
     )
@@ -181,6 +187,7 @@ export default function AchievementTile({ achievement, variant = "default", tier
         isUnavailable={!isProgressAvailable}
         progressText={progressText}
         percentText={percentText}
+        tone={progressTone}
       />
     </article>
   )

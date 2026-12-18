@@ -98,6 +98,8 @@ test("Practice test range passes isTimedRound=false so Time +2s is disabled with
   act(() => vi.advanceTimersByTime(3000))
 
   const practiceTimeBtn = screen.getByRole("button", { name: /Time \+2s/i })
+  expect(practiceTimeBtn.closest(".powerupHotbar.arcadeTray")).not.toBeNull()
+  expect(practiceTimeBtn.classList.contains("arcadePower")).toBe(true)
   expect(practiceTimeBtn.disabled).toBe(true)
   expect(practiceTimeBtn.textContent).toContain("No timer")
 

@@ -2,14 +2,12 @@ import { motion } from "motion/react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 
-import { CoinIcon, GemIcon, ModeEmblem, PowerEmblem } from "../../../../components/art/GameIcons.jsx"
-import ArenaWorldArt from "../../../../components/art/ArenaWorldArt.jsx"
-
-import { Tooltip } from "../../../../components/ui/index.js"
+import { CoinIcon, GemIcon } from "../../../../components/art/GameIcons.jsx"
+import { SHOP_ITEMS } from "../../../../constants/shopCatalog.js"
 import { formatDrillBestMetric } from "../../../../utils/drillStatsUtils.js"
 import { getRankImageSrc, getRankToneClassName } from "../../../../utils/rankUtils.js"
 import { usePrefersReducedMotion } from "./gameRoundOverlayMotionHooks.js"
-import { getProfileStats } from "../../../armory/armorySpecRatings.js"
+import "./playLobbyA2.css"
 
 const MotionSection = motion.section
 const MotionDiv = motion.div
@@ -24,6 +22,50 @@ const lobbyVariants = {
     transition: { duration: 0.24, ease: OVERLAY_EASE },
   },
   exit: { opacity: 0, y: -8, transition: { duration: 0.16 } },
+}
+
+// A2 showcase order (docs/mockups/play-A2-showcase.html): Casual, Ranked, Practice.
+const MODE_DISPLAY_ORDER = ["normal", "hard", "easy"]
+
+const MODE_ART = {
+  normal: {
+    poster: "/art/shop/fireball-poster.webp",
+    symbol: "/art/icons/casual.png",
+    info: "Earn coins and XP. Rank stays put.",
+  },
+  hard: {
+    poster: "/art/shop/button-poster.webp",
+    symbol: "/art/icons/ranked.png",
+    info: "Play for rank, coins and XP.",
+  },
+  easy: {
+    poster: "/art/shop/tennis-poster.webp",
+    symbol: "/art/icons/practice.png",
+    info: "Free Practice or a focused drill.",
+  },
+}
+
+// Illustrated power pictures (generated art in public/art/powers).
+const POWERUP_ART = {
+  time_boost: "time",
+  size_boost: "grow",
+  freeze_movement: "freeze",
+  magnet_center: "magnet",
+  combo_surge: "combo",
+  guard_charge: "guard",
+  guard: "guard",
+  second_wind: "second-wind",
+  size_lock: "steady",
+  overclock: "overclock",
+}
+
+const BUTTON_SKINS = SHOP_ITEMS.filter((item) => String(item.id).startsWith("skin_"))
+
+function getEquippedSkinName(targetPreview) {
+  if (!targetPreview) return ""
+  const skin = (targetPreview.imageSrc && BUTTON_SKINS.find((item) => item.imageSrc === targetPreview.imageSrc))
+    || (targetPreview.skinClass && BUTTON_SKINS.find((item) => item.effectClass === targetPreview.skinClass))
+  return skin?.name ?? ""
 }
 
 function getShrinkPaceLabel(shrinkFactor) {
@@ -50,22 +92,34 @@ function getGoalLabel(mode = {}) {
   return "Build clean aim"
 }
 
+function getCardRule(mode) {
+  if (mode.isTimedRound === false) return "Untimed · Drills"
+  const penalty = mode.missPenalty > 0 ? `−${mode.missPenalty} pt / miss` : "No miss cost"
+  return `${mode.durationSeconds} sec · ${penalty}`
+}
+
 function toLobbyMode(mode) {
   if (!mode) return null
 
   return {
     ...mode,
     tone: getModeTone(mode),
-    glyph: mode.readyGlyph ?? String(mode.label || "M").charAt(0),
     roundLabel: mode.isTimedRound === false ? "No limit" : `${mode.durationSeconds}s`,
     missLabel: mode.missPenalty > 0 ? `-${mode.missPenalty} score` : "No penalty",
     shrinkLabel: getShrinkPaceLabel(mode.shrinkFactor),
     rewardLabel: getRewardLabel(mode),
     goalLabel: getGoalLabel(mode),
-    stakesLevel: mode.allowsRankProgression ? 3 : (mode.allowsCoinRewards ? 1 : 0),
-    rewardLevel: mode.allowsRankProgression ? 3 : (mode.allowsCoinRewards || mode.allowsLevelProgression ? 2 : 0),
-    pressureLevel: mode.shrinkFactor >= 0.98 ? 1 : (mode.shrinkFactor >= 0.96 ? 2 : 3),
+    cardRule: getCardRule(mode),
+    art: MODE_ART[mode.id] ?? null,
   }
+}
+
+function orderModes(modes) {
+  const rank = (mode) => {
+    const index = MODE_DISPLAY_ORDER.indexOf(mode.id)
+    return index === -1 ? MODE_DISPLAY_ORDER.length : index
+  }
+  return [...modes].sort((a, b) => rank(a) - rank(b))
 }
 
 function getModeRules(mode) {
@@ -91,38 +145,36 @@ function RankedPreflight({
 
   return (
     <section
-      className={`rankedPreflight ${getRankToneClassName(rankProgress)}`}
+      className={`a2Intel a2Ranked ${getRankToneClassName(rankProgress)}`}
       data-state={preflight.state}
       aria-label="Ranked preflight"
     >
-      <div className="rankedPreflightHero">
-        <div className="rankedPreflightCrest" aria-hidden="true">
-          {rankImageSrc ? <img src={rankImageSrc} alt="" width="128" height="128" decoding="async" /> : <span>R</span>}
-        </div>
-        <div className="rankedPreflightIdentity">
-          <span>Ranked preflight</span>
-          <strong>{rankLabel}</strong>
-          <small>{preflight.headline}</small>
-        </div>
-      </div>
-
-      <details className="rankedPreflightDetails">
-        <summary>Review Ranked status and build</summary>
-        <div className="rankedPreflightDetailsBody">
-          <div className="rankedPreflightProgress">
+      <details className="a2IntelDetails">
+        <summary className="a2IntelChip">
+          <span className="a2RankCrest" aria-hidden="true">
+            {rankImageSrc ? <img src={rankImageSrc} alt="" width="128" height="128" decoding="async" /> : <span>R</span>}
+          </span>
+          <span className="a2IntelChipText">
+            <small>{rankLabel}</small>
+            <b>{preflight.headline}</b>
+          </span>
+          <i className="a2IntelCaret" aria-hidden="true">›</i>
+        </summary>
+        <div className="a2IntelPanel">
+          <div className="a2RankProgress">
             {showsPlacementPips ? (
-              <div className="rankedPlacementPips" aria-hidden="true">
+              <div className="a2PlacementPips" aria-hidden="true">
                 {Array.from({ length: preflight.progressMax }, (_, index) => (
                   <span key={index} className={index < preflight.progressValue ? "isComplete" : ""} />
                 ))}
               </div>
             ) : (
-              <span className="rankedRrTrack" aria-hidden="true">
+              <span className="a2Track" aria-hidden="true">
                 <span style={{ width: `${progressPercent}%` }} />
               </span>
             )}
             <span
-              className="rankedProgressSemantic"
+              className="a2RankProgressText"
               role="progressbar"
               aria-valuemin="0"
               aria-valuemax={preflight.progressMax}
@@ -134,26 +186,29 @@ function RankedPreflight({
             <p>{preflight.detail}</p>
           </div>
 
-          <div className="rankedPreflightReadouts">
+          <dl className="a2RankReadouts">
             <div>
-              <span>Recent trend</span>
-              <strong className={`is-${preflight.recentTrend.tone}`}>{preflight.recentTrend.label}</strong>
+              <dt>Recent trend</dt>
+              <dd className={`is-${preflight.recentTrend.tone}`}>{preflight.recentTrend.label}</dd>
             </div>
             <div>
-              <span>Active build</span>
-              <strong>{loadoutName}</strong>
-              {loadoutPresentation?.titleLine ? <small>{loadoutPresentation.titleLine}</small> : null}
+              <dt>Active loadout</dt>
+              <dd>{loadoutName}{loadoutPresentation?.titleLine ? <small>{loadoutPresentation.titleLine}</small> : null}</dd>
             </div>
-          </div>
+          </dl>
 
-          <p className="rankedStakesCopy">
+          <p className="a2IntelNote">
             Your score, accuracy, streak, and misses determine the RR result. No fixed change is guaranteed.
           </p>
 
+          <Link className="a2HistoryLink" to="/history" state={{ modeId: "hard" }}>
+            View Ranked history <span aria-hidden="true">›</span>
+          </Link>
+
           {warmupSuggestion ? (
-            <div className="rankedWarmupAction">
+            <div className="a2WarmupAction">
               <p><strong>{warmupSuggestion.label}</strong> is recommended. {warmupSuggestion.description}</p>
-              <button type="button" className="readyWarmupButton" onClick={onStartWarmup}>
+              <button type="button" className="a2GhostButton" onClick={onStartWarmup}>
                 Warm up in Practice
               </button>
             </div>
@@ -164,103 +219,67 @@ function RankedPreflight({
   )
 }
 
-const LOBBY_SPEC_LABELS = { size: "Target", shrink: "Shrink", combo: "Combo", charge: "Charge" }
-
-function LobbyStage({ targetPreview, tone, loadoutName, loadoutDetail, powerSlots, showArmoryBadge, roundRules }) {
-  const specs = roundRules ? getProfileStats(roundRules).filter((stat) => LOBBY_SPEC_LABELS[stat.key]) : []
-  const hasImage = Boolean(targetPreview?.imageSrc)
-  const targetStyle = hasImage
-    ? { backgroundImage: `url(${targetPreview.imageSrc})`, backgroundSize: `${targetPreview.imageScale ?? 100}%` }
-    : undefined
-
+function ModePick({ mode, isSelected, disabled, onSelect }) {
   return (
-    <div className={`lobbyStage lobbyStage-${tone} ${targetPreview?.arenaThemeClass ?? "theme-default"}`}>
-      <ArenaWorldArt />
-      <span className="lobbyStageFloor" aria-hidden="true" />
-      <span className="lobbyStageBeam" aria-hidden="true" />
-      <span className="lobbyStageOrbit isOuter" aria-hidden="true" />
-      <span className="lobbyStageOrbit isInner" aria-hidden="true" />
-      <img className="lobbyStageRig" src="/art/play/target-stand.png" alt="" aria-hidden="true" width="640" height="571" decoding="async" />
-      <span
-        aria-hidden="true"
-        className={`lobbyStageTarget bigCircleButton ${hasImage ? "hasImage" : targetPreview?.skinClass ?? "skin-default"}`}
-        style={targetStyle}
-      >
-        {hasImage ? null : (
-          <span className="targetFace">
-            <i className="targetFaceRing" />
-            <i className="targetFaceCore" />
-          </span>
-        )}
+    <button
+      type="button"
+      className={`a2Pick a2Pick-${mode.tone} ${isSelected ? "isOn" : ""}`}
+      data-mode={mode.id}
+      aria-label={`Select ${mode.label}`}
+      aria-pressed={isSelected}
+      aria-describedby={`lobby-mode-summary-${mode.id}`}
+      disabled={disabled}
+      onClick={() => onSelect(mode.id)}
+    >
+      {mode.art ? <img className="a2PickArt" src={mode.art.poster} alt="" decoding="async" /> : null}
+      {mode.art ? <img className="a2PickSymbol" src={mode.art.symbol} alt="" decoding="async" /> : null}
+      <span className="a2PickCopy">
+        <span className="a2PickName">{mode.label}</span>
+        <small className="a2PickRule">{mode.cardRule}</small>
+        <span className="a2PickInfo">{mode.art?.info ?? mode.rewardLabel}</span>
       </span>
-      <div className="lobbyStageLoadout" aria-label="Current active build">
-        <div className="lobbyStageIdentity">
-          <Tooltip content={loadoutDetail} placement="top">
-            <strong tabIndex="0">{loadoutName || "Loadout"}</strong>
-          </Tooltip>
-          <Link className="lobbyTextLink lobbyStageEdit" to="/armory">
-            View in Armory
-            {showArmoryBadge ? <b>New</b> : null}
-          </Link>
-        </div>
-        <span className="lobbyStagePowers" aria-hidden="true">
-          {powerSlots.slice(0, 3).map((slot, index) => (
-            <span key={`${slot.id ?? index}`} className="lobbyStagePower">
-              <PowerEmblem powerupId={slot.id} size={30} />
-              <kbd>{index + 1}</kbd>
-            </span>
-          ))}
-        </span>
-        {specs.length ? (
-          <span className="lobbyStageSpecs" aria-label="Build ratings">
-            {specs.map((stat) => (
-              <span key={stat.key} className={`lobbyStageSpec ${stat.rating >= 7 ? "isHigh" : stat.rating <= 3 ? "isLow" : ""}`}>
-                <small>{LOBBY_SPEC_LABELS[stat.key]}</small>
-                <b>{stat.value}</b>
-                <i aria-hidden="true">
-                  {Array.from({ length: 10 }, (_, index) => <em key={index} className={index < stat.rating ? "isOn" : ""} />)}
-                </i>
-              </span>
-            ))}
-          </span>
-        ) : null}
-      </div>
-    </div>
+      <span id={`lobby-mode-summary-${mode.id}`} className="uiVisuallyHidden">{getModeRules(mode)}</span>
+    </button>
   )
 }
 
-function ModeChoice({ mode, isSelected, disabled, onSelect }) {
-  const modeRules = getModeRules(mode)
+function ShowcasePodium({ targetPreview, skinName, recordingDuel }) {
+  const hasImage = Boolean(targetPreview?.imageSrc)
 
   return (
-    <Tooltip content={modeRules} placement="bottom">
-      <button
-        type="button"
-        className={`lobbyModeChoice lobbyModeChoice-${mode.tone} ${isSelected ? "isSelected" : ""}`}
-        data-mode={mode.id}
-        aria-label={`Select ${mode.label}`}
-        aria-pressed={isSelected}
-        aria-describedby={`lobby-mode-summary-${mode.id}`}
-        disabled={disabled}
-        onClick={() => onSelect(mode.id)}
-      >
-        <ModeEmblem className="lobbyModeEmblem" tone={mode.tone} size={64} />
-        <span className="lobbyModeName">{mode.label}</span>
-        <span className="lobbyModeSummary">{mode.roundLabel} · {mode.goalLabel}</span>
-        <span className="lobbyModeReward">{mode.rewardLabel}</span>
-        {isSelected ? (
-          <span className="lobbyModeBrief" aria-hidden="true">
-            <span className="lobbyModeBriefStat"><small>Time</small><b>{mode.roundLabel}</b></span>
-            <span className="lobbyModeBriefStat"><small>Miss</small><b>{mode.missPenalty > 0 ? `-${mode.missPenalty}` : "Free"}</b></span>
-            <span className="lobbyModeBriefStat">
-              <small>Pressure</small>
-              <b>{mode.shrinkLabel}</b>
+    <>
+      <div className="a2Rig" aria-hidden="true">
+        <span className="a2RigShadow" />
+        <img className="a2Dish" src="/art/shop/cradle-dish.png" alt="" decoding="async" />
+        <i className="a2Spark" />
+        {hasImage ? (
+          <img
+            className="a2Ball"
+            src={targetPreview.imageSrc}
+            alt=""
+            decoding="async"
+            style={targetPreview.imageScale && targetPreview.imageScale !== 100 ? { scale: `${targetPreview.imageScale / 100}` } : undefined}
+          />
+        ) : (
+          <span className={`a2Ball a2BallFace bigCircleButton ${targetPreview?.skinClass ?? "skin-default"}`}>
+            <span className="targetFace">
+              <i className="targetFaceRing" />
+              <i className="targetFaceCore" />
             </span>
           </span>
-        ) : null}
-        <span id={`lobby-mode-summary-${mode.id}`} className="uiVisuallyHidden">{modeRules}</span>
-      </button>
-    </Tooltip>
+        )}
+      </div>
+      {skinName ? (
+        <Link
+          className="a2SkinName"
+          to="/shop"
+          state={{ categoryId: "button_skins", returnTo: "/game", recordingDuel }}
+          aria-label={`Change skin in Shop. ${skinName} equipped`}
+        >
+          {skinName} <i>Change skin <span aria-hidden="true">›</span></i>
+        </Link>
+      ) : null}
+    </>
   )
 }
 
@@ -273,33 +292,36 @@ function PracticeDrawer({
   drillStats,
   warmupSuggestion,
 }) {
+  const selectedDrill = drills.find((drill) => drill.id === selectedDrillId)
+
   return (
-    <section className={`practiceDrawer ${isOpen ? "isOpen" : ""}`} aria-label="Practice training">
+    <section className={`a2Intel a2Practice ${isOpen ? "isOpen" : ""}`} aria-label="Practice training">
       <button
         type="button"
-        className="practiceDrawerTrigger"
+        className="a2IntelChip"
         aria-expanded={isOpen}
         aria-controls="practice-drawer-content"
         onClick={onToggle}
       >
-        <span>
-          <span className="practiceDrawerEyebrow">Practice lab</span>
-          <strong>{selectedDrillId ? "Focused drill selected" : "Free Practice selected"}</strong>
+        <span className="a2IntelChipText">
+          <small>Practice lab</small>
+          <b>{selectedDrillId ? "Focused drill selected" : "Free Practice selected"}</b>
+          {selectedDrill ? <span className="a2IntelChipSub">{selectedDrill.label}</span> : null}
         </span>
-        <span aria-hidden="true">{isOpen ? "Close" : "Choose drill"}</span>
+        <i className="a2IntelCaret" aria-hidden="true">{isOpen ? "×" : "›"}</i>
       </button>
 
       {isOpen ? (
-        <div id="practice-drawer-content" className="practiceDrawerContent">
+        <div id="practice-drawer-content" className="a2IntelPanel">
           {warmupSuggestion ? (
-            <p className="practiceWarmupNote">
-              Recommended: <strong>{warmupSuggestion.label}</strong> — {warmupSuggestion.description}
+            <p className="a2IntelNote">
+              Recommended: <strong>{warmupSuggestion.label}</strong>. {warmupSuggestion.description}
             </p>
           ) : null}
-          <div className="practiceDrillGrid">
+          <div className="a2DrillList">
             <button
               type="button"
-              className={`practiceDrillChoice ${selectedDrillId ? "" : "isSelected"}`}
+              className={`a2Drill ${selectedDrillId ? "" : "isOn"}`}
               aria-pressed={!selectedDrillId}
               onClick={() => onSelectDrill?.(null)}
             >
@@ -310,7 +332,7 @@ function PracticeDrawer({
               <button
                 key={drill.id}
                 type="button"
-                className={`practiceDrillChoice ${selectedDrillId === drill.id ? "isSelected" : ""}`}
+                className={`a2Drill ${selectedDrillId === drill.id ? "isOn" : ""}`}
                 aria-pressed={selectedDrillId === drill.id}
                 onClick={() => onSelectDrill?.(drill.id)}
               >
@@ -326,8 +348,6 @@ function PracticeDrawer({
   )
 }
 
-// The selected mode's track record as a mini scoreboard: best / average /
-// rounds tiles over a bar chart of the last ten scores (oldest left).
 // The current time, refreshed every minute while the lobby is open, so the
 // reset countdown moves and goals from a day that has ended are replaced.
 function useMinuteClock() {
@@ -351,7 +371,6 @@ function formatResetsIn(resetsAt, nowMs) {
   const hours = Math.floor(remainingMs / 3600000)
   return hours >= 1 ? `New goals in ${hours}h` : `New goals in ${Math.max(1, Math.ceil(remainingMs / 60000))}m`
 }
-
 
 // Today's three goals with their progress, as of the last progress read (every
 // round save brings a fresh copy). Once their day has ended they're replaced by
@@ -403,19 +422,28 @@ function DailyGoals({ dailyGoals, nowMs, isPracticeSelected, dailyBonusAvailable
   )
 }
 
-// Retain the legacy summary hook for integrations; the board is the visible source.
-function DailyGoalsSummary({ dailyGoals, nowMs }) {
-  if (!dailyGoals?.goals?.length) return null
+// The footer's one-line goal readout (A2 "DAILY GOAL"); it opens the full board.
+function DailyGoalSummary({ dailyGoals, nowMs }) {
   if (areDailyGoalsExpired(dailyGoals, nowMs)) {
-    return <p className="lobbyDailyGoalsSummary" aria-hidden="true"><span>Daily goals</span><b>New goals after your next round</b></p>
+    return (
+      <span className="a2GoalSummary">
+        <span className="a2GoalText"><small>Daily goals</small><b>New goals after your next round</b></span>
+      </span>
+    )
   }
   const doneCount = dailyGoals.goals.filter((goal) => goal.isComplete).length
   const nextGoal = dailyGoals.goals.find((goal) => !goal.isComplete)
+  const percent = nextGoal ? Math.min(100, Math.max(0, (nextGoal.progress / Math.max(1, nextGoal.target)) * 100)) : 100
+
   return (
-    <p className="lobbyDailyGoalsSummary" aria-hidden="true">
-      <span>Daily goals {doneCount}/{dailyGoals.goals.length}</span>
-      {nextGoal ? <b>{nextGoal.label} · {nextGoal.progress}/{nextGoal.target}</b> : <b>All done today</b>}
-    </p>
+    <span className="a2GoalSummary">
+      <span className="a2GoalText">
+        <small>Daily goals {doneCount}/{dailyGoals.goals.length}</small>
+        <b>{nextGoal ? nextGoal.label : "All done today"}</b>
+      </span>
+      <span className="a2Track" aria-hidden="true"><span style={{ width: `${percent}%` }} /></span>
+      {nextGoal ? <span className="a2GoalCount">{nextGoal.progress} / {nextGoal.target}</span> : null}
+    </span>
   )
 }
 
@@ -430,32 +458,43 @@ function ModeRecord({ mode, recentRounds = [] }) {
   const trend = scores.length > 1 ? latest - scores[scores.length - 2] : 0
 
   return (
-    <section className="lobbyModeRecord" aria-label={`${mode.label} record`}>
-      <header className="lobbyModeRecordHeader">
-        <span>{mode.label} record</span>
-        <small className={trend >= 0 ? "isUp" : "isDown"}>Last {latest.toLocaleString()} {trend >= 0 ? "▲" : "▼"} {Math.abs(trend).toLocaleString()}</small>
-      </header>
-      <div className="lobbyModeRecordTiles">
-        <span className="isBest"><small>Best</small><b>{best.toLocaleString()}</b></span>
-        <span><small>Average</small><b>{average.toLocaleString()}</b></span>
-        <span><small>Rounds</small><b>{rounds.length}</b></span>
-      </div>
-      <div className="lobbyModeRecordChart" aria-hidden="true">
-        <i className="lobbyModeRecordAvg" style={{ bottom: `${(average / chartCeiling) * 100}%` }} />
-        {Array.from({ length: 10 - scores.length }, (_, index) => <b key={`empty-${index}`} className="isEmpty" />)}
-        {scores.map((value, index) => (
-          <b
-            key={index}
-            className={`${value === best ? "isBest" : ""} ${index === scores.length - 1 ? "isLatest" : ""}`}
-            style={{ height: `${Math.max(6, (value / chartCeiling) * 100)}%` }}
-          />
-        ))}
-      </div>
+    <section className="a2Intel a2Record" aria-label={`${mode.label} record`}>
+      <details className="a2IntelDetails">
+        <summary className="a2IntelChip">
+          <span className="a2IntelChipText">
+            <small>{mode.label} · Last {rounds.length} {rounds.length === 1 ? "round" : "rounds"}</small>
+            <b>Best {best.toLocaleString()} · Last {latest.toLocaleString()} {scores.length > 1 ? <em className={trend >= 0 ? "isUp" : "isDown"}>{trend >= 0 ? "▲" : "▼"} {Math.abs(trend).toLocaleString()}</em> : null}</b>
+          </span>
+          <i className="a2IntelCaret" aria-hidden="true">›</i>
+        </summary>
+        <div className="a2IntelPanel">
+          <div className="lobbyModeRecordTiles">
+            <span className="isBest"><small>Best</small><b>{best.toLocaleString()}</b></span>
+            <span><small>Average</small><b>{average.toLocaleString()}</b></span>
+            <span><small>Rounds</small><b>{rounds.length}</b></span>
+          </div>
+          <div className="lobbyModeRecordChart" aria-hidden="true">
+            <i className="lobbyModeRecordAvg" style={{ bottom: `${(average / chartCeiling) * 100}%` }} />
+            {Array.from({ length: 10 - scores.length }, (_, index) => <b key={`empty-${index}`} className="isEmpty" />)}
+            {scores.map((value, index) => (
+              <b
+                key={index}
+                className={`${value === best ? "isBest" : ""} ${index === scores.length - 1 ? "isLatest" : ""}`}
+                style={{ height: `${Math.max(6, (value / chartCeiling) * 100)}%` }}
+              />
+            ))}
+          </div>
+          <Link className="a2HistoryLink" to="/history" state={{ modeId: mode.id }}>
+            View {mode.label} history <span aria-hidden="true">›</span>
+          </Link>
+        </div>
+      </details>
     </section>
   )
 }
 
 export function ReadyOverlay({
+  recordingDuel = false,
   onStart,
   modes = [],
   selectedModeId,
@@ -500,10 +539,13 @@ export function ReadyOverlay({
     }
   }, [])
 
-  const lobbyModes = useMemo(() => modes.map(toLobbyMode).filter(Boolean), [modes])
+  const lobbyModes = useMemo(() => orderModes(modes.map(toLobbyMode).filter(Boolean)), [modes])
   const selectedIndex = Math.max(0, lobbyModes.findIndex((mode) => mode.id === localSelectedModeId))
   const selectedMode = lobbyModes[selectedIndex] ?? lobbyModes[0] ?? null
   const selectedModeRules = selectedMode ? getModeRules(selectedMode) : ""
+  const isPracticeSelected = selectedMode?.id === "easy"
+  const skinName = getEquippedSkinName(targetPreview)
+  const hasDailyGoals = Boolean(dailyGoals?.goals?.length)
 
   useEffect(() => {
     if (!showTrainingSuite) setIsPracticeDrawerOpen(false)
@@ -523,9 +565,14 @@ export function ReadyOverlay({
 
   function handleKeyDown(event) {
     if (event.key === "Escape") {
+      const openDetails = lobbyRef.current?.querySelector("details[open]")
       if (isPracticeDrawerOpen) {
         event.preventDefault()
         setIsPracticeDrawerOpen(false)
+      } else if (openDetails) {
+        event.preventDefault()
+        openDetails.open = false
+        openDetails.querySelector("summary")?.focus()
       } else if (onClose) {
         event.preventDefault()
         restoreFocusOnCloseRef.current = true
@@ -560,9 +607,11 @@ export function ReadyOverlay({
       return
     }
 
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    const isModeKey = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
+    const isInsidePanel = event.target instanceof Element && event.target.closest(".a2IntelPanel, .a2GoalPanel")
+    if (isModeKey && !isInsidePanel) {
       event.preventDefault()
-      moveMode(event.key === "ArrowLeft" ? -1 : 1)
+      moveMode(event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1)
       return
     }
 
@@ -575,90 +624,28 @@ export function ReadyOverlay({
   const startButtonLabel = onboardingCoach?.startLabel
     ?? (selectedMode ? `Start ${selectedMode.label}` : "Start Round")
   const readyTitle = onboardingCoach?.title ?? "Enter the arena"
-  const readyLead = onboardingCoach?.instruction
-    ?? "Choose how you want to play. Your build is locked in when the round begins."
-  const loadoutDetail = activeLoadoutPresentation?.glanceText
-    || activeLoadoutPresentation?.identity?.description
-    || "Ready with your equipped modules and powers."
-
-  return (
-    <MotionDiv
-      className={`gameOverlay arenaLobbyBackdrop arenaLobbyMood-${selectedMode?.tone ?? "casual"}`}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="round-ready-title"
-      initial={prefersReducedMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={prefersReducedMotion ? undefined : { opacity: 0 }}
-      transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: OVERLAY_EASE }}
-    >
-      <MotionSection
-        className="readyCard arenaLobby"
-        ref={lobbyRef}
-        tabIndex={-1}
-        onKeyDown={handleKeyDown}
-        variants={prefersReducedMotion ? undefined : lobbyVariants}
-        initial={prefersReducedMotion ? false : "hidden"}
-        animate="visible"
-        exit={prefersReducedMotion ? undefined : "exit"}
-      >
-        <header className="arenaLobbyHeader">
-          <div>
-            <span className="arenaLobbyKicker">Round lobby</span>
-            <h2 id="round-ready-title">{readyTitle}</h2>
-            <p>{readyLead}</p>
-          </div>
-          {onboardingCoach ? (
-            <div className="readyOnboardingCoach" aria-label="First session onboarding">
-              {onboardingCoach.stepLabel ? <span className="readyOnboardingCoachStep">{onboardingCoach.stepLabel}</span> : null}
-              {onboardingCoach.instruction ? <p className="readyOnboardingCoachNote">{onboardingCoach.instruction}</p> : null}
-              {onboardingCoach.note ? <p className="readyOnboardingCoachNote">{onboardingCoach.note}</p> : null}
-            </div>
-          ) : null}
-        </header>
-
-        <LobbyStage
-          targetPreview={targetPreview}
-          tone={selectedMode?.tone ?? "casual"}
+  const boostLine = isPracticeSelected
+    ? "No coins, XP or rank changes"
+    : dailyBonusAvailable ? "2× XP on your first Casual or Ranked round" : (selectedMode?.rewardLabel ?? "")
+  const powerSlots = (activeLoadoutPresentation?.powerSlots ?? []).slice(0, 3)
+  const visibleModes = onboardingCoach?.singleMode
+    ? lobbyModes.filter((mode) => mode.id === selectedMode?.id)
+    : lobbyModes
+  const modeIntel = selectedMode?.id === "normal"
+    ? <ModeRecord mode={selectedMode} recentRounds={recentRounds} />
+    : selectedMode?.id === "hard"
+      ? (
+        <RankedPreflight
+          preflight={rankedPreflight}
+          rankProgress={rankProgress}
           loadoutName={activeLoadoutName}
-          loadoutDetail={loadoutDetail}
-          powerSlots={activeLoadoutPresentation?.powerSlots ?? []}
-          showArmoryBadge={showArmoryWalkthroughBadge}
-          roundRules={activeLoadoutPresentation?.roundRules}
+          loadoutPresentation={activeLoadoutPresentation}
+          warmupSuggestion={warmupSuggestion}
+          onStartWarmup={onStartRankedWarmup}
         />
-
-        <div className="lobbyModeSelector">
-          <div className="lobbyModeRail" aria-label="Choose a game mode">
-            {(onboardingCoach?.singleMode ? lobbyModes.filter((mode) => mode.id === selectedMode?.id) : lobbyModes).map((mode) => (
-              <ModeChoice
-                key={mode.id}
-                mode={mode}
-                isSelected={mode.id === selectedMode?.id}
-                disabled={!canChangeMode && mode.id !== selectedMode?.id}
-                onSelect={selectMode}
-              />
-            ))}
-          </div>
-        </div>
-
-        <p className="uiVisuallyHidden" aria-live="polite">
-          {selectedMode ? `${selectedMode.label} selected. ${selectedModeRules}` : "No mode selected."}
-        </p>
-
-        {selectedMode?.id === "normal" ? <ModeRecord mode={selectedMode} recentRounds={recentRounds} /> : null}
-
-        {selectedMode?.id === "hard" ? (
-          <RankedPreflight
-            preflight={rankedPreflight}
-            rankProgress={rankProgress}
-            loadoutName={activeLoadoutName}
-            loadoutPresentation={activeLoadoutPresentation}
-            warmupSuggestion={warmupSuggestion}
-            onStartWarmup={onStartRankedWarmup}
-          />
-        ) : null}
-
-        {showTrainingSuite ? (
+      )
+      : showTrainingSuite
+        ? (
           <PracticeDrawer
             isOpen={isPracticeDrawerOpen}
             onToggle={() => setIsPracticeDrawerOpen((isOpen) => !isOpen)}
@@ -668,26 +655,122 @@ export function ReadyOverlay({
             drillStats={drillStats}
             warmupSuggestion={warmupSuggestion}
           />
-        ) : null}
+        )
+        : null
 
-        <DailyGoalsSummary dailyGoals={dailyGoals} nowMs={dailyGoalsNowMs} />
-        <DailyGoals dailyGoals={dailyGoals} nowMs={dailyGoalsNowMs} isPracticeSelected={selectedMode?.id === "easy"} dailyBonusAvailable={dailyBonusAvailable} />
+  return (
+    <MotionDiv
+      className={`gameOverlay a2Backdrop a2Mood-${selectedMode?.tone ?? "casual"}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="round-ready-title"
+      initial={prefersReducedMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: OVERLAY_EASE }}
+    >
+      <MotionSection
+        className="a2Lobby"
+        data-mode={selectedMode?.id ?? "normal"}
+        ref={lobbyRef}
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+        variants={prefersReducedMotion ? undefined : lobbyVariants}
+        initial={prefersReducedMotion ? false : "hidden"}
+        animate="visible"
+        exit={prefersReducedMotion ? undefined : "exit"}
+      >
+        <div className="a2Field">
+          {onboardingCoach ? null : <h2 id="round-ready-title" className="a2LobbyTitle">{readyTitle}</h2>}
 
-        <footer className="arenaLobbyFooter">
-
-          <div className="arenaLobbyActions">
-            {/* The board carries the bonus when goals are available. */}
-            {dailyBonusAvailable ? <p className={`arenaLobbyDailyBonus ${dailyGoals?.goals?.length ? "hasDailyGoals" : ""}`}>First Casual or Ranked round today earns double XP</p> : null}
-            <button
-              type="button"
-              className="primaryButton arenaLobbyStart"
-              aria-label={startButtonLabel}
-              onClick={() => selectedMode && onStart?.(selectedMode.id)}
-              disabled={!selectedMode}
-            >
-              <span>{startButtonLabel}</span>
-            </button>
+          <div className="a2Rail" aria-label="Choose a game mode">
+            {visibleModes.map((mode) => (
+              <ModePick
+                key={mode.id}
+                mode={mode}
+                isSelected={mode.id === selectedMode?.id}
+                disabled={!canChangeMode && mode.id !== selectedMode?.id}
+                onSelect={selectMode}
+              />
+            ))}
           </div>
+
+          <div className="a2Showcase">
+            <ShowcasePodium targetPreview={targetPreview} skinName={skinName} recordingDuel={recordingDuel} />
+            {boostLine ? <span className="a2Boost">{boostLine}</span> : null}
+          </div>
+
+          {onboardingCoach || modeIntel || recordingDuel ? (
+            <div className="a2IntelStack">
+              {onboardingCoach ? (
+                <div className="a2Intel a2Coach" aria-label="First session onboarding">
+                  {onboardingCoach.stepLabel ? <small>{onboardingCoach.stepLabel}</small> : null}
+                  <h2 id="round-ready-title">{readyTitle}</h2>
+                  {onboardingCoach.instruction ? <p>{onboardingCoach.instruction}</p> : null}
+                  {onboardingCoach.note ? <p>{onboardingCoach.note}</p> : null}
+                </div>
+              ) : null}
+              {recordingDuel ? (
+                <Link className="a2IntelChip a2DuelDraft" to="/challenges?resumeDuel=1">
+                  <span className="a2IntelChipText">
+                    <small>Record a run for Duels</small>
+                    <b>Back to duel draft</b>
+                  </span>
+                  <i aria-hidden="true">›</i>
+                </Link>
+              ) : null}
+              {modeIntel}
+            </div>
+          ) : null}
+        </div>
+
+        <p className="uiVisuallyHidden" aria-live="polite">
+          {selectedMode ? `${selectedMode.label} selected. ${selectedModeRules}` : "No mode selected."}
+        </p>
+
+        <footer className="a2Footer">
+          <Link className="a2Gear" to="/armory" aria-label={`${activeLoadoutName || "Loadout"}, view in Armory`}>
+            <span className="a2GearName">
+              <small>Armory{showArmoryWalkthroughBadge ? <b className="a2NewBadge">New</b> : null}</small>
+              <span>{activeLoadoutName || "Loadout"}</span>
+              <i aria-hidden="true">›</i>
+            </span>
+            {powerSlots.length ? (
+              <span className="a2GearIcons" aria-hidden="true">
+                {powerSlots.map((slot, index) => (
+                  POWERUP_ART[slot.id]
+                    ? <img key={`${slot.id ?? index}`} src={`/art/powers/${POWERUP_ART[slot.id]}.png`} alt="" width="256" height="256" decoding="async" />
+                    : <span key={`${slot.id ?? index}`} className="a2GearBlank" />
+                ))}
+              </span>
+            ) : null}
+          </Link>
+
+          {hasDailyGoals ? (
+            <details className="a2Goal" key={selectedMode?.id}>
+              <summary>
+                <DailyGoalSummary dailyGoals={dailyGoals} nowMs={dailyGoalsNowMs} />
+              </summary>
+              <div className="a2GoalPanel">
+                <DailyGoals
+                  dailyGoals={dailyGoals}
+                  nowMs={dailyGoalsNowMs}
+                  isPracticeSelected={isPracticeSelected}
+                  dailyBonusAvailable={dailyBonusAvailable}
+                />
+              </div>
+            </details>
+          ) : <span className="a2GoalSpacer" />}
+
+          <button
+            type="button"
+            className="a2Start"
+            aria-label={startButtonLabel}
+            onClick={() => selectedMode && onStart?.(selectedMode.id)}
+            disabled={!selectedMode}
+          >
+            <span>{startButtonLabel}</span>
+          </button>
         </footer>
       </MotionSection>
     </MotionDiv>
