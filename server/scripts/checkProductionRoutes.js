@@ -31,6 +31,8 @@ if (expected) {
 for (let attempt = 1; attempt <= 3; attempt++) {
   try {
     await Promise.all([
+      checkRoute("/", 200, "text/html"),
+      checkRoute("/guest", 200, "text/html"),
       checkRoute("/login", 200, "text/html"),
       checkRoute("/game", 200, "text/html"),
       checkRoute("/history", 200, "text/html"),

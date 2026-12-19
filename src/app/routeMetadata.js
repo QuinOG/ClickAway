@@ -15,6 +15,7 @@ export const MOBILE_PLACEMENT = Object.freeze({
 export const APP_ROUTE = Object.freeze({
   ROOT: "/",
   PLAY: "/game",
+  GUEST: "/guest",
   ARMORY: "/armory",
   SHOP: "/shop",
   PROFILE: "/profile",
@@ -27,6 +28,17 @@ export const APP_ROUTE = Object.freeze({
 })
 
 export const APP_ROUTE_METADATA = Object.freeze([
+  Object.freeze({
+    id: "guest",
+    path: APP_ROUTE.GUEST,
+    label: "Play as guest",
+    group: ROUTE_GROUP.PRIMARY,
+    icon: "play",
+    requiresAuth: false,
+    mobilePlacement: MOBILE_PLACEMENT.NONE,
+    transitionTone: "arena",
+    scene: Object.freeze({ tone: "play", loadingLabel: "Opening the arena" }),
+  }),
   Object.freeze({
     id: "play",
     path: APP_ROUTE.PLAY,
@@ -196,6 +208,6 @@ export function getMobileNavigationState(pathname) {
 
 export function shouldCollapseShell(pathname, gamePhase) {
   const route = getRouteMetadata(pathname)
-  if (route?.id !== "play") return false
+  if (route?.id !== "play" && route?.id !== "guest") return false
   return gamePhase === "countdown" || gamePhase === "playing"
 }

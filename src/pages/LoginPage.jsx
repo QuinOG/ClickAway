@@ -45,7 +45,7 @@ function getPasswordHint(password = "", shouldShowValidation = false) {
   return { text: "Password entered.", tone: "success" }
 }
 
-export default function LoginPage({ onLogin }) {
+export default function LoginPage({ onLogin, hasGuestProgress }) {
   const navigate = useNavigate()
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
@@ -100,6 +100,7 @@ export default function LoginPage({ onLogin }) {
   return (
     <AuthArenaArrival mode="login" name={username}>
       <form onSubmit={handleSubmit} className="authStubForm" noValidate>
+        {hasGuestProgress && <p className="guestAuthNote">Logging in ends this guest session. Create a new account to keep your guest progress.</p>}
         <AuthInputField
           label="Username"
           name="username"
@@ -161,6 +162,7 @@ export default function LoginPage({ onLogin }) {
         <Link className="authStubSwitch" to="/signup">
           New here? <strong>Create account</strong>
         </Link>
+        <Link className="authStubSwitch" to="/guest"><strong>{hasGuestProgress ? "Back to guest play" : "Play as guest"}</strong></Link>
       </form>
     </AuthArenaArrival>
   )

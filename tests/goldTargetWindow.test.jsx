@@ -1,9 +1,6 @@
-import React from "react"
-import { act, render, renderHook } from "@testing-library/react"
+import { act, renderHook } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest"
 import { useGoldTargetWindow } from "../src/features/game/hooks/useGoldTargetWindow.js"
-import MovingButton from "../src/components/MovingButton.jsx"
-
 afterEach(() => vi.useRealTimers())
 
 test("Gold expiry follows the round clock without intermediate parent renders", () => {
@@ -41,22 +38,4 @@ test("replacing a spawn cancels its old expiry", () => {
   expect(result.current.goldRemainingMs).toBe(0)
   unmount()
   expect(vi.getTimerCount()).toBe(0)
-})
-
-test("the ring reads the round clock directly on resumed animation frames", () => {
-  let frame
-  vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => { frame = callback; return 1 })
-  const cancel = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {})
-  let remaining = 1000
-  const { container, unmount } = render(<MovingButton isGold goldRemainingMs={1000} getGoldRemainingMs={() => remaining} />)
-  const ring = container.querySelector("circle")
-  expect(Number(ring.style.strokeDashoffset)).toBeCloseTo(1 / 3)
-  remaining = 250
-  act(() => frame())
-  expect(Number(ring.style.strokeDashoffset)).toBeCloseTo(5 / 6)
-  remaining = 0
-  act(() => frame())
-  expect(Number(ring.style.strokeDashoffset)).toBe(1)
-  unmount()
-  expect(cancel).toHaveBeenCalledWith(1)
 })

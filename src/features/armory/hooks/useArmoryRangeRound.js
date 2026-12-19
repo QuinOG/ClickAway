@@ -118,7 +118,7 @@ export function useArmoryRangeRound({
     clockRef.current?.elapsedMs() ?? 0
   ), [])
 
-  const { goldRemainingMs, getGoldRemainingMs } = useGoldTargetWindow(goldSpawn, isPlaying, getElapsedMs)
+  const { goldRemainingMs } = useGoldTargetWindow(goldSpawn, isPlaying, getElapsedMs)
 
   const clearFeedbackTimeouts = useCallback(() => {
     feedbackTimeoutIdsRef.current.forEach((timeoutId) => window.clearTimeout(timeoutId))
@@ -358,7 +358,7 @@ export function useArmoryRangeRound({
       event.clientY,
       `+${result.pointsEarned}`,
       `hit${isComboSurgeHit ? " comboHit" : ""}${bullseye ? " bullseye" : ""}${gold ? " gold" : ""}`,
-      gold ? (bullseye ? "Gold Bullseye ×6" : "Gold ×3") : bullseye ? "Bullseye ×2" : null
+      gold ? (bullseye ? "Perfect! ×6" : "Gold ×3") : bullseye ? "Perfect! ×2" : null
     )
     if (result.grantedPowerups.length > 0) {
       setChargesEarned((count) => count + result.grantedPowerups.length)
@@ -561,7 +561,6 @@ export function useArmoryRangeRound({
       isButtonDisabled: !isPlaying,
       isGold: goldRemainingMs > 0,
       goldRemainingMs,
-      getGoldRemainingMs,
       buttonLabel: getButtonLabel(buttonSize),
       buttonLabelFontSize: getButtonLabelFontSize(buttonSize),
       clickFeedbackItems,

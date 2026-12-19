@@ -203,11 +203,6 @@
 
 .arenaFloor { top: 50%; bottom: 0; height: auto; }
 
-/* Spawn pad ring around every target. */
-.arena .bigCircleButton {
-    box-shadow: 0 0 0 3px var(--skin-ink), 0 0 0 10px rgb(79 216 255 / 14%), 0 0 0 12px rgb(79 216 255 / 30%), 0 12px 0 rgb(0 0 0 / 30%), 0 0 36px rgb(79 216 255 / 40%);
-}
-
 /* Combo heat: the arena frame warms as the streak tier climbs. */
 .gameScreen.streakTier1 .arena { box-shadow: 0 0 0 2px var(--skin-ink), 0 0 0 5px #1f4a5a, 0 0 0 7px var(--skin-ink), inset 0 0 80px rgb(0 0 0 / 50%), 0 0 40px rgb(78 221 184 / 30%); }
 .gameScreen.streakTier2 .arena { box-shadow: 0 0 0 2px var(--skin-ink), 0 0 0 5px #5a4a1f, 0 0 0 7px var(--skin-ink), inset 0 0 80px rgb(0 0 0 / 45%), 0 0 50px rgb(255 201 74 / 35%); }
@@ -217,22 +212,6 @@
 .gameScreen.streakTier3 .arenaCorner,
 .gameScreen.streakTier4 .arenaCorner { border-color: #ff7a4a; filter: drop-shadow(0 0 10px #ff7a4a); }
 
-/* Round 6: give the live target an emitter pad and hold hit confirmation long enough to read. */
-.arena .bigCircleButton {
-    overflow: visible;
-    isolation: isolate;
-}
-.arena .bigCircleButton::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -18%;
-    border: 2px solid rgb(123 226 255 / 30%);
-    border-top-color: rgb(212 248 255 / 76%);
-    border-radius: 50%;
-    background: radial-gradient(circle, rgb(79 216 255 / 8%) 0 54%, transparent 70%);
-    box-shadow: 0 0 0 5px rgb(7 20 35 / 72%), 0 0 0 7px rgb(79 216 255 / 22%), 0 0 28px rgb(79 216 255 / 24%);
-}
 .clickFeedback.hit .clickFeedbackValue,
 .clickFeedback.positive .clickFeedbackValue {
     color: #fff5bf;
@@ -333,16 +312,6 @@
     text-shadow: 0 4px 0 var(--skin-ink), 0 0 24px rgb(255 210 90 / 80%);
 }
 
-/* Stronger target silhouette: bright rim + inner contrast ring. */
-.arena .bigCircleButton::after {
-    content: "";
-    position: absolute;
-    inset: -2px;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 3px rgb(255 255 255 / 85%), 0 0 18px rgb(255 255 255 / 45%);
-    pointer-events: none;
-}
-
 /* Power activation: the slot bursts and the arena flashes in the power's color. */
 .powerupItem.justActivated {
     transform: translateY(-4px) scale(1.04);
@@ -360,13 +329,6 @@
 }
 
 /* ---- Phase 3 r2: one hit boundary, loud miss, next-multiplier meter ---- */
-/* The target's own rim IS the hit boundary: no pad, no extra concentric rings. */
-.arena .bigCircleButton {
-    box-shadow: 0 0 0 3px var(--skin-ink), 0 10px 0 rgb(0 0 0 / 30%), 0 0 30px rgb(79 216 255 / 38%);
-}
-.arena .bigCircleButton::before { display: none; }
-.arena .bigCircleButton::after { inset: 0; box-shadow: inset 0 0 0 3px rgb(255 255 255 / 92%), 0 0 0 2px rgb(255 255 255 / 30%); }
-
 /* Miss: bigger X, a "STREAK LOST" stamp under the penalty, longer hold. */
 .clickFeedback.streakBreak .clickFeedbackLocus {
     border: 0; border-radius: 0;
@@ -453,30 +415,6 @@
 
 }
 /* The score badge only earns space for a real event (PB / clean run). */
-
-/* ---- Phase 3 round 4: a physical target and localized hit bursts ---- */
-/* Material: specular cap + shaded lower lip over any skin, so the target reads as a pressable object. */
-.arena .bigCircleButton::before {
-    display: block;
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    border: 0;
-    border-radius: 50%;
-    pointer-events: none;
-    background:
-        radial-gradient(ellipse 46% 30% at 38% 24%, rgb(255 255 255 / 55%), transparent 70%),
-        radial-gradient(circle at 50% 50%, transparent 0 56%, rgb(0 0 0 / 0%) 57%, rgb(0 0 0 / 34%) 100%);
-    box-shadow: inset 0 -7px 0 rgb(0 0 0 / 28%), inset 0 4px 0 rgb(255 255 255 / 22%);
-}
-.arena .bigCircleButton {
-    box-shadow: 0 0 0 3px var(--skin-ink), 0 9px 0 rgb(0 0 0 / 38%), 0 14px 24px rgb(0 0 0 / 40%), 0 0 30px rgb(79 216 255 / 34%);
-}
-/* Bullseye pip: a precise aim point at the centre. */
-.arena .bigCircleButton::after {
-    background: radial-gradient(circle, #ffffff 0 5%, var(--skin-ink) 5.5% 8%, transparent 8.5%);
-}
 
 /* Hit: a short white shockwave + sparks at the click point; the number stays small and quick. */
 .clickFeedback.hit::before,
@@ -1319,18 +1257,6 @@
 }
 @property --p { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
 @keyframes powerupActiveDrain { from { --p: 100%; } to { --p: 0%; } }
-/* the target wears the effect */
-.arena.effect-freeze_movement .bigCircleButton,
-.arena.effect-magnet_center .bigCircleButton {
-    outline: 3px solid #b9efff;
-    outline-offset: 6px;
-    box-shadow: 0 0 0 10px rgb(120 210 255 / 18%), 0 0 30px rgb(120 210 255 / 70%);
-}
-.arena.effect-size_lock .bigCircleButton {
-    outline: 3px dashed #ffd166;
-    outline-offset: 6px;
-    box-shadow: 0 0 26px rgb(255 200 90 / 55%);
-}
 @media (prefers-reduced-motion: reduce) { .powerupActiveRing { animation: none; } }
 .powerupTray .powerupItem.timedActive:disabled {
     opacity: 1;
@@ -1416,12 +1342,7 @@
 
 }
 
-/* Image art supplies its own bevel; keep the arena shadow on the hit circle. */
-.arena .bigCircleButton.hasImage {
-    background-color: transparent;
-    box-shadow: 0 0 18px rgb(0 0 0 / 40%), 0 0 30px rgb(79 216 255 / 34%);
-}
-.arena .bigCircleButton.hasImage::before { display: none; }
+.arena .bigCircleButton.hasImage { background-color: transparent; }
 
 /* Round ceremony: the original arcade materials, with one clear reading path. */
 .resultCeremony {

@@ -256,6 +256,15 @@ test("session loading remains explicit until authentication resolves", async ({ 
   })
   const navigation = page.goto("/game")
   await expect(page.getByRole("heading", { name: "Opening ClickAway" })).toBeVisible()
+  await expect(page.locator(".sessionArrival .brandLogoImage")).toHaveAttribute("src", "/brand/bit-shift.svg")
+  await expect(page.locator(".sessionArrival .brand")).toHaveCSS("font-family", /Russo One/)
+  const bar = page.getByRole("progressbar", { name: "Loading ClickAway" })
+  await expect(bar).toBeVisible()
+  const tracer = bar.locator("span")
+  await expect(tracer).toHaveCSS("background-color", "rgb(255, 71, 140)")
+  await expect(tracer).toHaveCSS("animation-name", "session-progress")
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect(tracer).toHaveCSS("animation-name", "none")
   releaseAuth()
   await navigation
   await expect(page.getByRole("heading", { name: "Enter the arena" })).toBeVisible()
@@ -289,7 +298,7 @@ for (const dataState of ["sparse", "empty", "error"]) {
   })
 }
 
-test("a cold lazy route keeps its destination-shaped loading scene", async ({ page }) => {
+test("a cold lazy route shows a labeled progress bar", async ({ page }) => {
   await installApiMocks(page)
   let releaseRoute
   const routeGate = new Promise((resolve) => { releaseRoute = resolve })
@@ -300,6 +309,8 @@ test("a cold lazy route keeps its destination-shaped loading scene", async ({ pa
 
   const navigation = page.goto("/history")
   await expect(page.getByText("Loading match history", { exact: true })).toBeVisible()
+  await expect(page.getByRole("progressbar", { name: "Loading match history" })).toBeVisible()
+  await expect(page.locator(".routeFallback .sessionProgress span")).toHaveCSS("background-color", "rgb(255, 71, 140)")
   await expect(page.locator(".routeFallback")).toHaveAttribute("aria-busy", "true")
   releaseRoute()
   await navigation

@@ -12,6 +12,7 @@ import {
 } from "@phosphor-icons/react"
 import { useEffect, useId, useRef, useState } from "react"
 import { Link, NavLink, useLocation } from "react-router-dom"
+import ClickAwayBrand from "./ClickAwayBrand.jsx"
 
 import {
   APP_ROUTE,
@@ -246,13 +247,7 @@ export default function Navbar({
             onFocus={() => isAuthed && prefetchRouteModule(APP_ROUTE.PLAY)}
             aria-label={isAuthed ? "ClickAway, go to Play" : "ClickAway, go to log in"}
           >
-            <span className="brandLogo" aria-hidden="true">
-              <img className="brandLogoImage" src="/brand/clickaway-mark.png" alt="" width="128" height="128" decoding="async" />
-            </span>
-            <span className="brandText">
-              <span className="brand">ClickAway</span>
-              <span className="brandTag">Precision Arena</span>
-            </span>
+            <ClickAwayBrand />
           </Link>
 
           {isAuthed ? (

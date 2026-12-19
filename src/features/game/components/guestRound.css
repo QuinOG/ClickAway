@@ -1,0 +1,90 @@
+.appShell.isGuest[data-scene="play"] > .topbar { display: none; }
+.gameScreen .gameOverlayStage:has(.guestRound) { padding: 0; }
+.guestRound {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  overflow: auto;
+  padding: clamp(14px, 3vh, 40px) 12px;
+  color: #fff8de;
+  background: radial-gradient(ellipse at center, #260c46ab, #120520da 75%), url("/art/arena/stadium.webp") center/cover;
+  text-align: center;
+  font: 500 clamp(14px, 1.9vw, 17px)/1.5 "Sora", sans-serif;
+}
+.guestContent {
+  margin: auto;
+  width: min(100%, 550px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(6px, 1.4vh, 14px);
+}
+.guestBrand {
+  display: flex;
+  align-items: center;
+  gap: .24em;
+  font-size: clamp(24px, 4vh, 40px);
+  margin-bottom: clamp(4px, 2.5vh, 28px);
+}
+.guestContent h1 {
+  margin: 0;
+  font: 400 clamp(36px, min(11vw, 9vh), 78px)/1.1 "Shop Marker", sans-serif;
+  color: #fff8de;
+  transform: rotate(-3deg);
+  text-shadow: 0 4px #260834;
+  outline: none;
+}
+.guestContent p { margin: 0; max-width: 40ch; }
+.guestKicker {
+  color: #62edff;
+  font: 400 16px/1.2 "Shop Bold", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.guestStart {
+  display: grid;
+  justify-items: center;
+  gap: clamp(18px, 4vh, 38px);
+  background: none;
+  border: none;
+  padding: 0;
+  margin: clamp(12px, 2.4vh, 22px) 0 4px;
+  cursor: pointer;
+}
+.guestDisplay {
+  width: clamp(80px, min(26vh, 43vw), 224px);
+  aspect-ratio: 1;
+  display: grid;
+  filter: drop-shadow(0 10px 28px #cb5bff59);
+}
+.guestDisplay img, .guestDisplay .bigCircleButton {
+  position: static;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: none;
+  pointer-events: none;
+}
+.guestPrimary {
+  padding: 12px 28px;
+  min-height: 48px;
+  color: #180821;
+  background: #ccff16;
+  border-radius: 12px;
+  box-shadow: 0 5px #719500;
+  border: 0;
+  cursor: pointer;
+  font: 400 clamp(22px, 4vh, 30px)/1 "Shop Bold", sans-serif;
+}
+.guestStart:hover .guestPrimary, .guestPrimary:hover { background: #e0ff70; }
+.guestPrimary:disabled { opacity: .6; cursor: wait; }
+.guestRound a { color: #fff8de; font-weight: 700; padding-block: 12px; text-underline-offset: 4px; }
+.guestRound :is(button, a):focus-visible { outline: 3px solid white; outline-offset: 6px; }
+.guestLinks { display: flex; gap: 20px; font-size: 14px; }
+.guestScore { font: 400 clamp(60px, 12vh, 112px)/1 "Russo One", sans-serif; color: #ccff16; }
+.guestResults dl { display: flex; justify-content: space-around; width: 100%; margin: 0; padding: 14px 0; background: #190526bb; border-radius: 14px; }
+.guestResults dt { color: #ded0ec; font-size: clamp(12px, 3vw, 15px); }
+.guestResults dd { margin: 0; font: 400 clamp(22px, 5vw, 32px)/1.25 "Shop Bold", sans-serif; }
+.guestResults small { color: #e9dbf3; }
+.guestResults .guestPrimary { margin: 6px 0 0; }
+.guestResults .guestSave { color: #ccff16; }

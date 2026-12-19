@@ -58,22 +58,8 @@ export function RouteFallback({ route }) {
       aria-busy="true"
       aria-live="polite"
     >
-      <div className="routeFallbackCore" aria-hidden="true">
-        <span className="routeFallbackReticle">
-          <RouteGlyph routeId={route?.id} />
-        </span>
-        <span className="routeFallbackScan" />
-      </div>
-      <div className="routeFallbackCopy">
-        <span className="routeFallbackEyebrow">{route.label}</span>
-        <strong className="routeFallbackText">{label}</strong>
-        <span className="routeFallbackProgress" aria-hidden="true"><i /></span>
-      </div>
-      <div className="routeFallbackSkeleton" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </div>
+      <span className="routeFallbackText">{label}</span>
+      <div className="sessionProgress" role="progressbar" aria-label={label}><span /></div>
     </div>
   )
 }

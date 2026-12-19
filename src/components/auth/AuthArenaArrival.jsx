@@ -1,4 +1,5 @@
 import { useRef } from "react"
+import ClickAwayBrand from "../ClickAwayBrand.jsx"
 
 import "../../styles/supporting/auth-stub.css"
 
@@ -55,7 +56,7 @@ export default function AuthArenaArrival({ mode = "login", name = "", children }
         ))}
       </div>
 
-      <div className="authStubBrand" aria-hidden="true">Click<b>away</b></div>
+      <div className="authStubBrand" aria-hidden="true"><ClickAwayBrand /></div>
       <i className="authStubGlint authStubGlintOne" aria-hidden="true" />
       <i className="authStubGlint authStubGlintTwo" aria-hidden="true" />
       <i className="authStubGlint authStubGlintThree" aria-hidden="true" />

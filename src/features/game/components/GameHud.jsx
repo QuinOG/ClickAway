@@ -1,4 +1,5 @@
 import "./clubhouse.css"
+import ClickAwayBrand from "../../../components/ClickAwayBrand.jsx"
 import GameStatusRow from "./GameStatusRow.jsx"
 
 function formatSignedDelta(value) {
@@ -54,7 +55,7 @@ export default function GameHud({
     <header className="gameHud clubhouse" aria-label="Round status">
       <div className="clubhouseBar">
         <div className="clubhouseBrand" aria-hidden="true">
-          <img src="/brand/clickaway-mark.png" alt="" /> Clickaway
+          <ClickAwayBrand />
         </div>
         <div className="clubhouseBoard">
           <section className="hudScoreAnchor" data-wide={score >= 1000 || undefined} aria-label={`Score ${score.toLocaleString()}`}>

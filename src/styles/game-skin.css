@@ -138,9 +138,6 @@ h1, h2, h3,
     width: min(1600px, 100%);
 }
 
-.brandTag { display: none; }
-.brand { font-family: var(--ca-font-display); font-weight: 400; font-size: 20px; letter-spacing: 0.02em; }
-
 .gameHudNav {
     justify-content: center;
     gap: 18px;
@@ -314,35 +311,6 @@ h1, h2, h3,
 .arenaCorner.isTR { top: 14px; right: 14px; border-left: 0; border-bottom: 0; border-top-right-radius: 6px; }
 .arenaCorner.isBL { bottom: 14px; left: 14px; border-right: 0; border-top: 0; border-bottom-left-radius: 6px; }
 .arenaCorner.isBR { bottom: 14px; right: 14px; border-left: 0; border-top: 0; border-bottom-right-radius: 6px; }
-
-/* Target face: a designed bullseye instead of a "Click Me" label. */
-.bigCircleButton { box-shadow: 0 0 0 3px var(--skin-ink), 0 10px 0 rgb(0 0 0 / 30%), 0 0 28px rgb(79 216 255 / 30%); }
-
-.targetFace {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    pointer-events: none;
-}
-
-.targetFaceRing {
-    position: absolute;
-    width: 62%;
-    height: 62%;
-    border-radius: 50%;
-    border: max(2px, 0.06em) solid rgb(255 255 255 / 75%);
-    box-shadow: 0 0 10px rgb(255 255 255 / 35%);
-}
-
-.targetFaceCore {
-    position: absolute;
-    width: 24%;
-    height: 24%;
-    border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 0 0 2px var(--skin-ink), 0 0 14px rgb(255 255 255 / 70%);
-}
 
 /* Hit feedback with weight: chunky score pop, bright ring, burst. */
 .clickFeedback {

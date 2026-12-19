@@ -164,8 +164,8 @@ export default function UiKitPage() {
           </div>
           <div className="uiKitBrandReference">
             <div className="uiKitBrandMarks" aria-label="Authored ClickAway brand marks">
-              <img src="/brand/clickaway-mark.png" alt="ClickAway target ring mark" width="96" height="96" decoding="async" />
-              <img src="/brand/clickaway-favicon-32.png" alt="Compact ClickAway impact mark" width="64" height="64" decoding="async" />
+              <img src="/brand/bit-shift.svg" alt="ClickAway Bit shift logo" width="96" height="96" decoding="async" />
+              <img src="/brand/clickaway-favicon-32.png" alt="ClickAway tab icon" width="64" height="64" decoding="async" />
             </div>
             <div className="uiKitImpactSizes" aria-label="Small, medium, and large impact motifs">
               {["sm", "md", "lg"].map((size) => (

@@ -66,5 +66,5 @@ test.each([[0.5, true], [0.9, false]])('live click at radius share %s has Bullse
   expect(result.current.gameOverOverlayProps.score).toBe(bullseye ? 2 : 1)
   expect(result.current.gameOverOverlayProps.bullseyes).toBe(bullseye ? 1 : 0)
   const items = result.current.arenaProps.clickFeedbackItems
-  expect(items.some(item => item.detail === 'Bullseye ×2' && item.type === 'hit bullseye')).toBe(bullseye)
+  expect(items.some(item => item.detail === 'Perfect! ×2' && item.type === 'hit bullseye')).toBe(bullseye)
 })

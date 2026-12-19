@@ -27,6 +27,57 @@ async function progressOf(player) {
   return { coins: Number(row.coins), xp: Number(row.xp), rounds: Number(rounds) }
 }
 
+test("guest cleanup keeps unexpired sessions", async () => {
+  const expired = await ctx.db.createGuest(Date.now() - 5000)
+  const active = await ctx.db.createGuest(Date.now() + 60000)
+  await ctx.db.createGuest(Date.now() + 60000)
+  assert.equal(await ctx.db.findUserById(expired.id), null)
+  assert.equal((await ctx.db.findUserById(active.id)).role, "guest")
+})
+
+test("a guest keeps validated Casual rewards through signup and the old cookie loses access", async () => {
+  const start = await ctx.request("POST", "/api/guest/start", { body: {} })
+  assert.equal(start.status, 200, JSON.stringify(start.body))
+  const cookie = start.headers.get("set-cookie").split(";")[0]
+  const { guestId: id, roundToken } = start.body
+  const signup = { username: "guestgraduate", password: "redwood!42", guestId: id }
+  const me = () => ctx.request("GET", "/api/auth/me", { cookie })
+  assert.equal((await me()).body.user.role, "guest")
+  assert.equal((await ctx.request("GET", "/api/auth/me", { cookie: "clickaway_auth=" + roundToken })).status, 401)
+  for (const [method, path] of [["GET", "/api/leaderboard"], ["POST", "/api/round/start"], ["PUT", "/api/progress"], ["POST", "/api/shop/purchase"]]) {
+    assert.equal((await ctx.request(method, path, { cookie, body: method === "GET" ? undefined : {} })).status, 403)
+  }
+  const complete = body => ctx.request("POST", "/api/round/complete", { cookie, body })
+  assert.equal((await complete({ modeId: CASUAL, events: [] })).status, 403)
+  assert.equal((await complete({ modeId: "hard", roundToken, events: [] })).status, 403)
+  const body = roundBody({ ...start.body, roundToken: backdateRoundToken(roundToken, 35) })
+  const saved = await complete(body)
+  assert.equal(saved.status, 200, JSON.stringify(saved.body))
+  assert.equal(saved.body.replay.visibility, "private")
+  const paid = await progressOf({ id })
+  assert.ok(paid.coins > 0 && paid.xp > 0)
+  const replay = await ctx.request("POST", "/api/guest/start", { cookie, body: { guestId: id } })
+  assert.equal(replay.body.guestId, id)
+  assert.equal((await ctx.request("POST", "/api/guest/start", { cookie, body: { guestId: id + 1 } })).status, 409)
+  assert.equal((await ctx.request("POST", "/api/auth/signup", { body: signup })).status, 409)
+  assert.equal((await ctx.request("POST", "/api/auth/signup", { cookie, body: { ...signup, guestId: id + 1 } })).status, 409)
+  const registered = await ctx.request("POST", "/api/auth/signup", { cookie, body: signup })
+  assert.equal(registered.status, 201, JSON.stringify(registered.body))
+  assert.equal(registered.body.user.id, id)
+  assert.equal(registered.body.user.role, "player")
+  assert.deepEqual(await progressOf({ id }), paid)
+  assert.equal(registered.body.progress.roundHistory.length, 1)
+  const [published] = await ctx.sql("SELECT username, visibility FROM round_replays WHERE user_id = ?", [id])
+  assert.deepEqual(published, { username: signup.username, visibility: "public" })
+  assert.equal((await me()).status, 401)
+  assert.equal((await complete(body)).status, 403)
+  assert.equal((await ctx.request("POST", "/api/guest/start", { cookie })).status, 401)
+  assert.equal((await ctx.request("POST", "/api/auth/signup", { cookie, body: { ...signup, username: "secondclaim" } })).status, 409)
+  const accountCookie = registered.headers.get("set-cookie").split(";")[0]
+  assert.equal((await ctx.request("POST", "/api/guest/start", { cookie: accountCookie })).status, 409)
+  assert.equal((await ctx.request("GET", "/api/history", { cookie: accountCookie })).status, 200)
+})
+
 test("a finished casual round pays coins and XP once", async () => {
   const player = await ctx.createPlayer()
   const start = await startRound(player)

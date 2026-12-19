@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom"
 
 import { ROUND_PHASE } from "../constants/gameConstants.js"
 import { useFeedbackPreferences } from "../app/useFeedbackPreferences.js"
+import { GuestIntro, GuestResults } from "../features/game/components/GuestRound.jsx"
 import GameArena from "../features/game/components/GameArena.jsx"
 import GameHud from "../features/game/components/GameHud.jsx"
 import PowerupTray from "../features/game/components/PowerupTray.jsx"
@@ -29,8 +30,9 @@ export default function GamePage({ onPhaseChange, ...props }) {
   } = useFeedbackPreferences()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const challengeId = Number(searchParams.get("challengeId")) || null
-  const replayId = Number(searchParams.get("replayId")) || null
+  const isGuest = Boolean(props.onGuestStart)
+  const challengeId = isGuest ? null : Number(searchParams.get("challengeId")) || null
+  const replayId = isGuest ? null : Number(searchParams.get("replayId")) || null
   const recordingDuel = !challengeId && !replayId && searchParams.get("recordDuel") === "1"
   const [ghostLoadAttempt, setGhostLoadAttempt] = useState(0)
   const [loadState, setLoadState] = useState({
@@ -105,11 +107,13 @@ export default function GamePage({ onPhaseChange, ...props }) {
   const isLoadingGhostReplay = Boolean(challengeId && replayId && !ghostReplay && !duelError)
   let activeOverlay = null
   const entranceOverlay = !duelError && game.entranceOverlayProps
-    ? <CountdownOverlay key="round-entrance" {...game.entranceOverlayProps} />
+    ? <CountdownOverlay isGuest={isGuest} key="round-entrance" {...game.entranceOverlayProps} />
     : null
 
   if (game.phase === ROUND_PHASE.READY && !entranceOverlay && !duelError && !isLoadingGhostReplay) {
-    activeOverlay = (
+    activeOverlay = isGuest ? (
+      <GuestIntro key="guest-intro" {...game.readyOverlayProps} skin={game.arenaProps} />
+    ) : (
       <ReadyOverlay
         key="ready-overlay"
         {...game.readyOverlayProps}
@@ -123,7 +127,9 @@ export default function GamePage({ onPhaseChange, ...props }) {
       />
     )
   } else if (game.phase === ROUND_PHASE.GAME_OVER) {
-    activeOverlay = <GameOverFlow onBackToDuels={() => navigate("/challenges")} key="game-over-flow" {...game.gameOverOverlayProps} recordingDuel={recordingDuel} />
+    activeOverlay = isGuest
+      ? <GuestResults key="guest-results" {...game.gameOverOverlayProps} />
+      : <GameOverFlow onBackToDuels={() => navigate("/challenges")} key="game-over-flow" {...game.gameOverOverlayProps} recordingDuel={recordingDuel} />
   }
 
   return (

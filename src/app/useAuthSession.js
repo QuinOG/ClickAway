@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 
-import { fetchCurrentUser, loginUser, logoutUser, signupUser } from "../services/clickAwayHttpApiClient.js"
+import { fetchCurrentUser, loginUser, logoutUser, signupUser, startGuestRound } from "../services/clickAwayHttpApiClient.js"
 import { normalizeUsername } from "./appAccountStateHelpers.js"
 import { startNewProgressSession } from "./progressResponseGuard.js"
 
@@ -115,6 +115,7 @@ export function useAuthSession({
   applyAuthenticatedSession,
   resetPlayerState,
 }) {
+  const [guestId, setGuestId] = useState(null)
   const [authReady, setAuthReady] = useState(false)
 
   useEffect(() => {
@@ -151,7 +152,9 @@ export function useAuthSession({
         if (isCancelled) return
 
         applyAuthenticatedSession(session)
-        setIsAuthed(true)
+        const isGuest = session.user?.role === "guest"
+        setGuestId(isGuest ? session.user.id : null)
+        setIsAuthed(!isGuest)
       } catch {
         if (isCancelled) return
         resetPlayerState()
@@ -169,6 +172,14 @@ export function useAuthSession({
       isCancelled = true
     }
   }, [applyAuthenticatedSession, resetPlayerState, setIsAuthed])
+
+  const handleGuestStart = useCallback(async () => {
+    const attempt = await runAuthAttempt(() => startGuestRound(guestId))
+    if (!attempt.ok) throw new Error(attempt.error)
+    clearPendingLogout()
+    setGuestId(attempt.response.guestId)
+    return attempt.response
+  }, [guestId])
 
   const handleLogin = useCallback(async (username = "", password = "") => {
     const normalizedUsername = normalizeUsername(username)
@@ -189,6 +200,7 @@ export function useAuthSession({
 
       clearPendingLogout()
       startNewProgressSession()
+      setGuestId(null)
       applyAuthenticatedSession(attempt.response)
       setIsAuthed(true)
       announceAuthChange()
@@ -206,6 +218,7 @@ export function useAuthSession({
 
     try {
       const attempt = await runAuthAttempt(() => signupUser({
+        ...(guestId ? { guestId } : {}),
         username: normalizedUsername,
         password,
       }))
@@ -213,6 +226,7 @@ export function useAuthSession({
 
       clearPendingLogout()
       startNewProgressSession()
+      setGuestId(null)
       applyAuthenticatedSession(attempt.response)
       setIsAuthed(true)
       announceAuthChange()
@@ -223,9 +237,10 @@ export function useAuthSession({
         error: error.message || "Unable to create account.",
       }
     }
-  }, [applyAuthenticatedSession, setIsAuthed])
+  }, [applyAuthenticatedSession, guestId, setIsAuthed])
 
   const handleLogout = useCallback(() => {
+    setGuestId(null)
     authGeneration += 1
     startNewProgressSession()
     resetPlayerState()
@@ -239,6 +254,8 @@ export function useAuthSession({
 
   return {
     authReady,
+    guestId,
+    handleGuestStart,
     handleLogin,
     handleSignup,
     handleLogout,

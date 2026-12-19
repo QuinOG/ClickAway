@@ -17,7 +17,13 @@ export function signAuthToken({ id, username, role }, jwtSecret) {
 }
 
 export function verifyAuthToken(token, jwtSecret) {
-  return jwt.verify(token, jwtSecret)
+  const payload = jwt.verify(token, jwtSecret)
+  // Round tickets use the same signing key but must never grant a session.
+  if (payload.purpose || !["guest", "player", "admin"].includes(payload.role)
+    || !Number.isSafeInteger(Number(payload.sub)) || Number(payload.sub) < 1) {
+    throw new Error("Invalid session.")
+  }
+  return payload
 }
 
 // Express has no built-in cookie parser. The auth cookie is a single opaque JWT

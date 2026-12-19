@@ -1,5 +1,6 @@
 import "dotenv/config"
 
+import { randomBytes } from "node:crypto"
 import pool, { buildValuesClause } from "./db/pgPool.js"
 
 import {
@@ -637,7 +638,7 @@ function mapUserRow(row) {
     id: Number(row.id),
     username: String(row.username || ""),
     passwordHash: String(row.passwordHash || ""),
-    role: row.role === "admin" ? "admin" : "player",
+    role: ["admin", "guest"].includes(row.role) ? row.role : "player",
   }
 }
 
@@ -1475,6 +1476,42 @@ export async function findUserById(id) {
   return mapUserRow(rows[0])
 }
 
+// Guest names are internal, longer than the signup limit and sorted by expiry.
+// Reap a bounded batch at creation. Child records cascade with the guest.
+export async function createGuest(expiresAt) {
+  const name = `guest:${expiresAt}:${randomBytes(16).toString("base64url")}`
+  const [rows] = await pool.query(
+    `WITH expired AS (
+       DELETE FROM users WHERE role = 'guest' AND id IN (
+         SELECT id FROM users WHERE role = 'guest' AND username < ?
+         ORDER BY username LIMIT 10 FOR UPDATE SKIP LOCKED
+       )
+     )
+     INSERT INTO users (username, password_hash, role)
+     VALUES (?, '!', 'guest') RETURNING id, username, role`,
+    [`guest:${Date.now()}:`, name]
+  )
+  return mapUserRow(rows[0])
+}
+
+// Only an unclaimed guest can be promoted. The same id retains all round,
+// achievement and wallet data, even if signup races another request.
+export async function registerGuest({ id, username, passwordHash }) {
+  const [rows] = await pool.query(
+    `WITH registered AS (
+       UPDATE users SET username = ?, password_hash = ?, role = 'player'
+       WHERE id = ? AND role = 'guest'
+       RETURNING id, username, role
+     ), renamed AS (
+       UPDATE round_replays r SET username = registered.username, visibility = 'public'
+       FROM registered WHERE r.user_id = registered.id
+     )
+     SELECT * FROM registered`,
+    [username, passwordHash, id]
+  )
+  return mapUserRow(rows[0])
+}
+
 export async function createUser({ username, passwordHash, role = "player" }) {
   const [result] = await pool.execute(
     `INSERT INTO users (
@@ -1747,7 +1784,7 @@ async function readRankedLeaderboardRows(connection, {
       FROM users u
       LEFT JOIN user_lifetime_stats ls
         ON ls.user_id = u.id
-      WHERE u.placement_matches_played >= ?
+      WHERE u.role <> 'guest' AND u.placement_matches_played >= ?
         -- Players still on an old rank system are unplaced until they replay
         -- placements (Profile shows them that way), so they aren't ranked here.
         AND u.rank_system_version = ${Number(RANK_SYSTEM_VERSION)}
@@ -2538,7 +2575,7 @@ export async function findUserByUsernameForChallenge(username) {
   const [rows] = await pool.query(
     `SELECT id, username
      FROM users
-     WHERE LOWER(username) = LOWER(?)
+     WHERE LOWER(username) = LOWER(?) AND role <> 'guest'
      ORDER BY CASE WHEN username = ? THEN 0 ELSE 1 END, id ASC
      LIMIT 1`,
     [normalizedUsername, normalizedUsername]

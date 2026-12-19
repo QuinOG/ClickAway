@@ -149,6 +149,7 @@ function hasXpRoundToday(rounds = [], now = Date.now()) {
 
 export function useGameScreenController({
   onRoundComplete,
+  onGuestStart,
   selectedModeId = DEFAULT_MODE_ID,
   onModeChange,
   playerLevel = 1,
@@ -488,7 +489,7 @@ export function useGameScreenController({
     setButtonPosition(getCenteredPosition(getPlayfieldRect(arenaElement), nextButtonSize))
   }, [])
 
-  const { goldRemainingMs, getGoldRemainingMs } = useGoldTargetWindow(goldSpawn, isPlaying, getElapsedMs)
+  const { goldRemainingMs } = useGoldTargetWindow(goldSpawn, isPlaying, getElapsedMs)
 
   const mirrorGeometry = useCallback((state, spawned = false) => {
     if (!state) return
@@ -750,7 +751,8 @@ export function useGameScreenController({
     if (requiresRoundToken) {
       setRoundStartStatus("requesting")
       setPhase(ROUND_PHASE.READY)
-      requestRoundStart(nextModeId)
+      const start = onGuestStart ? onGuestStart() : requestRoundStart(nextModeId)
+      start
         .then(({ roundToken, seed }) => {
           if (roundNonceRef.current !== startedRoundNonce) return
           if (!roundToken) {
@@ -790,6 +792,7 @@ export function useGameScreenController({
     activeLoadout,
     activeLoadoutId,
     loadoutStats,
+    onGuestStart,
     onLoadoutStateChange,
     onModeChange,
     playerHasRankedHistory,
@@ -1106,7 +1109,7 @@ export function useGameScreenController({
       event.clientY,
       `+${result.pointsEarned}`,
       `hit${isComboSurgeHit ? " comboHit" : ""}${bullseye ? " bullseye" : ""}${gold ? " gold" : ""}`,
-      gold ? (bullseye ? "Gold Bullseye ×6" : "Gold ×3") : bullseye ? "Bullseye ×2" : null
+      gold ? (bullseye ? "Perfect! ×6" : "Gold ×3") : bullseye ? "Perfect! ×2" : null
     )
     if (
       !hasPassedPersonalBestRef.current
@@ -1716,7 +1719,6 @@ export function useGameScreenController({
       isButtonDisabled: !isPlaying,
       isGold: goldRemainingMs > 0,
       goldRemainingMs,
-      getGoldRemainingMs,
       buttonLabel,
       buttonLabelFontSize,
       buttonSkinClass,

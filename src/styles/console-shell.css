@@ -73,32 +73,9 @@ body {
     gap: 10px;
     min-width: 0;
     border-radius: 10px;
+    font-size: 21px;
 }
-
-.topbar .brandLogo {
-    width: 34px !important;
-    height: 34px !important;
-    flex: none;
-    background: none !important;
-    box-shadow: none !important;
-    border: 0 !important;
-}
-
-.topbar .brandLogoImage {
-    width: 34px !important;
-    height: 34px !important;
-}
-
-.topbar .brand {
-    color: var(--cs-ivory) !important;
-    font: 400 22px/1 var(--cs-marker) !important;
-    text-transform: uppercase;
-    letter-spacing: 0.01em !important;
-    text-shadow: none !important;
-    white-space: nowrap;
-}
-
-.topbar .brandTag { display: none !important; }
+.topbar .brandLogoImage { width: 34px; height: 34px; }
 
 /* Primary navigation */
 .topbar .consoleNav {
@@ -1220,10 +1197,6 @@ body {
     .topbar .navItem.consoleNavTab { min-width: 56px; padding-inline: 6px; }
 }
 
-@media (min-width: 821px) and (max-width: 939px) {
-    .topbar .brandCluster .brandText { display: none !important; }
-}
-
 /* ---- Phones and small tablets -------------------------------------------- */
 @media (max-width: 820px) {
     .appShell { --mobile-dock-height: 64px; }
@@ -1239,13 +1212,8 @@ body {
         gap: 10px !important;
     }
 
-    .topbar .brandLogo,
-    .topbar .brandLogoImage {
-        width: 32px !important;
-        height: 32px !important;
-    }
-
-    .topbar .brand { font-size: clamp(16px, 5vw, 21px) !important; }
+    .topbar .brandLogoImage { width: 32px; height: 32px; }
+    .topbar .brandCluster { font-size: clamp(16px, 5vw, 21px); }
 
     .topbar .consoleNav { display: none !important; }
 

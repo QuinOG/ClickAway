@@ -25,9 +25,19 @@ function getAuthErrorMessage(error, fallbackMessage) {
   return getErrorMessage(error, fallbackMessage)
 }
 
-export async function signupUser({ username, password }) {
+export async function startGuestRound(guestId) {
+  try {
+    const response = await apiClient.post("/guest/start", { guestId })
+    return response.data
+  } catch (error) {
+    throw new Error(getAuthErrorMessage(error, "Unable to start a guest round. Try again."))
+  }
+}
+
+export async function signupUser({ username, password, guestId }) {
   try {
     const response = await apiClient.post("/auth/signup", {
+      ...(guestId ? { guestId } : {}),
       username,
       password,
     })

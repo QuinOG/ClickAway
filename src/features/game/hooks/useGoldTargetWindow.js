@@ -31,6 +31,5 @@ export function useGoldTargetWindow(spawn, isPlaying, getElapsedMs) {
 
   return {
     goldRemainingMs: expiredSpawn === spawn ? 0 : getGoldRemainingMs(),
-    getGoldRemainingMs,
   }
 }

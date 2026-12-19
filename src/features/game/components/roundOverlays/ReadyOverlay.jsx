@@ -261,12 +261,7 @@ function ShowcasePodium({ targetPreview, skinName, recordingDuel }) {
             style={targetPreview.imageScale && targetPreview.imageScale !== 100 ? { scale: `${targetPreview.imageScale / 100}` } : undefined}
           />
         ) : (
-          <span className={`a2Ball a2BallFace bigCircleButton ${targetPreview?.skinClass ?? "skin-default"}`}>
-            <span className="targetFace">
-              <i className="targetFaceRing" />
-              <i className="targetFaceCore" />
-            </span>
-          </span>
+          <span className={`a2Ball a2BallFace bigCircleButton ${targetPreview?.skinClass ?? "skin-default"}`} />
         )}
       </div>
       {skinName ? (

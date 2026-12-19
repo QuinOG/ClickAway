@@ -25,14 +25,17 @@ test.each([[100, false], [100, true], [1501, false]])("live gold spawn at reacti
   act(click)
   expect(result.current.gameOverOverlayProps.score - before).toBe(delay <= 1500 ? (bullseye ? 6 : 3) : 1)
   expect(result.current.gameOverOverlayProps.goldHits).toBe(delay <= 1500 ? 1 : 0)
-  expect(result.current.arenaProps.clickFeedbackItems.some(item => item.detail === (bullseye ? "Gold Bullseye \u00d76" : "Gold \u00d73") && item.type.includes("gold"))).toBe(delay <= 1500)
+  expect(result.current.arenaProps.clickFeedbackItems.some(item => item.detail === (bullseye ? "Perfect! \u00d76" : "Gold \u00d73") && item.type.includes("gold"))).toBe(delay <= 1500)
   unmount()
 })
 
-test("gold ring renders over image skins and disappears on expiry", () => {
+test("gold and ordinary targets show only the equipped skin", () => {
   const { container, rerender } = render(<MovingButton isGold goldRemainingMs={750} skinImageSrc="/target.png" />)
   expect(screen.getByRole("button", { name: "Gold target" })).toBeTruthy()
-  expect(container.querySelector(".goldTargetRing circle").style.strokeDashoffset).toBe("0.5")
+  expect(container.querySelector(".isGoldTarget").style.backgroundImage).toContain("target.png")
+  expect(container.querySelector("svg, .targetFace")).toBeNull()
   rerender(<MovingButton isGold={false} goldRemainingMs={0} skinImageSrc="/target.png" />)
-  expect(container.querySelector(".goldTargetRing")).toBeNull()
+  expect(container.querySelector(".isGoldTarget")).toBeNull()
+  rerender(<MovingButton />)
+  expect(container.querySelector("svg, .targetFace")).toBeNull()
 })

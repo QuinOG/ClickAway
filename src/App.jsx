@@ -18,9 +18,10 @@ import { DIFFICULTIES as MODES } from "./constants/gameModesConfig.js"
 import { ROUND_PHASE } from "./constants/gameConstants.js"
 import { normalizeBuildWalkthrough } from "./constants/buildWalkthrough.js"
 import { hasUnseenUnlockedParts, normalizeSeenUnlockPartIds } from "./utils/unlockWallUtils.js"
-import { loadRouteModule } from "./app/routeModules.js"
+import { loadRouteModule, prefetchRouteModule } from "./app/routeModules.js"
 
 import Layout from "./components/Layout.jsx"
+import ClickAwayBrand from "./components/ClickAwayBrand.jsx"
 import ProtectedRoute from "./components/routing/ProtectedRoute.jsx"
 
 import LoginPage from "./pages/LoginPage.jsx"
@@ -39,21 +40,22 @@ const UiKitPage = import.meta.env.DEV
   : null
 
 function SessionLoadingScreen() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    if (pathname === APP_ROUTE.ROOT || pathname === APP_ROUTE.GUEST) {
+      void prefetchRouteModule(APP_ROUTE.PLAY)
+    }
+  }, [pathname])
+
   useEffect(() => {
     document.title = "Entering the arena | ClickAway"
   }, [])
 
   return (
     <main className="sessionArrival" aria-labelledby="session-arrival-title" aria-busy="true">
-      <div className="sessionArrivalAtmosphere" aria-hidden="true">
-        <span className="sessionCalibrationRing" />
-        <span className="sessionCalibrationRing sessionCalibrationRingInner" />
-      </div>
-      <img className="sessionArrivalMark" src="/brand/clickaway-mark.png" alt="" width="128" height="128" decoding="async" />
-      <span className="sessionArrivalEyebrow">Precision Arena</span>
-      <h1 id="session-arrival-title">Opening ClickAway</h1>
-      <p>Loading your profile and settings…</p>
-      <span className="sessionProgress" aria-hidden="true"><span /></span>
+      <h1 id="session-arrival-title" aria-label="Opening ClickAway"><ClickAwayBrand /></h1>
+      <div className="sessionProgress" role="progressbar" aria-label="Loading ClickAway"><span /></div>
+      <p>Loading arena…</p>
     </main>
   )
 }
@@ -133,7 +135,7 @@ export default function App() {
     activeLoadoutId,
   })
 
-  const { authReady, handleLogin, handleSignup, handleLogout } = useAuthSession({
+  const { authReady, guestId, handleGuestStart, handleLogin, handleSignup, handleLogout } = useAuthSession({
     setIsAuthed,
     applyAuthenticatedSession,
     resetPlayerState,
@@ -184,7 +186,7 @@ export default function App() {
   })
 
   const { handleRoundComplete } = usePlayerProgressionUpdates({
-    isAuthed,
+    isAuthed: isAuthed || Boolean(guestId),
     applyProgress,
   })
 
@@ -245,7 +247,30 @@ export default function App() {
       >
         <Route
           path={APP_ROUTE.ROOT}
-          element={<Navigate to={isAuthed ? APP_ROUTE.PLAY : APP_ROUTE.LOGIN} replace />}
+          element={<Navigate to={isAuthed ? APP_ROUTE.PLAY : APP_ROUTE.GUEST} replace />}
+        />
+
+        <Route
+          path={APP_ROUTE.GUEST}
+          element={isAuthed ? <Navigate to={APP_ROUTE.PLAY} replace /> : (
+            <GamePage
+              onPhaseChange={setGamePhase}
+              onGuestStart={handleGuestStart}
+              onRoundComplete={handleRoundComplete}
+              selectedModeId="normal"
+              playerRecentRounds={roundHistory}
+              playerBestScore={playerLeaderboardStats.bestScore}
+              lifetimeStats={lifetimeStats}
+              savedLoadouts={savedLoadouts}
+              activeLoadoutId={activeLoadoutId}
+              activeLoadout={activeLoadout}
+              playerLevel={levelProgress.level}
+              buttonSkinClass={equippedButtonSkin?.effectClass}
+              buttonSkinImageSrc={equippedButtonSkin?.imageSrc}
+              buttonSkinImageScale={equippedButtonSkin?.gameImageScale ?? equippedButtonSkin?.imageScale}
+              arenaThemeClass={equippedArenaTheme?.effectClass}
+            />
+          )}
         />
 
         <Route
@@ -253,7 +278,7 @@ export default function App() {
           element={
             isAuthed
               ? <Navigate to={APP_ROUTE.PLAY} replace />
-              : <LoginPage onLogin={handleLogin} />
+              : <LoginPage onLogin={handleLogin} hasGuestProgress={Boolean(guestId && totalRoundCount)} />
           }
         />
 
@@ -262,7 +287,7 @@ export default function App() {
           element={
             isAuthed
               ? <Navigate to={APP_ROUTE.PLAY} replace />
-              : <SignupPage onSignup={handleSignup} />
+              : <SignupPage onSignup={handleSignup} hasGuestProgress={Boolean(guestId && totalRoundCount)} />
           }
         />
 

@@ -59,16 +59,12 @@
 
 .routeFallback {
     display: flex;
+    flex-direction: column;
+    gap: 16px;
+    text-align: center;
     align-items: center;
     justify-content: center;
     min-height: min(200px, 36dvh);
-}
-
-.routeFallbackText {
-    font-size: 14px;
-    font-weight: 600;
-    color: rgba(220, 230, 255, 0.55);
-    letter-spacing: 0.02em;
 }
 
 .mainContent.gameMain > .routeOutlet > .routeFallback {
@@ -757,67 +753,6 @@
 .routeSceneTrajectory i:nth-child(2) { left: 58%; width: 11px; }
 .routeSceneTrajectory i:nth-child(3) { left: 86%; width: 5px; }
 
-.routeFallback {
-    position: relative;
-    width: min(760px, calc(100% - 32px));
-    margin: clamp(18px, 5vh, 56px) auto;
-    padding: clamp(28px, 5vw, 52px);
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    justify-content: initial;
-    gap: 22px;
-    align-items: center;
-    min-height: min(310px, 48dvh);
-    overflow: hidden;
-    border: 1px solid rgb(var(--scene-accent-rgb) / 24%);
-    background: linear-gradient(145deg, var(--cs-raised), var(--cs-void));
-    box-shadow: 0 26px 80px rgb(0 4 14 / 46%);
-    clip-path: var(--ca-shape-cut-md);
-}
-
-.routeFallbackCore {
-    position: relative;
-    width: 92px;
-    aspect-ratio: 1;
-    display: grid;
-    place-items: center;
-}
-
-.routeFallbackReticle {
-    width: 74px;
-    aspect-ratio: 1;
-    display: grid;
-    place-items: center;
-    border: 1px solid rgb(var(--scene-accent-rgb) / 46%);
-    border-radius: 50%;
-    color: var(--scene-accent);
-    box-shadow: inset 0 0 28px rgb(var(--scene-accent-rgb) / 8%), 0 0 28px rgb(var(--scene-accent-rgb) / 10%);
-    animation: route-fallback-lock 1.7s var(--ca-motion-ease-standard) infinite alternate;
-}
-
-.routeFallbackReticle::before,
-.routeFallbackReticle::after {
-    content: "";
-    position: absolute;
-    background: rgb(var(--scene-accent-rgb) / 46%);
-}
-
-.routeFallbackReticle::before { width: 100%; height: 1px; }
-.routeFallbackReticle::after { width: 1px; height: 100%; }
-.routeFallbackReticle svg { position: relative; z-index: 1; width: 28px; height: 28px; }
-
-.routeFallbackScan {
-    position: absolute;
-    inset: 0;
-    border: 1px dashed rgb(var(--scene-accent-rgb) / 22%);
-    border-radius: 50%;
-    animation: route-scene-sweep 5s linear infinite;
-    will-change: transform;
-}
-
-.routeFallbackCopy { display: grid; gap: 6px; min-width: 0; }
-
-.routeFallbackEyebrow,
 .commandHeaderEyebrow {
     color: var(--scene-accent);
     font-size: 11px;
@@ -829,50 +764,6 @@
 .routeFallbackText {
     color: var(--cs-ivory);
     font: 400 clamp(22px, 3vw, 32px)/1.2 var(--cs-marker);
-}
-
-.routeFallbackProgress {
-    width: min(300px, 100%);
-    height: 3px;
-    margin-top: 10px;
-    overflow: hidden;
-    background: rgb(var(--scene-accent-rgb) / 12%);
-}
-
-.routeFallbackProgress i {
-    --scene-accent: var(--cs-accent);
-    display: block;
-    width: 42%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, var(--scene-accent), transparent);
-    animation: route-fallback-progress 1.35s ease-in-out infinite;
-}
-
-.routeFallbackSkeleton {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: 1.4fr 1fr 0.7fr;
-    gap: 10px;
-    opacity: 0;
-    animation: route-fallback-reveal 140ms ease-out 120ms forwards;
-}
-
-.routeFallbackSkeleton span {
-    position: relative;
-    height: 52px;
-    overflow: hidden;
-    border: 1px solid rgb(var(--scene-accent-rgb) / 11%);
-    background: rgb(var(--scene-accent-rgb) / 4%);
-}
-
-.routeFallbackSkeleton span::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, rgb(var(--scene-accent-rgb) / 10%), transparent);
-    transform: translateX(-110%);
-    animation: route-fallback-progress 1.45s ease-in-out infinite;
-    will-change: transform;
 }
 
 .commandHeader {
@@ -934,31 +825,11 @@
 }
 
 @keyframes route-scene-sweep { to { transform: rotate(360deg); } }
-@keyframes route-fallback-progress { from { transform: translateX(-110%); } to { transform: translateX(250%); } }
-@keyframes route-fallback-lock { from { transform: scale(0.94); opacity: 0.7; } to { transform: scale(1); opacity: 1; } }
-@keyframes route-fallback-reveal { to { opacity: 1; } }
-
 @media (max-width: 620px) {
     .routeSceneGrid { background-size: 48px 48px; opacity: 0.12; }
     .routeSceneOrbitOuter { width: 150px; }
     .routeSceneOrbitInner { width: 92px; transform: translate(-29px, 29px); }
     .routeSceneGlyph { top: 96px; right: 73px; width: 38px; height: 38px; }
-
-    .routeFallback {
-        grid-template-columns: 1fr;
-        justify-items: center;
-        text-align: center;
-        gap: 14px;
-        min-height: min(390px, 62dvh);
-        padding: 28px 22px;
-    }
-
-    .routeFallbackCore { width: 78px; }
-    .routeFallbackReticle { width: 64px; }
-    .routeFallbackCopy { width: 100%; justify-items: center; }
-    .routeFallbackSkeleton { width: 100%; grid-template-columns: 1fr 0.72fr; }
-    .routeFallbackSkeleton span { height: 42px; }
-    .routeFallbackSkeleton span:last-child { display: none; }
 
     .commandHeader {
         grid-template-columns: auto minmax(0, 1fr);
@@ -974,11 +845,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .routeSceneSweep,
-    .routeFallbackReticle,
-    .routeFallbackScan,
-    .routeFallbackProgress i,
-    .routeFallbackSkeleton span {
+    .routeSceneSweep {
         animation: none;
     }
 }
@@ -1137,47 +1004,24 @@
     outline-offset: 4px;
 }
 
-.brandLogo {
-    position: relative;
-    width: 42px;
-    height: 42px;
-    display: grid;
-    place-items: center;
-    flex: 0 0 auto;
-}
-
 .brandLogoImage {
-    position: relative;
-    z-index: 1;
-    width: 36px;
-    height: 36px;
+    flex: none;
+    width: 1.22em;
+    height: 1.22em;
     object-fit: contain;
 }
 
-.brandText {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-}
-
 .brand {
-    font-family: var(--font-display, "Space Grotesk", "Verdana", sans-serif);
-    font-size: 19px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.035em;
-    color: var(--ink, #edf3ff);
+    display: inline-block;
+    font: 400 1em/1 "Russo One", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: -.035em;
+    color: #fff8de;
+    white-space: nowrap;
+    transform: skewX(-8deg);
 }
 
-.brandTag {
-    margin: 0;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: rgba(173, 207, 234, 0.7);
-}
+.brand span { color: #ccff16; }
 
 .desktopNav {
     min-width: 0;
@@ -1679,7 +1523,6 @@
 }
 
 @media (max-width: 960px) and (min-width: 821px) {
-    .brandTag,
     .shellIdentityProgress {
         display: none;
     }
@@ -1715,24 +1558,6 @@
 
     .brandCluster {
         min-width: 0;
-    }
-
-    .brandLogo {
-        width: 36px;
-        height: 36px;
-    }
-
-    .brandLogoImage {
-        width: 31px;
-        height: 31px;
-    }
-
-    .brand {
-        font-size: 17px;
-    }
-
-    .brandTag {
-        display: none;
     }
 
     .guestNav {
@@ -1932,7 +1757,6 @@
 /* Keep the wordmark readable alongside the player chip on narrow phones. */
 @media (max-width: 380px) {
     .brandCluster { gap: 6px; }
-    .brandCluster .brand { font-size: var(--ca-type-body); }
     .shellIdentityButton { width: 50vw; }
 }
 

@@ -1,4 +1,5 @@
 import { useState } from "react"
+import toast from "react-hot-toast"
 import { Link, useNavigate } from "react-router-dom"
 
 import AuthInputField from "../components/auth/AuthInputField.jsx"
@@ -63,7 +64,7 @@ function getConfirmPasswordHint(password = "", confirmPassword = "", shouldShowV
   return { text: "Passwords match.", tone: "success" }
 }
 
-export default function SignupPage({ onSignup }) {
+export default function SignupPage({ onSignup, hasGuestProgress }) {
   const navigate = useNavigate()
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
@@ -128,6 +129,7 @@ export default function SignupPage({ onSignup }) {
       }
 
       setSubmitError("")
+      if (hasGuestProgress) toast.success("Guest progress saved to your account.")
       navigate("/game")
     } catch (error) {
       setSubmitError(error?.message || "Unable to create account.")
@@ -139,6 +141,7 @@ export default function SignupPage({ onSignup }) {
   return (
     <AuthArenaArrival mode="signup" name={username}>
       <form onSubmit={handleSubmit} className="authStubForm" noValidate>
+        {hasGuestProgress && <p className="guestAuthNote">Keep your guest scores, coins and XP. Your replays will be public under your new name.</p>}
         <AuthInputField
           label="Username"
           name="username"
@@ -223,6 +226,7 @@ export default function SignupPage({ onSignup }) {
         <Link className="authStubSwitch" to="/login">
           Already playing? <strong>Log in</strong>
         </Link>
+        <Link className="authStubSwitch" to="/guest"><strong>{hasGuestProgress ? "Back to guest play" : "Play as guest"}</strong></Link>
       </form>
     </AuthArenaArrival>
   )

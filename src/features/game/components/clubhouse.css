@@ -73,7 +73,7 @@
   letter-spacing: .04em;
   text-shadow: 0 2px 4px #0d051d;
 }
-.clubhouseBrand { left: 3%; }
+.clubhouseBrand { left: 3%; font-size: calc(1.7 * var(--unit)); }
 .clubhouseMode { right: 3%; }
 .clubhouseBar img { width: 1.55em; height: 1.55em; object-fit: contain; }
 

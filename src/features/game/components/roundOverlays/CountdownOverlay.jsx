@@ -4,6 +4,7 @@ import { usePrefersReducedMotion } from "./gameRoundOverlayMotionHooks.js"
 import "./hotStreakCountdown.css"
 
 export function CountdownOverlay({
+  isGuest = false,
   countdownValue,
   modeId = "normal",
   modeLabel = "Casual",
@@ -39,10 +40,10 @@ export function CountdownOverlay({
 
       {isWaiting || isError ? (
         <div className={`roundTokenStatus ${isError ? "isError" : ""}`} role={isError ? "alert" : undefined}>
-          <span className="roundTokenStatusKicker">{modeLabel} authorization</span>
-          <strong>{isWaiting ? "Securing your round" : "Round not secured"}</strong>
+          <span className="roundTokenStatusKicker">{modeLabel} {isGuest ? "round" : "authorization"}</span>
+          <strong>{isGuest ? (isWaiting ? "Get ready" : "Couldn’t start") : (isWaiting ? "Securing your round" : "Round not secured")}</strong>
           <p>{isWaiting
-            ? "Waiting for a server token. The countdown starts only when the round is verified."
+            ? isGuest ? "Opening the arena…" : "Waiting for a server token. The countdown starts only when the round is verified."
             : (startError || "The server did not issue a round token.")}</p>
           {isWaiting ? <span className="roundTokenProgress" aria-hidden="true" /> : null}
           <div className="roundTokenActions">
@@ -65,7 +66,7 @@ export function CountdownOverlay({
               <i key={step} className={isGoCue || countdownValue <= step ? "isLit" : ""} />
             ))}
           </span>
-          <span className="hotCueHint">{isGoCue ? "Target live" : "Center your aim"}</span>
+          <span className="hotCueHint">{isGoCue ? "Target live" : isGuest ? "Hit it again each time it moves" : "Center your aim"}</span>
           <small>Input locked &middot; <span>{loadoutName}</span></small>
         </div>
       )}

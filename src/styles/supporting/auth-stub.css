@@ -35,6 +35,7 @@
     width: min(1450px, 100%, calc(100dvh * 1.82));
     min-width: min(760px, 100%);
     aspect-ratio: 1.82;
+    min-height: max-content;
     margin: 0 auto;
     container-type: inline-size;
     display: flex;
@@ -130,22 +131,28 @@
 .authStubCard:last-child .authStubFace img { left: -18%; }
 
 /* ---- Wordmark and glints ---------------------------------------------- */
+.guestAuthNote {
+    margin: 0 0 12px;
+    color: var(--stub-ink);
+    font: 600 14px/1.4 "Sora", sans-serif;
+    text-align: center;
+}
+
 .authStubBrand {
     position: relative;
     z-index: 2;
     margin-top: calc(2.2 * var(--u));
-    transform: rotate(-4deg) skew(-7deg);
-    color: var(--stub-milk);
-    font: 400 calc(7.9 * var(--u)) / 1 "Shop Bold", sans-serif;
-    text-transform: uppercase;
-    letter-spacing: calc(-.36 * var(--u));
+    display: flex;
+    align-items: center;
+    gap: .24em;
+    font-size: calc(6.5 * var(--u));
     -webkit-text-stroke: var(--u) var(--stub-ink);
     paint-order: stroke fill;
     text-shadow: 0 calc(.65 * var(--u)) var(--stub-ink), 0 calc(.88 * var(--u)) var(--stub-milk);
     pointer-events: none;
     user-select: none;
 }
-.authStubBrand b { font-weight: 400; color: var(--stub-acid); }
+.authStubBrand .brandLogoImage { filter: drop-shadow(0 .05em .04em var(--stub-ink)); }
 .authStub[data-mode="signup"] .authStubBrand { margin-top: calc(.55 * var(--u)); }
 
 .authStubGlint {
@@ -363,9 +370,9 @@
     .authStubCard { top: 64px; width: 128px; height: 180px; left: 4%; padding: 7px; }
     .authStubCard:last-child { right: 4%; }
     .authStubCard:hover { translate: none; rotate: none; }
-    .authStubBrand { margin-top: 22px; font-size: clamp(44px, 14vw, 60px); -webkit-text-stroke-width: 7px; }
+    .authStubBrand { margin-top: 22px; font-size: clamp(30px, 10.8vw, 60px); -webkit-text-stroke-width: 7px; }
     .authStub[data-mode="signup"] .authStubBrand { margin-top: 22px; }
-    .authStubGlintOne { top: 40px; left: 8%; }
+    .authStubGlintOne { top: 12px; left: 4%; }
     .authStubGlintTwo { top: 210px; bottom: auto; right: 6%; }
     .authStubGlintThree { top: 26px; right: 12%; }
     .authStubTicket,

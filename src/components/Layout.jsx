@@ -89,7 +89,7 @@ export default function Layout({
   const settingsTriggerRef = useRef(null)
   const [settingsOrigin, setSettingsOrigin] = useState(null)
   const currentRoute = getRouteMetadata(pathname)
-  const isGameRoute = currentRoute?.id === "play"
+  const isGameRoute = currentRoute?.id === "play" || currentRoute?.id === "guest"
   const isArmoryRoute = currentRoute?.id === "armory"
   const isLiveRound = shouldCollapseShell(pathname, gamePhase)
   const isSettingsOpen = !isLiveRound

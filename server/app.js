@@ -24,6 +24,8 @@ import {
   verifyAuthToken,
 } from "./auth.js"
 import {
+  createGuest,
+  registerGuest,
   createUser,
   completeUserRound,
   createChallenge,
@@ -185,6 +187,16 @@ function normalizeProgressPayload(body = {}) {
   }
 }
 
+function currentSession(request) {
+  try {
+    return verifyAuthToken(extractCookieToken(request.headers.cookie), JWT_SECRET)
+  } catch {
+    return null
+  }
+}
+
+const guestRoutes = new Set(["/api/auth/me", "/api/round/complete", "/api/round/receipt"])
+
 function requireAuth(request, response, next) {
   const token = extractCookieToken(request.headers.cookie || "")
   if (!token) {
@@ -194,6 +206,9 @@ function requireAuth(request, response, next) {
 
   try {
     const payload = verifyAuthToken(token, JWT_SECRET)
+    if (payload.role === "guest" && !guestRoutes.has(request.route.path)) {
+      return response.status(403).json({ error: "Create an account to use this feature." })
+    }
     request.auth = {
       userId: Number(payload.sub),
       username: payload.username,
@@ -237,6 +252,9 @@ async function seedAdminAccount() {
 app.post("/api/round/receipt", requireAuth, roundRateLimiter, async (request, response) => {
   const { modeId, roundToken } = request.body ?? {}
   const userId = request.auth.userId
+  if (request.auth.role === "guest" && (await findUserById(userId))?.role !== "guest") {
+    return response.status(401).json({ error: "Guest session ended." })
+  }
   const token = verifyRoundToken(roundToken, { userId, modeId }, JWT_SECRET)
   if (!token.valid) return response.status(400).json({ error: token.reason })
   const receipt = await findRoundReceipt(userId, token.roundId)
@@ -253,6 +271,33 @@ app.post("/api/round/receipt", requireAuth, roundRateLimiter, async (request, re
 
 app.get("/api/health", (_request, response) => {
   response.json({ ok: true, revision: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) })
+})
+
+// One tap starts a real Casual round. A page view alone never allocates a user.
+app.post("/api/guest/start", roundRateLimiter, async (request, response, next) => {
+  const session = currentSession(request)
+  if (session && session.role !== "guest") {
+    return response.status(409).json({ error: "Already signed in. Reload to play on your account." })
+  }
+  if (session) {
+    if (request.body?.guestId != null && session.sub !== String(request.body.guestId)) {
+      return response.status(409).json({ error: "Guest session changed. Reload before playing." })
+    }
+    const guest = await findUserById(Number(session.sub))
+    if (guest?.role !== "guest") return response.status(401).json({ error: "Guest session ended. Reload to start again." })
+    request.guest = guest
+    return next()
+  }
+  if (request.body?.guestId) {
+    return response.status(401).json({ error: "Guest session expired. Reload to start again." })
+  }
+  return authRateLimiter(request, response, next)
+}, async (request, response) => {
+  const guest = request.guest ?? await createGuest(Date.now() + AUTH_COOKIE_MAX_AGE_MS)
+  const seed = createRoundSeed()
+  const roundToken = signRoundToken({ userId: guest.id, modeId: "normal", seed }, JWT_SECRET)
+  if (!request.guest) setAuthCookie(response, signAuthToken(guest, JWT_SECRET))
+  response.json({ guestId: guest.id, roundToken, seed })
 })
 
 app.post("/api/auth/signup", authRateLimiter, async (request, response) => {
@@ -287,7 +332,17 @@ app.post("/api/auth/signup", authRateLimiter, async (request, response) => {
       return
     }
     const passwordHash = await bcrypt.hash(password, 12)
-    createdUser = await createUser({ username, passwordHash, role: "player" })
+    if (request.body?.guestId != null) {
+      const session = currentSession(request)
+      if (session?.role === "guest" && session.sub === String(request.body.guestId)) {
+        createdUser = await registerGuest({ id: Number(session.sub), username, passwordHash })
+      }
+      if (!createdUser) {
+        return response.status(409).json({ error: "Guest session ended. Reload to check your progress before signing up." })
+      }
+    } else {
+      createdUser = await createUser({ username, passwordHash, role: "player" })
+    }
   } catch (error) {
     if (error.code === "23505" && ["users_username_key", "users_username_lower_key"].includes(error.constraint)) {
       response.status(409).json({ error: "That username is already taken." })
@@ -320,7 +375,7 @@ app.post("/api/auth/login", authRateLimiter, async (request, response) => {
   }
 
   const user = await findUserByUsername(username)
-  if (!user) {
+  if (!user || user.role === "guest") {
     response.status(401).json({ error: "Invalid username or password." })
     return
   }
@@ -345,7 +400,7 @@ app.post("/api/auth/logout", (_request, response) => {
 
 app.get("/api/auth/me", requireAuth, async (request, response) => {
   const user = await findUserById(request.auth.userId)
-  if (!user) {
+  if (!user || (request.auth.role === "guest" && user.role !== "guest")) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
   }
@@ -354,7 +409,7 @@ app.get("/api/auth/me", requireAuth, async (request, response) => {
     response.json({
       user: {
         id: user.id,
-        username: user.username,
+        username: user.role === "guest" ? "Guest" : user.username,
         role: user.role,
       },
       progress: await findUserProgressByUserId(user.id),
@@ -756,6 +811,9 @@ app.post("/api/round/complete", requireAuth, roundRateLimiter, async (request, r
   }
 
   const { modeId, events, loadoutSnapshot, roundToken, seed: clientSeed, arenaWidth, arenaHeight, drillId } = request.body ?? {}
+  if (request.auth.role === "guest" && (user.role !== "guest" || modeId !== "normal" || !roundToken)) {
+    return response.status(403).json({ error: "Guests can only finish their signed Casual rounds." })
+  }
   const mode = getDifficultyById(String(modeId || ""))
 
   if (!mode || mode.id !== String(modeId || "")) {
@@ -926,7 +984,8 @@ app.post("/api/round/complete", requireAuth, roundRateLimiter, async (request, r
       if (roundSeed !== null && (submittedEvents.length > 0 || roundTokenChallengeId)) {
         replay = await insertRoundReplay({
           userId: user.id,
-          username: user.username,
+          username: user.role === "guest" ? "Guest" : user.username,
+          visibility: user.role === "guest" ? "private" : "public",
           modeId,
           seed: roundSeed,
           events: submittedEvents,
