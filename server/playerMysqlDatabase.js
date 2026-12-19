@@ -14,6 +14,7 @@ import {
 } from "../src/constants/buildWalkthrough.js"
 import { normalizeSeenUnlockPartIds } from "../src/utils/unlockWallUtils.js"
 import { ACHIEVEMENTS } from "../src/game/achievements/achievementsList.js"
+import { REWARD_BY_ACHIEVEMENT } from "../src/game/achievements/rewards.js"
 import { getLevelProgress } from "../src/utils/progressionUtils.js"
 import { isRankedModeEntry } from "../src/utils/gameModeLabelsAndRankedFilters.js"
 import {
@@ -1294,13 +1295,21 @@ async function buildProgressRecord(executor, userId) {
     const frontendItemId = getFrontendItemIdByDbItemId(row.itemType, row.itemId)
     const catalogItem = getCatalogItemById(frontendItemId)
 
-    if (!catalogItem || catalogItem.builtIn || ownedItemIdSet.has(frontendItemId)) {
+    if (!catalogItem || catalogItem.builtIn || catalogItem.achievementId || ownedItemIdSet.has(frontendItemId)) {
       return
     }
 
     ownedItemIdSet.add(frontendItemId)
     ownedItemIds.push(frontendItemId)
   })
+
+  // Saved unlocks grant the same items to returning players without a backfill.
+  for (const { achievementId } of achievementRows) {
+    const reward = REWARD_BY_ACHIEVEMENT[achievementId]
+    if (!reward?.id || ownedItemIdSet.has(reward.id)) continue
+    ownedItemIdSet.add(reward.id)
+    ownedItemIds.push(reward.id)
+  }
 
   const normalizedLoadoutState = normalizeLoadoutState(
     getLevelProgress(toNonNegativeNumber(userRow.xp, DEFAULT_PROGRESS.levelXp)).level,

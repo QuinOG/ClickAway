@@ -1,13 +1,12 @@
+import RankCrest, { RankEndpoints } from "../../../../components/art/RankCrest.jsx"
 import "./hotStreakProgression.css"
 import { Play } from "@phosphor-icons/react"
-import { CrestIcon } from "../../../../components/art/GameIcons.jsx"
 import {
   cancelCelebrationEffects,
   fireConfetti,
 } from "../../../../services/celebrationEffects.js"
 import { motion } from "motion/react"
 import { useEffect, useMemo, useRef } from "react"
-import { getRankImageSrc } from "../../../../utils/rankUtils.js"
 import { useFeedbackPreferences } from "../../../../app/useFeedbackPreferences.js"
 import { FEEDBACK_EVENTS } from "../../../../constants/feedbackEvents.js"
 import { DIFFICULTY_IDS } from "../../../../constants/gameModesConfig.js"
@@ -64,6 +63,9 @@ export default function PromotionModal({
   isPlacementReveal,
   currentRankLabel,
   projectedRankLabel,
+  preview = false,
+  confettiCount = 48,
+  confettiDelay = 640,
   roundRankDelta = null,
   projectedRankProgress = null,
   buttonLabel = "Continue",
@@ -77,7 +79,6 @@ export default function PromotionModal({
 
   const frameVariants = useMemo(() => getFrameVariants(prefersReducedMotion), [prefersReducedMotion])
   const track = getDivisionTrack(projectedRankProgress, projectedRankLabel)
-  const rankImageSrc = getRankImageSrc(projectedRankLabel)
   const showsDelta = !isPlacementReveal && Number.isFinite(Number(roundRankDelta)) && Number(roundRankDelta) > 0
 
   useEffect(() => {
@@ -98,11 +99,11 @@ export default function PromotionModal({
 
   // Confetti burst timed to land when the new rank badge springs in.
   useEffect(() => {
-    if (prefersReducedMotion || !effectivePreferences.flashes) return undefined
+    if (!confettiCount || prefersReducedMotion || !effectivePreferences.flashes) return undefined
 
     const fire = (angle, origin) =>
       fireConfetti({
-        particleCount: 48,
+        particleCount: confettiCount,
         angle,
         spread: 62,
         startVelocity: 44,
@@ -115,13 +116,13 @@ export default function PromotionModal({
     const timeoutId = window.setTimeout(() => {
       fire(70, { x: 0.22, y: 0.46 })
       fire(110, { x: 0.78, y: 0.46 })
-    }, 640)
+    }, confettiDelay)
 
     return () => {
       window.clearTimeout(timeoutId)
       cancelCelebrationEffects()
     }
-  }, [effectivePreferences.flashes, prefersReducedMotion])
+  }, [effectivePreferences.flashes, prefersReducedMotion, confettiCount, confettiDelay])
 
   const summary = isPlacementReveal
     ? [`Your first visible rank is ${projectedRankLabel}`]
@@ -145,9 +146,7 @@ export default function PromotionModal({
         <HotStreakBackdrop
           posterSrc="/art/shop/button-poster.webp"
           showFlash={effectivePreferences.flashes !== false}
-          portrait={rankImageSrc
-            ? <img src={rankImageSrc} alt="" width="220" height="220" decoding="async" />
-            : <CrestIcon tone={getCrestToneFromLabel(projectedRankLabel)} size={220} />}
+          portrait={<RankCrest rank={projectedRankLabel} />}
         />
 
         <div className="hsPanel">
@@ -171,7 +170,9 @@ export default function PromotionModal({
                   {track.toValue ? <span>{track.toValue}</span> : null}
                 </strong>
               </div>
-              <div className="hsBar"><i style={{ "--hs-pct": `${track.percent}%` }} /></div>
+              <RankEndpoints rank={projectedRankProgress}>
+                <div className="hsBar"><i style={{ "--hs-pct": `${track.percent}%` }} /></div>
+              </RankEndpoints>
             </div>
           ) : null}
 
@@ -186,7 +187,7 @@ export default function PromotionModal({
               </button>
             ) : null}
             <button
-              ref={buttonRef}
+              ref={preview ? undefined : buttonRef}
               type="button"
               className="hsButton isPrimary"
               onClick={onContinue}

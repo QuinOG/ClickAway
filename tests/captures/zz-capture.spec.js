@@ -84,7 +84,7 @@ test("council capture: gameplay loop + armory", async ({ browser }) => {
     await ranked.waitForTimeout(3800)
     await hitTargets(ranked, 30, 90)
     await ranked.waitForTimeout(15_000)
-    await ranked.getByRole("button", { name: /Reveal Rank/i }).click({ timeout: 4000 })
+    await ranked.getByRole("heading", { name: /Rank up!|Rank revealed!/i }).waitFor({ timeout: 20000 })
     await ranked.waitForTimeout(2500)
     await shot(ranked, "loop-rank-up")
     await ranked.context().close()

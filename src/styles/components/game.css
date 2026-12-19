@@ -499,10 +499,6 @@
     outline: none;
 }
 
-.bigCircleButton:not(:disabled) {
-    animation: targetSpawnCalibrate 120ms cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-
 .targetSkinProbe {
     position: absolute;
     width: 1px;
@@ -2143,7 +2139,7 @@ html[data-flashes="reduced"] .clickFeedbackLocus {
     --arena-saturation: 1.22;
 }
 
-.gameScreen.isShaking .arena {
+.gameScreen.isShaking .arenaStage {
     animation: comboShake 0.26s ease-in-out;
 }
 
@@ -2153,7 +2149,7 @@ html[data-flashes="reduced"] .clickFeedbackLocus {
     .timerText,
     .hudStreakValue,
     .hudComboValue,
-    .gameScreen.isShaking .arena,
+    .gameScreen.isShaking .arenaStage,
     .gameOverPromotionCard,
     .rewardsCard,
     .modeCard,

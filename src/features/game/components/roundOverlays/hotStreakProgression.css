@@ -378,6 +378,13 @@
 .hsScene .hsTitle { animation: hsPop 410ms var(--hs-ease) 340ms both; }
 .hsScene .hsScore { animation: hsPop 430ms var(--hs-ease) 520ms both; }
 .hsScene .hsTrack { animation: hsRise 300ms var(--hs-ease) 840ms both; }
+.hsScene.isRank .hsPortrait > .rankCrestArt { animation: crestReveal 730ms 100ms both; }
+@keyframes crestReveal {
+  0% { opacity: 0; transform: scale(.3) rotate(-18deg); }
+  52% { opacity: 1; transform: scale(1.18) rotate(5deg); }
+  76% { transform: scale(.95) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
 .hsScene.isRank .hsBar i { animation: hsFill 820ms var(--hs-ease) 990ms both; }
 .hsScene .hsStats { animation: hsRise 320ms var(--hs-ease) 1000ms both; }
 .hsScene .hsSummary { animation: hsRise 350ms var(--hs-ease) 1140ms both; }

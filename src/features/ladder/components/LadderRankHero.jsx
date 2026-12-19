@@ -1,5 +1,6 @@
+import RankCrest, { RankEndpoints } from "../../../components/art/RankCrest.jsx"
 import TierBadge from "../../../components/TierBadge.jsx"
-import { getRankImageSrc, PLACEMENT_MATCH_COUNT } from "../../../utils/rankUtils.js"
+import { PLACEMENT_MATCH_COUNT } from "../../../utils/rankUtils.js"
 import { getSeasonRewardTier } from "../../../utils/seasonUtils.js"
 import { formatNumericValue, getClimbProgress } from "../ladderFormat.jsx"
 
@@ -90,7 +91,7 @@ export default function LadderRankHero({
       aria-label="Your leaderboard standing"
     >
       <div className="ladderMixArt ladderMixHeroArt" aria-hidden="true">
-        <img className="ladderMixRankCrest" src={getRankImageSrc(tierLabel) || "/art/ranks/unranked.png"} alt="" />
+        <RankCrest className="ladderMixRankCrest" rank={tierLabel} />
       </div>
       <div className="ladderMixHeroBody">
         <p className="ladderMixHeroSpot">
@@ -105,17 +106,19 @@ export default function LadderRankHero({
         <p className="ladderMixHeroRating">
           <big>{formatNumericValue(currentRankProgress?.mmr)}</big> Rating
         </p>
-        <div
-          className="ladderMixProgress"
-          role="progressbar"
-          aria-label="Progress to next division"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(climb.percent)}
-          aria-valuetext={climb.text}
-        >
-          <span style={{ width: `${climb.percent}%` }} />
-        </div>
+        <RankEndpoints rank={currentRankProgress}>
+          <div
+            className="ladderMixProgress"
+            role="progressbar"
+            aria-label="Progress to next division"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(climb.percent)}
+            aria-valuetext={climb.text}
+          >
+            <span style={{ width: `${climb.percent}%` }} />
+          </div>
+        </RankEndpoints>
         <p className="ladderMixHeroClimb">{climb.text}</p>
       </div>
 

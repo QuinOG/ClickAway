@@ -86,7 +86,7 @@ test(`one-scene capture: ${SCENE}`, async ({ browser }) => {
     await page.waitForTimeout(3800)
     await hitTargets(page, 30, 90)
     await page.waitForTimeout(15_000)
-    await page.getByRole("button", { name: /Reveal Rank/i }).click({ timeout: 4000 })
+    await page.getByRole("heading", { name: /Rank up!|Rank revealed!/i }).waitFor({ timeout: 20000 })
     await page.waitForTimeout(2500)
     await page.screenshot({ path: SHOT })
   } else if (SCENE === "results" || SCENE === "miss") {

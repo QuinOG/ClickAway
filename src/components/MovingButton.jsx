@@ -19,6 +19,7 @@ export default function MovingButton({
   label = "Click",
   labelFontSize,
   skinClass = "skin-default",
+  streak = 0,
   skinImageSrc = "",
   skinImageScale = 100,
 }) {
@@ -33,6 +34,7 @@ export default function MovingButton({
 
   return (
     <button
+      data-charge={showImage && !isGold && skinClass === "skin-mastery" ? (streak >= 10 ? 10 : streak >= 5 ? 5 : 0) : undefined}
       className={`bigCircleButton ${skinClassName} ${isGold ? "isGoldTarget" : ""} ${showImage ? "hasImage" : ""} ${imageFailed ? "imageFallback" : ""}`}
       style={getButtonInlineStyle({
         style,

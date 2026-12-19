@@ -55,7 +55,7 @@ test("run 5 Deadeye crest and reward appear for top-ranked players", async () =>
   show()
   await screen.findByRole("list", { name: /Ladder sorted/ })
   expect(document.querySelector('.leaderboardPodiumCrest img').getAttribute("src")).toBe("/art/ranks/deadeye.png")
-  expect(document.querySelector('.ladderPlayerHoverCard .profileHoverRankIcon').getAttribute("src")).toBe("/art/ranks/deadeye.png")
+  expect(document.querySelector('.ladderPlayerHoverCard .profileHoverRankIcon img').getAttribute("src")).toBe("/art/ranks/deadeye.png")
   const panel = screen.getByRole("region", { name: "Your leaderboard standing" })
   expect(within(within(panel).getByText("Reward").closest("article")).getByText("Deadeye")).toBeTruthy()
 })

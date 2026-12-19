@@ -1,3 +1,5 @@
+import { ACHIEVEMENT_REWARDS } from "../game/achievements/rewards.js"
+
 function createButtonSkinItem({
   id,
   name,
@@ -341,13 +343,19 @@ export const SHOP_CATEGORIES = [
   },
 ]
 
+// Append after pricing. New rewards must never change the cost of shop items.
+for (const category of SHOP_CATEGORIES) {
+  category.items.push(...ACHIEVEMENT_REWARDS.filter(item => item.type === category.items[0].type))
+}
+
 export const SHOP_ITEMS = SHOP_CATEGORIES.flatMap((category) => category.items)
 
 export const PILOT_PORTRAIT_ITEMS = SHOP_ITEMS.filter((item) => item.pilotVariantOf === PILOT_PORTRAIT_ITEM_ID)
 
 /** Items that get their own sticker on the shop shelf (pilot picks live inside Pilot Portrait). */
-export function isShopShelfItem(item) {
-  return Boolean(item) && !item.pilotVariantOf
+export function isShopShelfItem(item, ownedIds = []) {
+  return Boolean(item) && !item.pilotVariantOf &&
+    (!item.achievementId || (Array.isArray(ownedIds) && ownedIds.includes(item.id)))
 }
 
 export const SHOP_ITEMS_BY_ID = Object.fromEntries(

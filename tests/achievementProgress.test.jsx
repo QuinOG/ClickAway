@@ -1,9 +1,18 @@
 import { render, screen } from "@testing-library/react"
 import { expect, test } from "vitest"
+import { ACHIEVEMENT_REWARDS } from "../src/game/achievements/rewards.js"
 import AchievementTile from "../src/components/achievements/AchievementTile.jsx"
 import { evaluateAchievements } from "../src/game/achievements/evaluateAchievements.js"
 
-test("persisted medals retain their full progress ring and bar without current metrics", () => {
+test("every achievement has a distinct equippable reward and original art", () => {
+  const goals = evaluateAchievements({})
+  expect(ACHIEVEMENT_REWARDS.map(item => item.achievementId).sort()).toEqual(goals.map(goal => goal.id).sort())
+  for (const key of ["dbId", "id", "imageSrc"]) {
+    expect(new Set(ACHIEVEMENT_REWARDS.map(item => item[key])).size).toBe(goals.length)
+  }
+})
+
+test("persisted medals retain their full progress bar without current metrics", () => {
   const achievement = evaluateAchievements({}, { persistedUnlockedIds: ["easy-rounds-1"] })
     .find((item) => item.id === "easy-rounds-1")
   const { container } = render(<AchievementTile achievement={achievement} />)

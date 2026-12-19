@@ -72,7 +72,7 @@ test("app capture", async ({ browser }) => {
     await page.waitForTimeout(3900)
     for (let i = 0; i < 14; i++) { await page.locator(".arena .bigCircleButton").first().click({ force: true, timeout: 1000 }).catch(() => {}); await page.waitForTimeout(110) }
     await page.keyboard.press("g"); await page.waitForTimeout(2600)
-    await page.getByRole("button", { name: /Reveal Rank/i }).click({ timeout: 4000 })
+    await page.getByRole("heading", { name: /Rank up!|Rank revealed!/i }).waitFor({ timeout: 20000 })
     await page.waitForTimeout(2400)
     n = 12
     await shot(page, "rankup", { fullPage: false })

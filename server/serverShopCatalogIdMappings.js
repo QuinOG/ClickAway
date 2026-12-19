@@ -63,7 +63,7 @@ const SHOP_ITEM_DB_MAP = Object.fromEntries(
   SHOP_CATEGORIES.flatMap((category) =>
     category.items.map((item) => {
       const categoryConfig = CATEGORY_CONFIG_BY_TYPE[item.type]
-      const dbItemId = MYSQL_ITEM_IDS_BY_FRONTEND_ID[item.id]
+      const dbItemId = item.achievementId ? item.dbId : MYSQL_ITEM_IDS_BY_FRONTEND_ID[item.id]
 
       if (!categoryConfig) {
         throw new Error(`Missing category config for "${item.type}".`)

@@ -15,10 +15,11 @@ import "../features/shop/stickerShop.css"
 
 const SHOP_ITEMS = SHOP_CATEGORIES.flatMap((category) => category.items)
 // The five pilot picks sit inside the Pilot Portrait card, so they are not stickers of their own.
-const SHELF_ITEMS_BY_CATEGORY = Object.fromEntries(
-  SHOP_CATEGORIES.map((category) => [category.id, category.items.filter(isShopShelfItem)])
-)
-const SHELF_ITEM_COUNT = Object.values(SHELF_ITEMS_BY_CATEGORY).reduce((sum, items) => sum + items.length, 0)
+function getShelves(ownedIds) {
+  return Object.fromEntries(SHOP_CATEGORIES.map(category => [
+    category.id, category.items.filter(item => isShopShelfItem(item, ownedIds)),
+  ]))
+}
 const TAB_LABELS = {
   button_skins: "Button skins",
   arena_themes: "Arenas",
@@ -74,8 +75,15 @@ function ShopPageContent({
   const fromPlay = locationState?.returnTo === "/game" && !openedForPortraits
   const playRoute = locationState?.recordingDuel ? "/game?recordDuel=1" : "/game"
   const showReturn = fromPlay || openedForPortraits || locationState?.returnTo === "/profile"
-  const [activeCategoryId, setActiveCategoryId] = useState(openedForPortraits ? "profile_images" : fromPlay ? "button_skins" : SHOP_CATEGORIES[0].id)
-  const [selectedIds, setSelectedIds] = useState(() => fromPlay ? { ...INITIAL_SELECTION, button_skins: equippedButtonSkinId } : INITIAL_SELECTION)
+  const shelves = useMemo(() => getShelves(ownedItems), [ownedItems])
+  const shelfCount = Object.values(shelves).reduce((sum, items) => sum + items.length, 0)
+  const reward = SHOP_ITEMS_BY_ID[locationState?.rewardId]
+  const rewardCategory = reward?.achievementId && ownedItems.includes(reward.id) ? CATEGORY_BY_TYPE[reward.type] : null
+  const [activeCategoryId, setActiveCategoryId] = useState(rewardCategory ?? (openedForPortraits ? "profile_images" : "button_skins"))
+  const [selectedIds, setSelectedIds] = useState(() => {
+    if (rewardCategory) return { ...INITIAL_SELECTION, [rewardCategory]: reward.id }
+    return fromPlay ? { ...INITIAL_SELECTION, button_skins: equippedButtonSkinId } : INITIAL_SELECTION
+  })
   const [ownedOnly, setOwnedOnly] = useState(false)
   const [pendingItemId, setPendingItemId] = useState(null)
   const [actionFeedback, setActionFeedback] = useState(null)
@@ -105,17 +113,17 @@ function ShopPageContent({
   })
 
   const categoryOwnedCounts = useMemo(
-    () => Object.fromEntries(SHOP_CATEGORIES.map((category) => [category.id, getOwnedCount(SHELF_ITEMS_BY_CATEGORY[category.id], ownedItems)])),
-    [ownedItems]
+    () => Object.fromEntries(SHOP_CATEGORIES.map((category) => [category.id, getOwnedCount(shelves[category.id], ownedItems)])),
+    [ownedItems, shelves]
   )
   const totalOwnedCount = Object.values(categoryOwnedCounts).reduce((sum, count) => sum + count, 0)
   const tabs = SHOP_CATEGORIES.map((category) => ({
     id: category.id,
     label: TAB_LABELS[category.id] ?? category.title,
-    itemCount: SHELF_ITEMS_BY_CATEGORY[category.id].length,
+    itemCount: shelves[category.id].length,
     ownedCount: categoryOwnedCounts[category.id] ?? 0,
   }))
-  const visibleItems = SHELF_ITEMS_BY_CATEGORY[activeCategory.id].filter((item) => !ownedOnly || isShopItemOwned(item, ownedItems))
+  const visibleItems = shelves[activeCategory.id].filter((item) => !ownedOnly || isShopItemOwned(item, ownedItems))
 
   // Bring the chosen sticker into the shelf's own scroll area without moving the page.
   useLayoutEffect(() => {
@@ -148,7 +156,7 @@ function ShopPageContent({
     setOwnedOnly(nextOwnedOnly)
     // Keep the poster on something the filtered shelf still shows.
     if (nextOwnedOnly && !selectedItemStatus.isOwned) {
-      const nextVisibleItems = SHELF_ITEMS_BY_CATEGORY[activeCategory.id].filter((item) => isShopItemOwned(item, ownedItems))
+      const nextVisibleItems = shelves[activeCategory.id].filter((item) => isShopItemOwned(item, ownedItems))
       const fallbackOwnedItem = (equippedItem && isShopItemOwned(equippedItem, ownedItems))
         ? equippedItem
         : nextVisibleItems[0] ?? null
@@ -271,7 +279,7 @@ function ShopPageContent({
         <div className="stickerTitle">
           <h1 id="shop-title"><span className="uiVisuallyHidden">Cosmetic</span> shop</h1>
           <div className="stickerProgress">
-            <span><b>{totalOwnedCount} / {SHELF_ITEM_COUNT}</b> owned</span>
+            <span><b>{totalOwnedCount} / {shelfCount}</b> owned</span>
             <label className="stickerFilter">
               <input type="checkbox" checked={ownedOnly} onChange={handleOwnedOnlyChange} />
               <i aria-hidden="true" />

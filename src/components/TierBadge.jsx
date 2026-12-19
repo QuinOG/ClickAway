@@ -1,3 +1,4 @@
+import RankCrest from "../components/art/RankCrest.jsx"
 import { getRankAppearanceId, getRankImageSrc } from "../utils/rankUtils.js"
 
 export default function TierBadge({
@@ -11,7 +12,7 @@ export default function TierBadge({
 
   return (
     <span className={resolvedClassName}>
-      {rankImageSrc ? <img src={rankImageSrc} alt="" className="tierBadgeIcon" width="128" height="128" loading="lazy" decoding="async" /> : null}
+      {rankImageSrc ? <RankCrest rank={normalizedLabel} className="tierBadgeIcon" /> : null}
       <span>{normalizedLabel}</span>
     </span>
   )

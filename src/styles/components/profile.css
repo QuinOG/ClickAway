@@ -133,7 +133,7 @@
 
 .profilePageCenter :is(a, button):focus-visible { outline: 2px solid #ceff12; outline-offset: 3px; }
 
-/* Achievement constellation keeps its tabs and carousel; the frame matches the card. */
+/* Achievement collection */
 .profileAchievementsSection { min-width: 0; padding: 32px clamp(16px, 4cqw, 48px); background: radial-gradient(ellipse at 85% 0, #3f124d, transparent 62%), linear-gradient(115deg, #260d36, #100619); border-top: 4px solid #ceff12; scroll-margin-top: 20px; }
 .profileAchievementsSection .profileStatsSectionTitle { margin: 0; color: #fff7dc; font: 400 30px/1.18 var(--cs-marker); transform: rotate(-2deg); text-shadow: 3px 4px #10041c; }
 .profileAchievementsSection .achievementHeaderRow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-bottom: 18px; }

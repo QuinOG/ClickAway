@@ -27,6 +27,7 @@ import ProtectedRoute from "./components/routing/ProtectedRoute.jsx"
 import LoginPage from "./pages/LoginPage.jsx"
 
 const SignupPage = lazy(() => import("./pages/SignupPage.jsx"))
+const DevPage = lazy(() => import("./pages/DevPage.jsx"))
 const GamePage = lazy(() => loadRouteModule(APP_ROUTE.PLAY))
 const HelpPage = lazy(() => loadRouteModule(APP_ROUTE.HELP))
 const HistoryPage = lazy(() => loadRouteModule(APP_ROUTE.HISTORY))
@@ -66,6 +67,7 @@ export default function App() {
   const [gamePhase, setGamePhase] = useState(ROUND_PHASE.READY)
   const {
     // auth + identity
+    isAdmin,
     isAuthed,
     setIsAuthed,
     playerUserId,
@@ -226,6 +228,7 @@ export default function App() {
       <Route
         element={
           <Layout
+            isAdmin={isAuthed && isAdmin}
             isAuthed={isAuthed}
             onLogout={handleLogout}
             coins={coins}
@@ -456,11 +459,15 @@ export default function App() {
                 equippedProfileImage={equippedProfileImage}
                 achievementStats={achievementStats}
                 persistedAchievementIds={unlockedAchievementIds}
+                ownedItemIds={ownedItemIds}
+                equippedButtonSkinId={equippedButtonSkinId}
+                onEquip={handleEquip}
               />
             </ProtectedRoute>
           }
         />
 
+        {isAuthed && isAdmin && <Route path="/dev" element={<DevPage />} />}
         {UiKitPage ? <Route path="/__ui-kit" element={<UiKitPage />} /> : null}
       </Route>
 

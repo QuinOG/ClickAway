@@ -6,6 +6,17 @@ import MovingButton from "../src/components/MovingButton.jsx"
 import ClickFeedbackLayer from "../src/features/game/components/ClickFeedbackLayer.jsx"
 import PowerupTray from "../src/features/game/components/PowerupTray.jsx"
 
+test("mastery colors follow streaks and never obscure the gold target", () => {
+  const props = { skinClass: "skin-mastery", skinImageSrc: "/skins/rewards/prism.webp" }
+  const { rerender, container } = render(<MovingButton {...props} />)
+  for (const [streak, charge] of [[4, "0"], [5, "5"], [10, "10"], [0, "0"]]) {
+    rerender(<MovingButton {...props} streak={streak} />)
+    expect(container.querySelector("button").dataset.charge).toBe(charge)
+  }
+  rerender(<MovingButton {...props} isGold streak={10} />)
+  expect(container.querySelector("button").dataset.charge).toBeUndefined()
+})
+
 const powerupSlots = [
   {
     id: "time_boost",
@@ -36,7 +47,7 @@ const powerupSlots = [
 ]
 
 describe("Phase 3 game feedback", () => {
-  test("renders click outcomes as distinct, non-announced locus cues", () => {
+  test("replaces previous hits and milestones instead of covering the next target", () => {
     const { container } = render(
       <ClickFeedbackLayer
         clickFeedbackItems={[
@@ -47,10 +58,10 @@ describe("Phase 3 game feedback", () => {
       />
     )
 
-    expect(container.querySelector(".clickFeedback.hit.comboHit .clickFeedbackLocus")).not.toBeNull()
-    expect(container.querySelector(".clickFeedback.guarded .clickFeedbackLocus")).not.toBeNull()
-    expect(container.querySelector(".clickFeedback.streakBreak .clickFeedbackLocus")).not.toBeNull()
-    expect(container.querySelector(".clickFeedbackLayer").getAttribute("aria-hidden")).toBe("true")
+    const readout = container.querySelector(".arenaReadout")
+    expect(readout.textContent).toBe("Streak broken")
+    expect(readout.getAttribute("aria-hidden")).toBe("true")
+    expect(container.querySelector(".clickFeedbackLocus")).toBeNull()
   })
 
   test("uses native hotbar buttons with click, Space, shortcuts, and disabled semantics", async () => {

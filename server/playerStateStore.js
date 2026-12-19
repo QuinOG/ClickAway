@@ -58,6 +58,9 @@ export function createPlayerStateStore() {
 
     async purchaseItem({ user, itemId }) {
       const mappedItem = resolveMappedItemOrThrow(itemId)
+      if (mappedItem.catalogItem.achievementId) {
+        throw new PlayerStateError(400, "Earn this cosmetic through Achievements.")
+      }
       if (mappedItem.builtIn) {
         throw new PlayerStateError(400, "Built-in items cannot be purchased.")
       }
@@ -134,7 +137,14 @@ export function createPlayerStateStore() {
           throw new PlayerStateError(404, "Player state was not found.")
         }
 
-        if (!mappedItem.builtIn) {
+        const achievementId = mappedItem.catalogItem.achievementId
+        if (achievementId) {
+          const [earned] = await connection.query(
+            "SELECT 1 FROM user_achievement_progress WHERE user_id = ? AND achievement_id = ? LIMIT 1",
+            [user.id, achievementId]
+          )
+          if (!earned.length) throw new PlayerStateError(403, "Achievement not earned yet.")
+        } else if (!mappedItem.builtIn) {
           const [ownedRows] = await connection.query(
             `SELECT 1
              FROM user_collection

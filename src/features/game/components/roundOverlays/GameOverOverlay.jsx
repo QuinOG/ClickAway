@@ -9,6 +9,7 @@ import { UNLOCK_WALL_PARTS } from "../../../../utils/unlockWallUtils.js"
 import { getRequiredXpForLevel } from "../../../../utils/progressionUtils.js"
 import { getNextRoundGoal } from "../../../../utils/nextRoundGoal.js"
 import { ACHIEVEMENTS } from "../../../../game/achievements/achievementsList.js"
+import { REWARD_BY_ACHIEVEMENT } from "../../../../game/achievements/rewards.js"
 import { formatRoundTime } from "../../../../utils/roundTime.js"
 import { SHOP_ITEMS } from "../../../../constants/shopCatalog.js"
 import { getNewlyAffordableShopItem } from "../../../../utils/shopUtils.js"
@@ -151,6 +152,7 @@ export function GameOverOverlay({
   roundDailyBonusXp = 0,
   roundDailyGoals = null,
   dailyGoals = null,
+  preview = false,
   roundRankDelta = 0,
   rankEventLabel = null,
   placementLabel = null,
@@ -238,7 +240,8 @@ export function GameOverOverlay({
   const stats = getPerformanceStats({ accuracy, bestStreak, avgReactionMs, bestReactionMs, score, bestScore })
   const performance = stats.filter(stat => stat.rating != null)
   const grade = getRoundGrade(performance.reduce((sum, stat) => sum + stat.rating, 0) / performance.length)
-  const achievements = ACHIEVEMENTS.filter(item => newAchievementIds.includes(item.id))
+  const achievements = ACHIEVEMENTS.filter(item => newAchievementIds.includes(item.id) && ownedItemIds?.includes(REWARD_BY_ACHIEVEMENT[item.id].id))
+    .reverse()
   const firstScore = isRoundSaved && verified && !drillGoal && !isDuel && !bestScore && score > 0
   const closeToThreshold = allowsRankProgression && !placementLabel && hits >= 14 && hits / (hits + misses) >= 0.85 && hits / (hits + misses) < 0.9
   const coaching = isRoundSaved && verified && (closeToThreshold ? "Reach 90% accuracy for a better rating bonus." : suggestedDrill && allowsRankProgression ? "Try " + suggestedDrill + " in Practice." : null)
@@ -335,12 +338,18 @@ export function GameOverOverlay({
         <div className="hsrActions gameOverActions">
           <div className={`hsrButtons ${hasSecondaryAction ? "hasSecondary" : ""}`}>
             {hasSecondaryAction ? <button className="hsrButton hsrButtonGhost resultSecondary" type="button" onClick={onSecondaryAction}>{secondaryActionLabel}</button> : null}
-            <button ref={primaryActionRef} className="hsrButton hsrButtonPrimary" type="button" onClick={onPrimaryAction}><span className="hsrPlayGlyph" aria-hidden="true">▶</span>{primaryActionLabel}</button>
+            <button ref={preview ? undefined : primaryActionRef} className="hsrButton hsrButtonPrimary" type="button" onClick={onPrimaryAction}><span className="hsrPlayGlyph" aria-hidden="true">▶</span>{primaryActionLabel}</button>
           </div>
           {isRoundSaved && achievements.length > 0 ? (
             <details className="hsrAchievements">
-              <summary>{achievements.length === 1 ? "1 achievement unlocked" : achievements.length + " achievements unlocked"}</summary>
-              <ul>{achievements.map(item => <li key={item.id}>{item.title}</li>)}</ul>
+              <summary>{REWARD_BY_ACHIEVEMENT[achievements[0].id].name} unlocked{achievements.length > 1 && " +" + (achievements.length - 1)}</summary>
+              <ul>{achievements.map(item => {
+                const prize = REWARD_BY_ACHIEVEMENT[item.id]
+                return <li key={item.id}><Link to="/shop" state={{ rewardId: prize.id, returnTo: "/game" }}>
+                  <img src={prize.imageSrc} width="36" height="36" alt="" />
+                  {item.title} · View {prize.name} ›
+                </Link></li>
+              })}</ul>
             </details>
           ) : null}
           <div className="hsrMeta resultFooter">

@@ -304,6 +304,7 @@ export default function RewardsModal({
   playerXpToNextLevel = 0,
   roundXpEarned = 0,
   roundCoinsEarned = 0,
+  preview = false,
   roundRankDelta = 0,
   previousRankProgress = {},
   projectedRankProgress = {},
@@ -565,7 +566,7 @@ export default function RewardsModal({
               </button>
             ) : null}
             <button
-              ref={buttonRef}
+              ref={preview ? undefined : buttonRef}
               type="button"
               className="hsButton isPrimary"
               onClick={onContinue}

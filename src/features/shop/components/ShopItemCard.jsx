@@ -58,7 +58,7 @@ export default function ShopItemCard({
         {!isDefault && (
           <span aria-hidden="true" className="stickerStatus">
             {state === "equipped" ? <em>✓ Equipped</em>
-              : state === "owned" ? <em className="isOwned">Owned</em>
+              : state === "owned" ? <em className="isOwned">{item.achievementId ? "Earned" : "Owned"}</em>
                 : <CoinAmount value={item.cost} />}
           </span>
         )}

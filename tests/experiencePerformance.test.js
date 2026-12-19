@@ -31,14 +31,13 @@ test("idle route scheduling is cancellable", () => {
   assert.equal(cancelledHandle, 42)
 })
 
-test("cosmetic art is one lightweight illustrated PNG set", () => {
+test("cosmetic art is lightweight and uses local illustrated assets", () => {
   const imageSources = SHOP_CATEGORIES.flatMap((category) => category.items)
-    .map((item) => item.imageSrc)
-    .filter(Boolean)
+    .filter(item => item.imageSrc)
 
   assert.ok(imageSources.length >= 20, "catalog should reference the illustrated set")
-  imageSources.forEach((source) => {
-    assert.match(source, /^\/skins\/[a-z]+\.png$/, `${source} should come from the illustrated /skins set`)
+  imageSources.forEach(({ imageSrc: source, achievementId }) => {
+    assert.match(source, achievementId ? /^\/skins\/rewards\/[a-z]+\.webp$/ : /^\/skins\/[a-z]+\.png$/, `${source} should come from the illustrated /skins set`)
     const file = new URL(`../public${source}`, import.meta.url)
     assert.ok(existsSync(file), `${source} should exist`)
     assert.ok(statSync(file).size < 81920, `${source} should stay under 80KB`)

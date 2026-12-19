@@ -101,12 +101,13 @@ export function GameOverFlow({
 
   // Only reveal a promotion the server confirmed: before the save finishes the
   // rank is an estimate, and a failed save awarded nothing.
-  const showPromotion = roundSaveStatus === "saved" && (isPromotion || isPlacementReveal)
+  const showPromotion = roundSaveStatus === "saved" && verified !== false &&
+    projectedRankLabel !== "Unranked" && (isPromotion || isPlacementReveal)
   const showRewards = allowsCoinRewards || allowsLevelProgression || allowsRankProgression
 
-  // Performance always lands first. Economy and promotion calculations are
-  // unchanged; this only gives every outcome the same readable reveal order.
-  const [activePhase, setActivePhase] = useState("summary")
+  // Follow the save until the player leaves the reveal, including late confirmations.
+  const [phase, setActivePhase] = useState("initial")
+  const activePhase = phase === "initial" ? (showPromotion ? "promotion" : "summary") : phase
 
   const advanceTo = (phase) => () => setActivePhase(phase)
 
@@ -120,7 +121,7 @@ export function GameOverFlow({
     completedChallenge,
     drillGoal,
     atInputLimit,
-    rankEventLabel: isPromotion ? `Rank up: ${projectedRankLabel}` : null,
+    rankEventLabel: showPromotion && isPromotion ? `Rank up: ${projectedRankLabel}` : null,
     score,
     hits,
     bullseyes,
@@ -162,8 +163,8 @@ export function GameOverFlow({
     playerXpToNextLevel,
     playerCoins: allowsCoinRewards ? playerCoins : null,
     ownedItemIds,
-    secondaryActionLabel: showPromotion ? "Reveal Rank" : isDuel ? "Play solo" : guidedPractice || rankedWarmup ? "Retry" : onChooseMode ? "Change Mode" : null,
-    onSecondaryAction: showPromotion ? advanceTo("promotion") : isDuel || guidedPractice || rankedWarmup ? onRematch : onChooseMode,
+    secondaryActionLabel: isDuel ? "Play solo" : guidedPractice || rankedWarmup ? "Retry" : onChooseMode ? "Change Mode" : null,
+    onSecondaryAction: isDuel || guidedPractice || rankedWarmup ? onRematch : onChooseMode,
     primaryActionLabel: isDuel ? "Back to Duels" : rankedWarmup ? "Return to Ranked" : guidedPractice ? "Try Casual" : drillGoal ? "Retry drill" : "Play Again",
     onPrimaryAction: isDuel ? onBackToDuels : rankedWarmup ? onChooseMode : guidedPractice ? onStartCasual : onRematch ?? onPlayAgain,
   }
@@ -195,8 +196,8 @@ export function GameOverFlow({
             projectedRankLabel={projectedRankLabel}
             roundRankDelta={roundRankDelta}
             projectedRankProgress={projectedRankProgress}
-            buttonLabel={summaryProps.primaryActionLabel}
-            onContinue={summaryProps.onPrimaryAction}
+            buttonLabel="View Results"
+            onContinue={advanceTo("summary")}
             secondaryLabel={showRewards ? "View Rewards" : null}
             onSecondary={showRewards ? advanceTo("rewards") : null}
           />

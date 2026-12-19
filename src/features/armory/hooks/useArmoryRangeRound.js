@@ -567,6 +567,7 @@ export function useArmoryRangeRound({
       activeEffect: activatedPowerup?.durationMs > 0 ? activatedPowerup.effectType : null,
       arenaRef,
       logicalDimensions,
+      targetGeometry: { position: buttonPosition, buttonSize },
       onArenaClick: handleArenaClick,
       buttonStyle: {
         width: `${buttonSize}px`,
@@ -578,6 +579,7 @@ export function useArmoryRangeRound({
       isButtonDisabled: !isPlaying,
       isGold: goldRemainingMs > 0,
       goldRemainingMs,
+      streak,
       buttonLabel: getButtonLabel(buttonSize),
       buttonLabelFontSize: getButtonLabelFontSize(buttonSize),
       clickFeedbackItems,

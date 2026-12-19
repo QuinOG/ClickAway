@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react"
-import { measurePlayfield } from "../../../game/engine/roundPlayfield.js"
+import { isPointOnButtonForHit } from "../../../game/engine/roundGeometry.js"
+import { mapPlayfieldClick, measurePlayfield } from "../../../game/engine/roundPlayfield.js"
 import MovingButton from "../../../components/MovingButton.jsx"
 import ArenaWorldArt from "../../../components/art/ArenaWorldArt.jsx"
 import ClickFeedbackLayer from "./ClickFeedbackLayer.jsx"
@@ -12,11 +13,13 @@ export default function GameArena({
   arenaThemeClass,
   onArenaClick,
   buttonStyle,
+  targetGeometry,
   isGold = false,
   onButtonClick,
   isButtonDisabled,
   buttonLabel,
   buttonLabelFontSize,
+  streak = 0,
   buttonSkinClass,
   buttonSkinImageSrc,
   buttonSkinImageScale,
@@ -34,7 +37,18 @@ export default function GameArena({
   const handlePress = (event) => {
     if (event.button !== 0 || event.isPrimary === false || isButtonDisabled || !isTargetVisible) return
     const button = event.target.closest("button")
-    if (button?.classList.contains("bigCircleButton")) onButtonClick?.(event)
+    if (button?.classList.contains("bigCircleButton")) {
+      // Browsers can retarget a nearby touch to the button. Check the same
+      // logical coordinates the replay validator will receive before scoring.
+      if (event.pointerType === "touch" && targetGeometry) {
+        const point = mapPlayfieldClick(event, arenaRef.current, logicalDimensions, bottomReserve)
+        if (point && !isPointOnButtonForHit(point.x, point.y, targetGeometry.position, targetGeometry.buttonSize)) {
+          onArenaClick?.(event)
+          return
+        }
+      }
+      onButtonClick?.(event)
+    }
     else if (!button && !event.target.closest("a, input, [role=dialog]")) onArenaClick?.(event)
   }
   useLayoutEffect(() => {
@@ -66,7 +80,6 @@ export default function GameArena({
         <span className="arenaFloor" />
         <span className="arenaHeatGlow" />
         <span className="arenaGameplayBackdrop" />
-        <span className="arenaStreakMark" />
         {isFinalSeconds ? (
           <span key={`final-${finalSeconds}`} className="arenaFinalCount">{finalSeconds}</span>
         ) : null}
@@ -75,6 +88,7 @@ export default function GameArena({
         <span className="arenaCorner isBL" />
         <span className="arenaCorner isBR" />
       </div>
+      <ClickFeedbackLayer clickFeedbackItems={clickFeedbackItems} />
       <div ref={playfieldRef} style={logicalDimensions ? {
         position: "absolute", left: 0, top: 0,
         width: logicalDimensions.arenaWidth, height: logicalDimensions.arenaHeight,
@@ -90,13 +104,13 @@ export default function GameArena({
             label={buttonLabel}
             labelFontSize={buttonLabelFontSize}
             skinClass={buttonSkinClass}
+            streak={streak}
             skinImageSrc={buttonSkinImageSrc}
             skinImageScale={buttonSkinImageScale}
           />
         ) : null}
 
       </div>
-      <ClickFeedbackLayer clickFeedbackItems={clickFeedbackItems} />
       {roundOverlay}
     </div>
   )

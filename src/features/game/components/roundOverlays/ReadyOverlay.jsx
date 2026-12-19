@@ -1,3 +1,4 @@
+import RankCrest, { RankEndpoints } from "../../../../components/art/RankCrest.jsx"
 import { motion } from "motion/react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom"
@@ -153,7 +154,7 @@ function RankedPreflight({
       <details className="a2IntelDetails">
         <summary className="a2IntelChip">
           <span className="a2RankCrest" aria-hidden="true">
-            {rankImageSrc ? <img src={rankImageSrc} alt="" width="128" height="128" decoding="async" /> : <span>R</span>}
+            {rankImageSrc ? <RankCrest rank={rankProgress} /> : <span>R</span>}
           </span>
           <span className="a2IntelChipText">
             <small>{rankLabel}</small>
@@ -170,9 +171,11 @@ function RankedPreflight({
                 ))}
               </div>
             ) : (
-              <span className="a2Track" aria-hidden="true">
-                <span style={{ width: `${progressPercent}%` }} />
-              </span>
+              <RankEndpoints rank={rankProgress}>
+                <span className="a2Track" aria-hidden="true">
+                  <span style={{ width: `${progressPercent}%` }} />
+                </span>
+              </RankEndpoints>
             )}
             <span
               className="a2RankProgressText"

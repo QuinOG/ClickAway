@@ -60,6 +60,23 @@ describe("B3 outcome and reward continuity", () => {
     if (!bestScore) expect(screen.getByText("First score")).toBeTruthy()
   })
 
+  test("reveals a late promotion only after verification, with the wings underneath the shield", async () => {
+    const outcome = (roundSaveStatus, verified) => (
+      <MemoryRouter><FeedbackPreferencesProvider>
+        <GameOverFlow {...baseProps} allowsRankProgression roundSaveStatus={roundSaveStatus} verified={verified}
+          previousRankProgress={{ tierLabel: "Gold II", rankOrder: 7 }}
+          projectedRankProgress={{ tierLabel: "Gold III", rankOrder: 8, mmr: 822, rr: 22, rrMax: 100, mmrToNextTier: 78, nextTierLabel: "Platinum I" }} />
+      </FeedbackPreferencesProvider></MemoryRouter>
+    )
+    const { rerender } = render(outcome("saving"))
+    rerender(outcome("saved", false))
+    expect(screen.queryByRole("heading", { name: "Rank up!" })).toBeNull()
+    rerender(outcome("saved", true))
+    expect(await screen.findByRole("heading", { name: "Rank up!" })).toBeTruthy()
+    expect(document.querySelector(".rankEndpoints [data-division=III] > svg + img + svg")).toBeTruthy()
+    expect(document.querySelector(".rankEndpoints [data-division=I]")).toBeTruthy()
+  })
+
   test.each(["saving", "failed"])("keeps promotion reveal gated while %s", (roundSaveStatus) => {
     renderOutcome({
       allowsRankProgression: true,
@@ -67,6 +84,7 @@ describe("B3 outcome and reward continuity", () => {
       previousRankProgress: { tierLabel: "Bronze III", rankOrder: 2, isPlacement: false },
       projectedRankProgress: { tierLabel: "Silver I", rankOrder: 3, isPlacement: false },
     })
+    expect(screen.queryByRole("heading", { name: "Rank up!" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Reveal Rank" })).toBeNull()
     expect(screen.getByRole("button", { name: "Play Again" })).not.toBeNull()
   })
@@ -119,7 +137,7 @@ describe("B3 outcome and reward continuity", () => {
     expect(props.onRematch).toHaveBeenCalledOnce()
   })
 
-  test("stages a promotion between the outcome and reward settlement", async () => {
+  test("automatically reveals a saved promotion before the results", async () => {
     const user = userEvent.setup()
     // A promotion is only revealed once the server has confirmed the save.
     renderOutcome({
@@ -144,10 +162,9 @@ describe("B3 outcome and reward continuity", () => {
       },
     })
 
-    await user.click(screen.getByRole("button", { name: "Reveal Rank" }))
     expect(screen.getByRole("heading", { name: "Rank up!" })).not.toBeNull()
 
-    expect(screen.getByRole("button", { name: "Play Again" })).not.toBeNull()
+    expect(screen.getByRole("button", { name: "View Results" })).not.toBeNull()
     await user.click(screen.getByRole("button", { name: "View Rewards" }))
     expect(screen.getByLabelText(/Rank movement: Bronze III to Silver I/)).not.toBeNull()
     expect(screen.getByRole("button", { name: "Play Again" })).not.toBeNull()
@@ -177,8 +194,7 @@ describe("B3 outcome and reward continuity", () => {
       },
     })
 
-    expect(screen.getByText(/Placements complete.*16 \/ 20 points/)).toBeTruthy()
-    await user.click(screen.getByRole("button", { name: "Reveal Rank" }))
+    expect(screen.getByRole("heading", { name: "Rank revealed!" })).toBeTruthy()
     await user.click(screen.getByRole("button", { name: "View Rewards" }))
 
     const rankPath = screen.getByLabelText(/Rank movement: Placement 4\/5 to Silver II/)
@@ -317,12 +333,13 @@ test("normal result keeps details collapsed and the replay focused", async () =>
   expect(details.open).toBe(false)
 })
 
-test("rank RR is inline and rank, goal, unlock events are capped at two", () => {
+test("rank RR is inline and rank, goal, unlock events are capped at two", async () => {
   renderOutcome({ allowsCoinRewards: true, allowsLevelProgression: true, allowsRankProgression: true, roundRankDelta: 18,
     playerLevel: 1, roundXpEarned: 1000,
     previousRankProgress: { rankOrder: 1 }, projectedRankProgress: { rankOrder: 2, tierLabel: "Silver I" },
     roundDailyGoals: { goals: [{ id: "goal", label: "Play 3 rounds", reward: { coins: 40 } }] },
   })
+  await userEvent.setup().click(screen.getByRole("button", { name: "View Results" }))
   expect(screen.getByLabelText("Round rewards").textContent).toContain("+18 RR")
   const events = screen.getByLabelText("Round events")
   expect(events.children).toHaveLength(2)

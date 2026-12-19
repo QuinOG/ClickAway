@@ -16,6 +16,7 @@ import {
 } from "./RouteScene.jsx"
 
 const MotionDiv = motion.div
+const MotionInspector = lazy(() => import("./MotionInspector.jsx"))
 const FeedbackSettingsSheet = lazy(() => import("./FeedbackSettingsSheet.jsx"))
 const GAME_ROUTE_BODY_CLASS = "gameRouteActive"
 const ARMORY_ROUTE_BODY_CLASS = "armoryRouteActive"
@@ -79,11 +80,13 @@ export default function Layout({
   showArmoryUnlockBadge = false,
   isIdentityLoading = false,
   isOffline = false,
+  isAdmin = false,
   onLogout,
   onOpenSettings,
 }) {
   const location = useLocation()
-  const outlet = useOutlet({ onOpenSettings: handleOpenSettings })
+  const [inspectMotion, setInspectMotion] = useState(false)
+  const outlet = useOutlet({ onOpenSettings: handleOpenSettings, inspectMotion, setInspectMotion })
   const { pathname } = location
   const { emitFeedback, stopFeedback, effectivePreferences } = useFeedbackPreferences()
   const settingsTriggerRef = useRef(null)
@@ -177,6 +180,7 @@ export default function Layout({
         showArmoryUnlockBadge={showArmoryUnlockBadge}
         isIdentityLoading={isIdentityLoading}
         isOffline={isOffline}
+        isAdmin={isAdmin}
         onLogout={onLogout}
         onOpenSettings={handleOpenSettings}
       />
@@ -219,6 +223,11 @@ export default function Layout({
         </Suspense>
       </main>
 
+      {isAdmin && isAuthed && inspectMotion && !isLiveRound && pathname !== "/dev" && (
+        <Suspense fallback={null}>
+          <MotionInspector onClose={() => setInspectMotion(false)} />
+        </Suspense>
+      )}
       <Toaster
         position="bottom-right"
         gutter={8}

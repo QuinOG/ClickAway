@@ -17,6 +17,7 @@ function CeremonyGlyph({ part }) {
  * a long serial queue while preserving the optional install moment.
  */
 export default function ArmoryUnlockCeremony({
+  preview = false,
   part,
   parts = [],
   remainingCount,
@@ -24,7 +25,7 @@ export default function ArmoryUnlockCeremony({
   onRackIt,
   onSkipAll,
 }) {
-  const dialogRef = useOverlayDismiss(Boolean(part), onSkipAll)
+  const dialogRef = useOverlayDismiss(!preview && Boolean(part), onSkipAll)
   if (!part) return null
 
   const tone = part.kind === "module" ? part.slotId : "power"
@@ -40,7 +41,7 @@ export default function ArmoryUnlockCeremony({
         ref={dialogRef}
         tabIndex={-1}
         role="dialog"
-        aria-modal="true"
+        aria-modal={!preview}
         aria-label="Part unlocked"
       >
         <p className="armoryCeremonyEyebrow">
@@ -80,15 +81,15 @@ export default function ArmoryUnlockCeremony({
 
         <h2 className="armoryCeremonyTitle">{part.label}</h2>
         <p className="armoryCeremonyDescription">{part.description}</p>
-        <ArmoryStateEmblem state="owned" label="Added to collection" />
-        <p className="armoryCeremonyOwnershipNote">Already yours. Installing only changes the active loadout.</p>
+        <ArmoryStateEmblem state="owned" label={preview ? "Unlock preview" : "Added to collection"} />
+        <p className="armoryCeremonyOwnershipNote">{preview ? "Your collection and loadout stay unchanged." : "Already yours. Installing only changes the active loadout."}</p>
 
         <div className="armoryCeremonyActions">
           <button type="button" className="primaryButton" onClick={() => onInstallNow(part)}>
-            Install now
+            {preview ? "Replay" : "Install now"}
           </button>
           <button type="button" className="secondaryButton" onClick={() => onRackIt(part)}>
-            Keep for later
+            {preview ? "Next part" : "Keep for later"}
           </button>
         </div>
 

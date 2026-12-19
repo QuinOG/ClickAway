@@ -1,4 +1,4 @@
-import { getRankImageSrc } from "../../utils/rankUtils.js"
+import RankCrest from "./RankCrest.jsx"
 /*
  * ClickAway illustrated icon set.
  *
@@ -59,8 +59,8 @@ export const SurgeIcon = art("parts/power_surge")
 export const FlashpointIcon = art("parts/tempo_flashpoint")
 
 // All rank displays resolve through the same image map, including unplaced players.
-export function CrestIcon({ tone = "gold", ...props }) {
-  return <Art src={getRankImageSrc(tone) || "/art/ranks/unranked.png"} {...props} />
+export function CrestIcon({ tone = "gold", size = 32, className = "" }) {
+  return <RankCrest rank={tone} size={size} className={"gameIcon gameArt " + className} />
 }
 
 const MODULE_ICONS = { tempoCore: TempoCoreIcon, streakLens: StreakLensIcon, powerRig: PowerRigIcon }

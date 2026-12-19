@@ -1,0 +1,101 @@
+.devPage {
+  max-width: 1440px;
+  margin: auto;
+  padding: 24px 16px 90px;
+  color: #fff8de;
+  font: 500 14px/1.45 "Sora", sans-serif;
+}
+.devPage > header, .devPage > nav, .devTools, .devRanks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.devPage > header { gap: 18px; margin-bottom: 18px; }
+.devPage > header h1 { margin: 0; font: 42px/1.2 "Shop Marker", sans-serif; }
+.devPage > header p, .devPage aside p { margin: 0; color: #d3bbeb; }
+.devPage :is(nav, aside, .devRanks, .devSounds) :is(button, select) {
+  min-height: 42px;
+  padding: 6px 14px;
+  background: #32183e;
+  color: #fff8de;
+  border: 1px solid #694580;
+  border-radius: 6px;
+  font: 400 18px/1.2 "Shop Bold", sans-serif;
+  cursor: pointer;
+}
+.devPage :is(nav, aside, .devRanks, .devSounds) button:hover { border-color: #ceff12; }
+.devPage :is(nav, aside, .devRanks) :is(button[aria-pressed=true], .devReplay) {
+  background: #ceff12;
+  color: #160922;
+  border-color: #ceff12;
+}
+.devBench { display: grid; grid-template-columns: 274px minmax(0,1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.devPage aside {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 14px;
+  background: #200f30;
+  border-top: 3px solid #ff2a89;
+  padding: 16px;
+}
+.devPage aside label { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.devPage aside output { margin-left: auto; color: #76f3ff; }
+.devPage aside :is(select, input[type=range]) { width: 100%; min-width: 0; }
+.devPage aside input { accent-color: #ceff12; cursor: pointer; }
+.devPage aside input[type=checkbox] { width: 20px; height: 20px; }
+.devTools button { flex: auto; }
+.devPage aside [role=status]:empty { display: none; }
+.devDisplay { position: sticky; top: 80px; min-width: 0; }
+.devStage {
+  position: relative;
+  isolation: isolate;
+  overflow: auto;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at top, #492058, #11081f 75%);
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  place-items: center;
+  min-height: 380px;
+}
+.devStage[data-reduced=true] *, .devStage[data-reduced=true] *::before, .devStage[data-reduced=true] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.devStage:is([data-scene=Countdown], [data-scene=Arena]) { height: clamp(400px, 62dvh, 760px); }
+.devStage .devArena.appShell, .devArena .gameScreen, .devStage .sessionArrival {
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.devStage .devArena .gameScreen { display: flex; flex-direction: column; }
+.devStage .devArena .arena { position: relative; flex: 1; }
+.devStage .roundEntranceOverlay { position: absolute; inset: 0; }
+.devStage .achievementTile { width: min(310px, 100%); margin-block: 16px; }
+.devStage .armoryCeremonyScrim { display: none; }
+.devStage .devArmory.armoryScene.armoryBoard {
+  display: grid; place-items: center; position: relative; width: 100%; height: auto;
+  min-height: 0; margin: 0; padding: 0; background: none;
+}
+.devStage .devArmory.armoryScene.armoryBoard .armoryUnlockCeremony {
+  position: relative; inset: auto; translate: none; transform: none; margin: 16px auto;
+  width: min(460px, 100%); min-width: 0; max-width: 100%;
+}
+.devStage .sessionArrival { min-height: 380px; }
+.devRanks { justify-content: center; margin: 12px 0; gap: 4px; }
+.devPage .devRanks button { padding: 4px; width: clamp(44px, 3.5vw, 64px); }
+.devSounds { display: grid; width: 100%; padding: 16px; grid-template-columns: repeat(auto-fit,minmax(min(165px,100%),1fr)); gap: 8px; }
+.devSounds button { text-transform: capitalize; }
+.devSounds p { grid-column: 1 / -1; margin: 0; color: #ceff12; }
+@media (max-width: 900px) {
+  .devBench { display: flex; flex-direction: column-reverse; }
+  .devDisplay, .devPage aside { width: 100%; position: static; }
+  .devPage { padding: 12px 4px 100px; }
+  .devPage > header { gap: 6px; }
+  .devPage nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 5px; }
+  .devPage aside { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  .devTools { grid-column: 1 / -1; }
+  .devPage aside label { overflow-wrap: anywhere; }
+}

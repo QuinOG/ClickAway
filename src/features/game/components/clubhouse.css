@@ -5,6 +5,7 @@
   gap: 0;
   --tint: transparent;
   background:
+    linear-gradient(rgb(16 13 33 / calc(var(--arena-dim, .4) + .24)), rgb(16 13 33 / var(--arena-dim, .4)) 50%, rgb(16 13 33 / calc(var(--arena-dim, .4) + .07))),
     linear-gradient(var(--tint), var(--tint)),
     linear-gradient(#0c041dc9, transparent 31%, #1a093533 66%, #0e061fd9),
     radial-gradient(ellipse at center, transparent 48%, #0b052055),
@@ -12,9 +13,9 @@
     url("/art/arena/stadium.webp") center 54% / cover #110823;
 }
 
-.appShell.isLiveRound .gameScreen:has(> .theme-sunset) { --tint: rgb(225 100 55 / 28%); }
-.appShell.isLiveRound .gameScreen:has(> .theme-forest) { --tint: rgb(45 190 100 / 28%); }
-.appShell.isLiveRound .gameScreen:has(> .theme-arcade) { --tint: rgb(160 60 235 / 28%); }
+.appShell.isLiveRound .gameScreen:has(> .theme-sunset) { --tint: rgb(225 100 55 / 19%); }
+.appShell.isLiveRound .gameScreen:has(> .theme-forest) { --tint: rgb(45 190 100 / 19%); }
+.appShell.isLiveRound .gameScreen:has(> .theme-arcade) { --tint: rgb(160 60 235 / 19%); }
 
 .gameScreen > .powerupHotbar.arcadeTray {
   flex: none;

@@ -50,7 +50,7 @@ export default function ShopHeroHeader({
   const shownItem = isComparing && equippedItem ? equippedItem : selectedItem
   const isEquipped = Boolean(selectedItemStatus.isEquipped)
   const [failedPoster, setFailedPoster] = useState(null)
-  const posterSrc = itemType === "button_skin" && shownItem?.id?.startsWith("skin_")
+  const posterSrc = itemType === "button_skin" && !shownItem?.achievementId && shownItem?.id?.startsWith("skin_")
     ? `/art/shop/${shownItem.id.slice(5)}-poster.webp`
     : null
   const isPoster = posterSrc && posterSrc !== failedPoster && !isTrying
@@ -141,6 +141,7 @@ export default function ShopHeroHeader({
                 type="button"
                 className={`stickerTarget${itemType === "button_skin" ? " isSkin" : ""}`}
                 aria-label="Hit preview target"
+                data-charge={targetSkin?.reactive ? (hits >= 10 ? 10 : hits >= 5 ? 5 : 0) : undefined}
                 style={targetStyle}
                 onClick={() => setStageMode("trial", hits + 1)}
               >

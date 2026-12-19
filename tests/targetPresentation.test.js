@@ -16,8 +16,11 @@ test("target interaction effects preserve the replay hit area", () => {
   assert.equal(isPointOnButtonForHit(105, 109, position, 10), true)
 })
 
-test("spawn animation preserves target size and position", () => {
-  const css = readFileSync(new URL("../src/styles/animations.css", import.meta.url), "utf8")
-  const animation = css.split("@keyframes targetSpawnCalibrate {")[1].split("@keyframes")[0]
-  assert.doesNotMatch(animation, /(?:transform|translate|scale)\s*:/)
+test("targets appear without a spawn flash or native padding", () => {
+  const css = readFileSync(new URL("../src/styles/components/game.css", import.meta.url), "utf8")
+  const focus = readFileSync(new URL("../src/features/game/components/arena-focus.css", import.meta.url), "utf8")
+  assert.doesNotMatch(css, /targetSpawnCalibrate/)
+  assert.match(focus, /\.arena \.bigCircleButton\s*\{[^}]*padding:\s*0;/)
+  assert.match(css, /\.gameScreen\.isShaking \.arenaStage\s*\{/)
+  assert.doesNotMatch(css, /\.gameScreen\.isShaking \.arena\s*\{/)
 })

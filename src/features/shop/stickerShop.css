@@ -590,6 +590,16 @@
   mask-image: linear-gradient(155deg, black, transparent 57%);
 }
 
+/* Leave the price and selected border at full contrast. */
+.stickerTile.is-locked::before {
+  filter: grayscale(46%);
+  box-shadow: inset 0 0 0 100vmax #b5b7c21a;
+}
+
+.stickerTile.is-locked .stickerThumb {
+  filter: grayscale(38%) drop-shadow(1px 3px 0 #090510aa);
+}
+
 .stickerTile:hover::before {
   border-color: #fff;
 }

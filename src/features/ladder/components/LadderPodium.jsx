@@ -2,11 +2,6 @@ import PlayerPortrait from "../../../components/art/PlayerPortrait.jsx"
 import { CrestIcon } from "../../../components/art/GameIcons.jsx"
 import { formatBoardValue } from "../ladderFormat.jsx"
 
-function getCrestTone(rankLabel = "") {
-  const tier = String(rankLabel).split(" ")[0].toLowerCase()
-  return ["gold", "silver", "bronze", "platinum", "diamond", "deadeye"].includes(tier) ? tier : "unranked"
-}
-
 // Shown left to right as #2, #1, #3.
 const PODIUM_ORDER = [2, 1, 3]
 
@@ -40,7 +35,7 @@ export default function LadderPodium({
               className="ladderMixPodiumPortrait"
             />
             <span className="ladderMixPodiumCrest leaderboardPodiumCrest" role="img" aria-label={`${player.rankLabel} rank`}>
-              <CrestIcon tone={getCrestTone(player.rankLabel)} size={30} />
+              <CrestIcon tone={player.rankLabel} size={null} />
             </span>
             <span className="ladderMixPodiumRank">#{player.rank}</span>
             <strong className="ladderMixPodiumName">{player.username}</strong>

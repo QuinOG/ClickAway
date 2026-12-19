@@ -41,17 +41,8 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844]]) {
       await tab.click()
       await expect(tab).toHaveAttribute('aria-selected', 'true')
       await assertTextFits()
-      const next = page.getByRole('button', { name: 'View next achievement page' })
-      for (let index = 0; index < 20 && await next.count() && await next.isEnabled(); index++) {
-        const label = page.locator('.achievementsPageLabel')
-        const previousPage = await label.textContent()
-        // Exercise keyboard paging without hover feedback moving the arrow.
-        await next.focus()
-        await next.press('Enter')
-        await expect(label).not.toHaveText(previousPage)
-        await assertTextFits()
-      }
-      if (await next.count()) await expect(next).toBeDisabled()
+      await expect(page.locator('.achievementTile').first()).toBeVisible()
+      await expect(page.locator('.achievementMedal img')).toHaveCount(await page.locator('.achievementTile').count())
     }
   })
 }

@@ -150,6 +150,7 @@ function readStoredModeId() {
 export function useAppPlayerState() {
   const [isAuthed, setIsAuthed] = useState(false)
   const [playerUserId, setPlayerUserId] = useState("")
+  const [isAdmin, setIsAdmin] = useState(false)
   const [playerUsername, setPlayerUsername] = useState(DEFAULT_PLAYER_NAME)
   const [coins, setCoins] = useState(DEFAULT_PROGRESS.coins)
   const [levelXp, setLevelXp] = useState(DEFAULT_PROGRESS.levelXp)
@@ -245,10 +246,12 @@ export function useAppPlayerState() {
       setPlayerUsername(String(safeResponse.user.username))
     }
 
+    setIsAdmin(safeResponse.user?.role === "admin")
     return applyProgress(safeResponse.progress)
   }, [applyProgress])
 
   const resetPlayerState = useCallback(() => {
+    setIsAdmin(false)
     setPlayerUserId("")
     setPlayerUsername(DEFAULT_PLAYER_NAME)
     applyProgress(DEFAULT_PROGRESS)
@@ -257,6 +260,7 @@ export function useAppPlayerState() {
 
   return {
     isAuthed,
+    isAdmin,
     setIsAuthed,
     playerUserId,
     setPlayerUserId,

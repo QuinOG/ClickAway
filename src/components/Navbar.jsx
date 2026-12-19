@@ -156,6 +156,7 @@ export default function Navbar({
   showArmoryUnlockBadge = false,
   isIdentityLoading = false,
   isOffline = false,
+  isAdmin = false,
   onLogout,
   onOpenSettings,
 }) {
@@ -346,6 +347,7 @@ export default function Navbar({
                   username={playerUsername}
                   profileHref={APP_ROUTE.PROFILE}
                   onNavigate={closeIdentity}
+                  isAdmin={isAdmin}
                   onLogout={onLogout}
                   rankProgress={rankProgress}
                   rankLabel={rankLabel}

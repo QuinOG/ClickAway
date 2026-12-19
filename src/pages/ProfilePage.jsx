@@ -1,3 +1,4 @@
+import RankCrest from "../components/art/RankCrest.jsx"
 import { useMemo, useState } from "react"
 import { Link, useInRouterContext, useOutletContext } from "react-router-dom"
 import "../styles/supporting/supporting-pages.css"
@@ -5,7 +6,6 @@ import { FEEDBACK_EVENTS } from "../constants/feedbackEvents.js"
 import { useActionFeedback } from "../hooks/useActionFeedback.js"
 
 import AchievementTile from "../components/achievements/AchievementTile.jsx"
-import AchievementsCarousel from "../components/achievements/AchievementsCarousel.jsx"
 import {
   ACHIEVEMENT_CATEGORIES,
   DEFAULT_ACHIEVEMENT_CATEGORY_KEY,
@@ -21,11 +21,9 @@ import { PartEmblem } from "../components/art/GameIcons.jsx"
 import { getPassiveModuleById } from "../constants/buildcraft.js"
 import {
   PLACEMENT_MATCH_COUNT,
-  getRankImageSrc,
   getRankToneClassName,
 } from "../utils/rankUtils.js"
 
-const UNRANKED_CREST_SRC = "/art/ranks/unranked.png"
 const MEDAL_TONES = ["isSilver", "isPink", "isGold", "isGold", "isCyan"]
 const MEDAL_WINDOW = 4
 // Tallest bar fills this share of the chart, leaving room for its score label.
@@ -113,7 +111,12 @@ export default function ProfilePage({
   equippedProfileImage = null,
   achievementStats = {},
   persistedAchievementIds = [],
+  ownedItemIds = [],
+  equippedButtonSkinId,
+  onEquip,
 }) {
+  const [pendingReward, setPendingReward] = useState(null)
+  const [rewardMessage, setRewardMessage] = useState("")
   const { onOpenSettings } = useOutletContext() ?? {}
   const safePlayerName = String(playerName || "Player")
   const displayName = safePlayerName.charAt(0).toUpperCase() + safePlayerName.slice(1)
@@ -171,7 +174,7 @@ export default function ProfilePage({
     : categoryMasterAchievements.find(
       (achievement) => achievement.masterCategoryKey === selectedCategoryKey
     ) ?? null
-  const carouselAchievements = selectedCategoryKey === "master"
+  const categoryGoals = selectedCategoryKey === "master"
     ? categoryMasterAchievements
     : evaluatedAchievements.filter(
       (achievement) => achievement.categoryKey === selectedCategoryKey && achievement.type === "metric"
@@ -214,7 +217,6 @@ export default function ProfilePage({
   const medalGoal = nextMedal ?? roundAchievements[roundAchievements.length - 1] ?? null
 
   const rankLabel = rankProgress.tierLabel ?? "Unranked"
-  const rankIconSrc = getRankImageSrc(rankLabel) || UNRANKED_CREST_SRC
   const rankToneClass = getRankToneClassName(rankProgress)
   const levelValue = levelProgress.level ?? 1
   const levelProgressPercent = Math.max(0, Math.min(100, toNumber(levelProgress.progressPercent)))
@@ -224,6 +226,28 @@ export default function ProfilePage({
     ? `${formatNumber(levelProgress.xpIntoLevel)} / ${formatNumber(levelProgress.xpForNextLevel)} XP`
     : `${formatNumber(levelProgress.xpToNextLevel ?? 0)} XP to go`
   const hasProfileImage = Boolean(equippedProfileImage?.imageSrc)
+  const nearestGoal = categoryGoals.filter(goal => !goal.isUnlocked && goal.isProgressAvailable)
+    .sort((a, b) => b.progressRatio - a.progressRatio)[0]
+  const rewardProps = {
+    ownedItemIds, equippedButtonSkinId, equippedProfileImageId: equippedProfileImage?.id,
+    pendingReward, onEquip: onEquip && equipReward,
+  }
+
+  async function equipReward(item, source) {
+    if (pendingReward) return
+    setPendingReward(item.id)
+    setRewardMessage("")
+    try {
+      const result = await onEquip(item)
+      if (result?.discarded) return
+      setRewardMessage(result?.ok ? item.name + " equipped." : result?.error || "Could not equip this reward.")
+      if (result?.ok) signalAction(source, { eventName: FEEDBACK_EVENTS.EQUIP, eventId: "achievement-" + item.id })
+    } catch {
+      setRewardMessage("Could not equip this reward. Try again.")
+    } finally {
+      setPendingReward(null)
+    }
+  }
 
   return (
     <div className="pageCenter profilePageCenter">
@@ -231,7 +255,7 @@ export default function ProfilePage({
         <div className="profileTop">
           <div className={`profileHero ${equippedProfileImage?.effectClass ?? ""}`} aria-hidden="true">
             {hasProfileImage
-              ? <img className="profileHeroImage" src={equippedProfileImage.imageSrc} alt="" width="512" height="512" decoding="async" />
+              ? <img className="profileHeroImage isReward" src={equippedProfileImage.imageSrc} alt="" width="512" height="512" decoding="async" />
               : <PlayerPortrait className="profileHeroImage" name={safePlayerName} portrait={equippedProfileImage?.pilotPortrait} size={512} />}
           </div>
           <ProfileLink className="profilePortraitAction" to="/shop" state={{ categoryId: "profile_images", returnTo: "/profile" }}>
@@ -242,7 +266,7 @@ export default function ProfilePage({
             <div className="profileIdentity" role="group" aria-label={`${rankLabel} rank, level ${levelValue}`}>
               <h1 className="profilePlayerName" id="profile-player-name">{displayName}</h1>
               <div className="profileRank" title={getRankMetaText(rankProgress)}>
-                <img className="profileRankCrest" src={rankIconSrc} alt="" width="128" height="128" decoding="async" />
+                <RankCrest className="profileRankCrest" rank={rankLabel} />
                 <div>
                   <small>Ranked</small>
                   <span className="profileRankTitle">{rankLabel}</span>
@@ -391,18 +415,19 @@ export default function ProfilePage({
             ) : null}
             <button className="profileTextAction" type="button" onClick={onLogout}>Log out</button>
           </div>
-          <a className="profileLink" href="#achievement-constellation">Achievements <span aria-hidden="true">{"›"}</span></a>
+          <a className="profileLink" href="#achievements">Achievements <span aria-hidden="true">{"›"}</span></a>
         </footer>
       </section>
 
       <section
         className="profileStatsSection profileAchievementsSection"
-        id="achievement-constellation"
-        aria-label="Achievement constellation"
+        id="achievements"
+        aria-label="Achievements"
       >
         <div className="achievementHeaderRow">
           <div className="achievementHeaderText">
-            <h2 className="profileStatsSectionTitle">Achievement constellation</h2>
+            <h2 className="profileStatsSectionTitle">Achievements</h2>
+            <span>{evaluatedAchievements.filter(goal => goal.isUnlocked).length} / {evaluatedAchievements.length} earned</span>
           </div>
           <div className="achievementCategoryTabs" role="tablist" aria-label="Achievement categories">
             {availableAchievementCategories.map((category, categoryIndex) => {
@@ -430,6 +455,7 @@ export default function ProfilePage({
                   className={`achievementCategoryTab ${isSelected ? "isSelected" : ""}`}
                   onClick={(event) => {
                     setRequestedCategoryKey(category.key)
+                    setRewardMessage("")
                     signalAction(event.currentTarget, {
                       eventName: FEEDBACK_EVENTS.FILTER,
                       eventId: `achievement-filter-${category.key}`,
@@ -445,15 +471,15 @@ export default function ProfilePage({
         <div id="achievement-panel" role="tabpanel" aria-labelledby={`achievement-tab-${selectedCategoryKey}`}>
           <div className="achievementFeaturedBannerWrap" aria-label="Featured master achievement">
             {featuredMasterAchievement
-              ? <AchievementTile achievement={featuredMasterAchievement} variant="featuredBanner" />
+              ? <AchievementTile achievement={featuredMasterAchievement} variant="featuredBanner" {...rewardProps} />
               : <p className="achievementsEmptyState">No master achievement found.</p>}
           </div>
           <div className="achievementsMainArea">
-            <AchievementsCarousel
-              key={`achievements-${selectedCategoryKey}`}
-              achievements={carouselAchievements}
-            />
+            {categoryGoals.map(goal => (
+              <AchievementTile key={goal.id} achievement={goal} next={goal === nearestGoal} {...rewardProps} />
+            ))}
           </div>
+          <div className="achievementNotice" role="status">{rewardMessage}</div>
         </div>
       </section>
     </div>

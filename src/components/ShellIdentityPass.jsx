@@ -1,3 +1,4 @@
+import RankCrest, { RankEndpoints } from "../components/art/RankCrest.jsx"
 import { Link } from "react-router-dom"
 import PlayerPortrait from "./art/PlayerPortrait.jsx"
 import { formatPercent } from "../utils/gameMath.js"
@@ -27,7 +28,7 @@ function getRankMetaText(rankProgress, rankLabel, rankMmr) {
     : `${displayMmr.toLocaleString()} RR`
 }
 
-export default function ShellIdentityPass({ id, className = "", role, username = "Player", profileImage = null, profileHref, onNavigate, onLogout, rankProgress = null, rankLabel = "Unranked", rankMmr = 0, accuracyPercent = 0, bestScore = 0, bestStreak = 0, ladder = false, coins, level, rankedRounds }) {
+export default function ShellIdentityPass({ id, isAdmin = false, className = "", role, username = "Player", profileImage = null, profileHref, onNavigate, onLogout, rankProgress = null, rankLabel = "Unranked", rankMmr = 0, accuracyPercent = 0, bestScore = 0, bestStreak = 0, ladder = false, coins, level, rankedRounds }) {
   const label = rankProgress?.tierLabel || rankLabel || "Unranked"
   const crest = getRankImageSrc(rankProgress ?? label)
   const hasImage = Boolean(profileImage?.imageSrc)
@@ -45,8 +46,8 @@ export default function ShellIdentityPass({ id, className = "", role, username =
       <div className="idPassIdentity"><strong className="shellPassName idPassName" title={username}>{username}</strong><span className="idPassTier">Ladder</span></div>
     </div>}
     <section className="idPassRank" aria-label={`Ranked rating ${label}`}>
-      {crest && <img className="idPassCrest profileHoverRankIcon" src={crest} alt="" width="128" height="128" decoding="async" />}
-      <div className="idPassRankText"><span className="idPassLabel">Ranked</span><strong>{label}</strong><span className="idPassMeta">{getRankMetaText(rankProgress, label, rankMmr)}</span>{showTrack && <div className="idPassTrack" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>}</div>
+      {crest && <RankCrest className="idPassCrest profileHoverRankIcon" rank={rankProgress ?? label} />}
+      <div className="idPassRankText"><span className="idPassLabel">Ranked</span><strong>{label}</strong><span className="idPassMeta">{getRankMetaText(rankProgress, label, rankMmr)}</span>{showTrack && <RankEndpoints rank={rankProgress}><div className="idPassTrack" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div></RankEndpoints>}</div>
     </section>
     <dl className="idPassStats" aria-label="Player quick stats">{stats.map(([name, value]) => <div className="idPassStat" key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
     {profileHref && (
@@ -66,5 +67,6 @@ export default function ShellIdentityPass({ id, className = "", role, username =
         )}
       </div>
     )}
+    {isAdmin && profileHref && <Link className="idPassLink idPassLogout" to="/dev" onClick={onNavigate}>Dev menu</Link>}
   </div>
 }

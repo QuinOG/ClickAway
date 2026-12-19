@@ -48,6 +48,20 @@ test("Ranked uses the round clock and updates the score on a hit", async ({ page
   await expect(page.locator(".hudStreakValue")).toHaveText("1")
 })
 
+test("a nearby touch retargeted to the button counts as a replayable miss", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await startMode(page, "Ranked")
+  const target = page.locator(".arena .bigCircleButton").first()
+  const box = await target.boundingBox()
+  await target.dispatchEvent("pointerdown", {
+    clientX: box.x + box.width + 6, clientY: box.y + box.height / 2,
+    pointerType: "touch", button: 0, isPrimary: true,
+  })
+  await expect(page.locator(".arenaReadout")).toContainText("Miss")
+  await expect(page.locator(".scoreNumber")).toHaveText("0")
+  expect(await target.boundingBox()).toEqual(box)
+})
+
 for (const viewport of [
   { name: "small phone", width: 320, height: 640 },
   { name: "landscape phone", width: 844, height: 390 },

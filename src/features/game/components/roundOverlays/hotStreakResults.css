@@ -556,7 +556,8 @@ html[data-flashes="reduced"] .hotStreakResults .hsrResultFlash { display: none; 
   font: 16px/1.4 var(--hs-bold);
 }
 .hotStreakResults .hsrAchievements summary { cursor: pointer; padding: 8px 12px; color: var(--hs-lime); }
-.hotStreakResults .hsrAchievements ul { margin: 0; padding-left: 24px; }
+.hotStreakResults .hsrAchievements ul { margin: 0; padding: 0; list-style: none; }
+.hotStreakResults .hsrAchievements a { display: flex; align-items: center; gap: 8px; color: inherit; min-height: 44px; }
 
 /* Reserve the top of the result for score and replay before rewards arrive. */
 @container hsr (max-width: 640px) {

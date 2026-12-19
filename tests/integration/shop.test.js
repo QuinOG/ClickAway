@@ -7,6 +7,30 @@ import { startTestServer } from "./helpers/testServer.js"
 const SKIN = "skin_neon" // costs 100
 const PROFILE = "profile_racoon" // costs 100
 
+test("achievement cosmetics follow saved unlocks across sessions and cannot be bought or shared", async () => {
+  const player = await ctx.createPlayer({ coins: 2000 })
+  const other = await ctx.createPlayer()
+  for (const [achievementId, itemId, field] of [
+    ["easy-rounds-1", "profile_cat", "equippedProfileImageId"],
+    ["master-ranked", "skin_crown", "equippedButtonSkinId"],
+  ]) {
+    const shop = (user, action) => ctx.request("POST", "/api/shop/" + action, { cookie: user.cookie, body: { itemId } })
+    assert.equal((await shop(player, "purchase")).status, 400)
+    await ctx.request("PUT", "/api/progress", { cookie: player.cookie, body: {
+      unlockedAchievementIds: [achievementId], ownedItemIds: [itemId], [field]: itemId,
+    } })
+    assert.equal((await shop(player, "equip")).status, 403)
+    await ctx.sql("INSERT INTO user_achievement_progress (user_id, achievement_id, unlocked_at) VALUES (?, ?, NOW())", [player.id, achievementId])
+    assert.equal(await owns(player, itemId), true)
+    assert.equal((await shop(other, "equip")).status, 403)
+    assert.equal((await shop(player, "equip")).status, 200)
+    const state = await ctx.request("GET", "/api/player/state", { cookie: ctx.cookieFor(player) })
+    assert.equal(state.body.progress[field], itemId)
+    assert.equal(state.body.progress.ownedItemIds.filter(id => id === itemId).length, 1)
+  }
+  assert.equal(await coinsOf(player), 2000)
+})
+
 let ctx
 before(async () => { ctx = await startTestServer() })
 after(async () => { await ctx?.close() })

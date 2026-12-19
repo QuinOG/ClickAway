@@ -79,10 +79,10 @@ describe("Player identity cockpit", () => {
     expect(within(medals).getByRole("progressbar", { name: "Endurance Grind progress" }).getAttribute("aria-valuenow")).toBe("48")
   })
 
-  test("keeps the achievement constellation browsable below the cockpit", () => {
+  test("keeps achievements browsable below the cockpit", () => {
     renderProfile()
 
-    expect(screen.getByRole("heading", { name: "Achievement constellation" })).not.toBeNull()
+    expect(screen.getByRole("heading", { name: "Achievements" })).not.toBeNull()
     expect(screen.getByRole("tablist", { name: "Achievement categories" })).not.toBeNull()
     expect(screen.getByRole("heading", { name: "First Round" })).not.toBeNull()
     expect(screen.queryByRole("link", { name: "View milestones" })).toBeNull()
@@ -190,7 +190,7 @@ test("Change portrait links to Shop portrait category with Profile return contex
   expect(changePortraitLink.getAttribute("href")).toBe("/shop")
 })
 
-test("achievements constellation uses flat slanted progress bars without glossy dashboard bars", () => {
+test("achievements use flat slanted progress bars", () => {
   const { container } = renderProfile()
   expect(container.querySelector(".gameProgress")).toBeNull()
   expect(container.querySelectorAll(".achievementProgressTrack").length).toBeGreaterThan(0)
