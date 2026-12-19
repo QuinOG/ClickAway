@@ -792,6 +792,11 @@
 /* ---- Narrow screens ----------------------------------------------------- */
 @media (max-width: 1100px) {
     /* Keep the swap and its cost next to the selected bay on stacked layouts. */
+    .armoryBuildSummary {
+        scroll-margin-bottom: calc(var(--mobile-dock-height, 0px) + env(safe-area-inset-bottom) + 16px);
+    }
+    .armoryBuildSummaryActions .armoryTextButton { min-height: 44px; }
+
     .armoryModBays:has(.tone-tempoCore.isFocused) .armoryBuildSummary {
         grid-row: 2;
     }

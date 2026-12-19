@@ -30,7 +30,7 @@ import {
   SHAKE_DURATION_MS,
   TIMER_TICK_MS,
 } from "../../../constants/gameConstants.js"
-import { FEEDBACK_EVENTS } from "../../../constants/feedbackEvents.js"
+import { FEEDBACK_EVENTS, playHitFeedback } from "../../../constants/feedbackEvents.js"
 import { buildRankedPreflight } from "../../../utils/rankUtils.js"
 import {
   formatAccuracy,
@@ -65,7 +65,6 @@ import { hasUnseenUnlockedParts } from "../../../utils/unlockWallUtils.js"
 import {
   getGameOnboardingStep,
   getNextOnboardingStatusAfterRound,
-  isGameOnboardingStatus,
 } from "../../../constants/gameOnboarding.js"
 import { calculateRoundCoins } from "../../../utils/roundRewards.js"
 import {
@@ -319,10 +318,9 @@ export function useGameScreenController({
   const buildWalkthroughStatus = buildWalkthrough?.status ?? null
   // A duel link takes priority over the first-round coach.
   const isNewPlayer = playerRecentRounds.length === 0 && !challengeId
-  const gameOnboardingStep = getGameOnboardingStep(buildWalkthroughStatus, { isNewPlayer })
-  const isGameOnboardingActive = isGameOnboardingStatus(buildWalkthroughStatus, { isNewPlayer })
-  const canChangeMode = (phase === ROUND_PHASE.READY || phase === ROUND_PHASE.GAME_OVER)
-    && !isGameOnboardingActive
+  const suggestedStep = getGameOnboardingStep(buildWalkthroughStatus, { isNewPlayer })
+  const gameOnboardingStep = !challengeId && suggestedStep?.modeId === selectedModeId ? suggestedStep : null
+  const canChangeMode = phase === ROUND_PHASE.READY || phase === ROUND_PHASE.GAME_OVER
   const isTimedRound = roundMode.isTimedRound !== false
   const allowsCoinRewards = roundMode.allowsCoinRewards !== false
   const allowsLevelProgression = roundMode.allowsLevelProgression !== false
@@ -1091,11 +1089,7 @@ export function useGameScreenController({
     syncSimulationState(result)
 
     const feedbackEventId = `round-${roundNonceRef.current}-event-${roundEventsRef.current.length}`
-    emitFeedback?.(FEEDBACK_EVENTS.HIT, {
-      eventId: feedbackEventId,
-      pitch: 1 + Math.min(0.36, result.streak * 0.012),
-      strength: 1 + Math.min(0.25, result.streak * 0.008),
-    })
+    playHitFeedback(emitFeedback, result.streak, bullseye, feedbackEventId)
     if (isStreakMilestone(result.streak)) {
       emitFeedback?.(FEEDBACK_EVENTS.STREAK_MILESTONE, {
         eventId: `${feedbackEventId}-streak-${result.streak}`,
@@ -1414,12 +1408,6 @@ export function useGameScreenController({
 
     return () => window.clearTimeout(timeoutId)
   }, [getElapsedMs, secondWindActiveUntilMs])
-
-  useEffect(() => {
-    if (!gameOnboardingStep?.modeId) return
-    if (selectedModeId === gameOnboardingStep.modeId) return
-    onModeChange?.(gameOnboardingStep.modeId)
-  }, [gameOnboardingStep, onModeChange, selectedModeId])
 
   useEffect(() => {
     if (phase !== ROUND_PHASE.GAME_OVER || hasAwardedRoundRef.current) return undefined
@@ -1756,22 +1744,18 @@ export function useGameScreenController({
       ),
       onboardingCoach: gameOnboardingStep
         ? {
-            stepLabel: gameOnboardingStep.stepNumber ? `Step ${gameOnboardingStep.stepNumber} of 3` : null,
+            stepLabel: gameOnboardingStep.stepNumber ? "Optional warmup" : null,
             title: gameOnboardingStep.title,
             instruction: gameOnboardingStep.instruction,
             note: gameOnboardingStep.note,
             startLabel: gameOnboardingStep.startLabel,
-            // Coached rounds lock the mode, so only that mode's card is shown;
-            // the locked ones are noise and push Start off small screens.
-            singleMode: true,
           }
         : null,
       sessionStats: sessionStats.rounds > 0 ? sessionStats : null,
       dailyBonusAvailable: selectedModeConfig?.allowsLevelProgression === true
         && (serverDailyBonusAvailable ?? !hasXpRoundToday(playerRecentRounds)),
-      // The coached first rounds keep the lobby to one task; goals appear after.
-      dailyGoals: isGameOnboardingActive ? null : serverDailyGoals,
-      showTrainingSuite: selectedModeId === DIFFICULTY_IDS.EASY && !isGameOnboardingActive,
+      dailyGoals: gameOnboardingStep ? null : serverDailyGoals,
+      showTrainingSuite: selectedModeId === DIFFICULTY_IDS.EASY,
       trainingDrills: TRAINING_DRILLS,
       selectedDrillId,
       onSelectDrill: setSelectedDrillId,

@@ -403,6 +403,20 @@ describe("Armory mod bays", () => {
     expect(screen.queryByRole("button", { name: "Install Anchor" })).toBeNull()
   })
 
+  test("trying one part leaves installed parts and the preview intact", () => {
+    const props = renderArmory()
+    fireEvent.click(getModTile("Anchor"))
+    fireEvent.click(screen.getByRole("button", { name: "Try Anchor for 10s" }))
+    const parts = screen.getByRole("list", { name: "Trial parts" })
+    expect(within(parts).getByRole("listitem", { name: "Anchor" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Exit Range" }))
+    expect(getModTile("Tempo").getAttribute("aria-label")).toBe("Tempo, Installed")
+    expect(screen.getByRole("button", { name: "Install Anchor" })).toBeTruthy()
+    expect(props.onLoadoutStateChange).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Start test run" }))
+    expect(within(screen.getByRole("list", { name: "Installed parts" })).getByRole("listitem", { name: "Tempo" })).toBeTruthy()
+  })
+
   test("Keep cancels a preview without persisting", async () => {
     const user = userEvent.setup()
     const props = renderArmory()

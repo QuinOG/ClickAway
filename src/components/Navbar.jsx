@@ -316,6 +316,8 @@ export default function Navbar({
                 ref={identityTriggerRef}
                 type="button"
                 className="shellIdentityButton"
+                aria-label={`${playerUsername}, ${isOffline ? "Offline" : resolvedRankLabel}, ${displayCoins} coins, level ${displayLevel}`}
+                title={playerUsername}
                 aria-haspopup="dialog"
                 aria-expanded={isIdentityOpen}
                 aria-controls={identityPopoverId}
@@ -342,7 +344,6 @@ export default function Navbar({
                   className="shellIdentityPopover"
                   role="dialog"
                   username={playerUsername}
-                  profileImage={equippedProfileImage}
                   profileHref={APP_ROUTE.PROFILE}
                   onNavigate={closeIdentity}
                   onLogout={onLogout}

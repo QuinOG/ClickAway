@@ -1,11 +1,4 @@
-.appShell[data-scene="history"] .mainContent {
-    background:
-        linear-gradient(111deg, transparent 44%, #b45cff0c 44% 45%, transparent 45% 46%, #b45cff0c 46% 51%, transparent 51%),
-        var(--cs-dots), radial-gradient(ellipse at 16% 12%, #501552, transparent 65%), #130b20;
-}
-
 .pageCenter.historyPageScene {
-    width: min(1320px, 100%, max(940px, 141dvh));
     container: history / inline-size;
 }
 

@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 
-import { FEEDBACK_EVENTS } from "../src/constants/feedbackEvents.js"
+import { FEEDBACK_EVENTS, playHitFeedback } from "../src/constants/feedbackEvents.js"
 import {
   FeedbackService,
   createFeedbackEventGate,
@@ -96,6 +96,21 @@ test("feedback event gate rejects a duplicate id only inside its window", () => 
   assert.equal(gate.shouldDispatch("hit:1"), false)
   currentTime += 51
   assert.equal(gate.shouldDispatch("hit:1"), true)
+})
+
+test("a perfect hit replaces the regular cue and long streaks stay within the mix", async () => {
+  const service = new FeedbackService({ AudioContextConstructor: FakeAudioContext })
+  await service.unlock()
+  const events = []
+  const emit = (name, options) => {
+    events.push(name)
+    assert.equal(service.dispatch(name, options).played, true)
+    assert.ok(options.pitch <= 1.22 && options.strength <= 1.12)
+  }
+  playHitFeedback(emit, 1, false, "first")
+  playHitFeedback(emit, 200, true, "second")
+  assert.deepEqual(events, [FEEDBACK_EVENTS.HIT, FEEDBACK_EVENTS.PERFECT])
+  await service.destroy()
 })
 
 test("feedback service remains silent until trusted activation unlocks audio", async () => {

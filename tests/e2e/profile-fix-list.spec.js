@@ -33,8 +33,15 @@ for (const [device, width, height] of [['desktop', 1440, 1000], ['phone', 390, 8
       if (!username.includes(' ')) await page.screenshot({ path: `${shots}/pass-longname-${phase}-${device}.png` })
       if (phase !== 'before') {
         await expect(page.locator('.shellPassSeal')).toHaveCount(0)
-        expect(await page.locator('.shellPassName').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
-        const box = await page.locator('.shellPassName').boundingBox()
+        const preview = page.locator('.shellIdentityPopover')
+        await expect(preview).toHaveAccessibleName(username + ' player details')
+        await expect(preview.locator('.idPassHead')).toHaveCount(0)
+        await expect(preview.locator('.idPassStat').first()).toHaveCSS('text-align', 'center')
+        await expect(preview).toHaveCSS('border-bottom-width', '3px')
+        await expect(preview.getByRole('link', { name: 'Open full profile' })).toBeInViewport()
+        await expect(preview.getByRole('button', { name: 'Log out' })).toBeInViewport()
+        const box = await preview.boundingBox()
+        expect(box.x).toBeGreaterThanOrEqual(0)
         expect(box.x + box.width).toBeLessThanOrEqual(width)
       }
     })

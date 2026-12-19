@@ -1,5 +1,25 @@
 import { test, expect } from '@playwright/test'
-import { AUTHENTICATED_ROUTES, gotoRoute, prepareDeterministicPage } from './fixtures.js'
+import { AUTHENTICATED_ROUTES, gotoRoute, prepareDeterministicPage, sessionFixture } from './fixtures.js'
+
+for (const [width, height] of [[1919, 911], [1366, 768], [1280, 720], [390, 844], [320, 640]]) {
+  test(`guest signup ticket stays reachable after validation at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await prepareDeterministicPage(page)
+    await page.route('**/api/auth/me', request => request.fulfill({ json: {
+      ...sessionFixture, user: { id: 9, role: 'guest', username: 'Guest' },
+    } }))
+    await page.goto('/signup')
+    await expect(page.locator('.guestAuthNote')).toBeVisible()
+    await page.getByLabel('Username', { exact: true }).focus()
+    await page.keyboard.press('Tab')
+    await expect(page.getByText('Choose a username.', { exact: true })).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const footer = page.locator('.authStubFooter')
+    if (width < 760) await footer.scrollIntoViewIfNeeded()
+    await expect(footer).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  })
+}
 
 function clippedText(el) {
   const range = document.createRange()

@@ -19,7 +19,8 @@ test("Second Wind keeps a range streak without showing a streak break", () => {
     powerupIds: ["second_wind", "size_boost", "freeze_movement"],
   })
   roundRules.startingPowerupCharges = 1
-  const { result } = renderHook(() => useArmoryRangeRound({ roundRules, isActive: true, runToken: 1 }))
+  const emitFeedback = vi.fn()
+  const { result } = renderHook(() => useArmoryRangeRound({ roundRules, isActive: true, runToken: 1, emitFeedback }))
   result.current.arenaProps.arenaRef.current = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 400 }) }
   act(() => vi.advanceTimersByTime(3000))
   const click = { stopPropagation() {}, clientX: 100, clientY: 100 }
@@ -31,6 +32,10 @@ test("Second Wind keeps a range streak without showing a streak break", () => {
   const feedback = result.current.arenaProps.clickFeedbackItems.at(-1)
   expect(feedback.type).toBe("miss")
   expect(feedback.detail).toBe("Streak saved")
+  expect(emitFeedback.mock.calls.map(([name]) => name)).toEqual([
+    "round.countdown.tick", "round.countdown.tick", "round.countdown.go",
+    "round.hit", "power.activate", "round.miss",
+  ])
 })
 
 test.each([['hit', 'freeze_movement'], ['freeze_movement', 'hit'], ['hit', 'magnet_center']])('range geometry is synchronous: %j', (...steps) => {

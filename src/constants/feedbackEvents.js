@@ -12,6 +12,7 @@ export const FEEDBACK_EVENTS = Object.freeze({
   COUNTDOWN_TICK: "round.countdown.tick",
   COUNTDOWN_GO: "round.countdown.go",
   HIT: "round.hit",
+  PERFECT: "round.perfect",
   MISS: "round.miss",
   GUARDED_MISS: "round.guard",
   STREAK_MILESTONE: "round.streak.milestone",
@@ -28,3 +29,13 @@ export const FEEDBACK_EVENTS = Object.freeze({
 })
 
 export const FEEDBACK_EVENT_NAMES = Object.freeze(Object.values(FEEDBACK_EVENTS))
+
+// Use the same short cue in the range and live rounds. A perfect replaces the
+// normal hit so rapid streaks never play both sounds for one click.
+export function playHitFeedback(emit, streak, bullseye, eventId) {
+  emit?.(bullseye ? FEEDBACK_EVENTS.PERFECT : FEEDBACK_EVENTS.HIT, {
+    eventId,
+    pitch: 1 + Math.min(0.22, streak * 0.009),
+    strength: 1 + Math.min(0.12, streak * 0.005),
+  })
+}

@@ -30,6 +30,7 @@ import { getUnseenUnlockedParts, normalizeSeenUnlockPartIds } from "../../../uti
 import { encodeBlueprint, importBlueprint } from "../../../utils/blueprintCodeUtils.js"
 
 export function useArmoryScreenController({
+  playerId,
   modes = [],
   selectedModeId = "",
   playerLevel = 1,
@@ -72,6 +73,7 @@ export function useArmoryScreenController({
   // Test Range (Phase 7): an ephemeral, unrewarded live sample. `rangeRunToken`
   // bumps on "Run it again" to restart the throwaway round from scratch.
   const [isRangeOpen, setIsRangeOpen] = useState(false)
+  const [rangePreview, setRangePreview] = useState(null)
   const [rangeRunToken, setRangeRunToken] = useState(0)
   const [isSpecSheetOpen, setIsSpecSheetOpen] = useState(false)
   // Compare Bench (Phase 8): "bay" ghosts another bay against the active
@@ -482,7 +484,8 @@ export function useArmoryScreenController({
     setActiveStepId(nextStepId)
   }, [commitActiveLoadoutName])
 
-  const openTestRange = useCallback(() => {
+  const openTestRange = useCallback((preview = null) => {
+    setRangePreview(preview)
     commitActiveLoadoutName()
     setIsSpecSheetOpen(false)
     setRangeRunToken((token) => token + 1)
@@ -492,6 +495,7 @@ export function useArmoryScreenController({
 
   const closeTestRange = useCallback(() => {
     setIsRangeOpen(false)
+    setRangePreview(null)
   }, [])
 
   const runTestRangeAgain = useCallback(() => {
@@ -732,9 +736,13 @@ export function useArmoryScreenController({
       summary: reviewStepSummary,
     },
     rangeApi: {
+      playerId,
+      emitFeedback,
+      preview: rangePreview,
+      tryPart: openTestRange,
       isOpen: isRangeOpen,
       runToken: rangeRunToken,
-      open: openTestRange,
+      open: () => openTestRange(),
       close: closeTestRange,
       runAgain: runTestRangeAgain,
       arenaThemeClass,

@@ -4,8 +4,7 @@
  */
 
 .appShell[data-scene="shop"] .mainContent {
-  padding: 0;
-  background: #12061d;
+  padding-bottom: var(--page-gutter);
 }
 
 .appShell[data-scene="shop"] .routeOutlet {
@@ -25,9 +24,9 @@
   display: grid;
   grid-template-columns: 51% 49%;
   width: 100%;
-  max-width: 1580px;
+  max-width: var(--page-width, 1440px);
   height: 100%;
-  min-height: min(52vw, 822px);
+  min-height: min(52vw, max(520px, 78dvh), 750px);
   margin: 0 auto;
   overflow: clip;
   container-type: inline-size;

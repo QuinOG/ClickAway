@@ -21,7 +21,8 @@ describe("Game screen controller", () => {
       moduleIds: { ...DEFAULT_SAVED_LOADOUTS[0].moduleIds, powerRigId: "power_reserve" },
       powerupIds: ["combo_surge", "size_boost", "freeze_movement"],
     }
-    const { result } = renderHook(() => useGameScreenController({ activeLoadout: loadout }))
+    const emitFeedback = vi.fn()
+    const { result } = renderHook(() => useGameScreenController({ activeLoadout: loadout, emitFeedback }))
     result.current.arenaProps.arenaRef.current = {
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 452 }),
     }
@@ -36,6 +37,8 @@ describe("Game screen controller", () => {
       const feedback = result.current.arenaProps.clickFeedbackItems.at(-1)
       expect(feedback.type).toBe(hit === 0 ? "hit comboHit bullseye" : "hit comboHit")
     }
+    expect(emitFeedback.mock.calls.map(([name]) => name).filter(name => ["round.hit", "round.perfect"].includes(name)))
+      .toEqual(["round.perfect", "round.hit", "round.hit", "round.hit"])
     expect(result.current.powerupTrayProps.powerupSlots[0].comboSurgeHitsRemaining).toBe(0)
     act(() => vi.advanceTimersByTime(100))
     act(() => result.current.arenaProps.onButtonClick({
@@ -166,12 +169,13 @@ test.each([
   ["a brand-new player", { playerRecentRounds: [] }, true],
   ["a player with rounds", { playerRecentRounds: [{ score: 10 }] }, false],
   ["a new player opening a duel link", { playerRecentRounds: [], challengeId: 4 }, false],
+  ["a player returning from Armory in Ranked", { selectedModeId: "hard", buildWalkthrough: { status: "practice_pending" } }, false],
 ])("first-round coach for %s", (_label, props, expectsCoach) => {
   const onModeChange = vi.fn()
   const { result } = renderHook(() => useGameScreenController({
     activeLoadout: DEFAULT_SAVED_LOADOUTS[0],
     buildWalkthrough: { status: "not_started" },
-    selectedModeId: "hard",
+    selectedModeId: "normal",
     onModeChange,
     playerLevel: 1,
     seenUnlockPartIds: [],
@@ -183,11 +187,9 @@ test.each([
   if (expectsCoach) {
     expect(ready.onboardingCoach.startLabel).toBe("Play")
     expect(ready.showArmoryWalkthroughBadge).toBe(false)
-    expect(ready.canChangeMode).toBe(false)
-    expect(onModeChange).toHaveBeenCalledWith("normal")
-  } else {
-    expect(onModeChange).not.toHaveBeenCalledWith("normal")
   }
+  expect(ready.canChangeMode).toBe(true)
+  expect(onModeChange).not.toHaveBeenCalled()
 })
 
 test.each([

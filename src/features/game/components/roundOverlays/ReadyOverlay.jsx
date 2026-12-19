@@ -628,9 +628,6 @@ export function ReadyOverlay({
     ? "No coins, XP or rank changes"
     : dailyBonusAvailable ? "2× XP on your first Casual or Ranked round" : (selectedMode?.rewardLabel ?? "")
   const powerSlots = (activeLoadoutPresentation?.powerSlots ?? []).slice(0, 3)
-  const visibleModes = onboardingCoach?.singleMode
-    ? lobbyModes.filter((mode) => mode.id === selectedMode?.id)
-    : lobbyModes
   const modeIntel = selectedMode?.id === "normal"
     ? <ModeRecord mode={selectedMode} recentRounds={recentRounds} />
     : selectedMode?.id === "hard"
@@ -684,7 +681,7 @@ export function ReadyOverlay({
           {onboardingCoach ? null : <h2 id="round-ready-title" className="a2LobbyTitle">{readyTitle}</h2>}
 
           <div className="a2Rail" aria-label="Choose a game mode">
-            {visibleModes.map((mode) => (
+            {lobbyModes.map((mode) => (
               <ModePick
                 key={mode.id}
                 mode={mode}

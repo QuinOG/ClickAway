@@ -11,5 +11,37 @@
 }
 
 .appShell.isAuthenticated {
+  --page-width: min(1440px, max(1000px, 150dvh));
+  --page-gutter: clamp(12px, 1.6vw, 24px);
+  --page-backdrop:
+    var(--cs-dots),
+    radial-gradient(ellipse at 40% 0%, #411047, transparent 68%),
+    var(--cs-void);
   background: var(--cs-void);
+}
+
+.appShell.isAuthenticated .mainContent:not(.gameMain, .armoryMain) {
+  padding-inline: var(--page-gutter);
+  padding-top: var(--page-gutter);
+  background: var(--page-backdrop);
+}
+
+.appShell.isAuthenticated :is(.profilePageCenter, .helpPageScene, .pageCenter.historyPageScene) {
+  width: min(100%, var(--page-width));
+}
+
+.appShell.isAuthenticated :is(.profileCard, .helpPosterWrap, .stickerShop) {
+  border-radius: 14px;
+  overflow: clip;
+}
+
+@media (min-width: 1100px) {
+  .appShell.isAuthenticated .gameScreen .a2Lobby {
+    max-width: 1600px;
+    margin-inline: auto;
+  }
+  .armoryScene.armoryBoard > :is(.armoryBoardHeader, .armoryBoardMain, .armoryBoardFooter) {
+    width: min(100%, 1600px);
+    margin-inline: auto;
+  }
 }

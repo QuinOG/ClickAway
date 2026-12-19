@@ -1566,6 +1566,11 @@
     color: var(--ax-faint);
 }
 
+.armoryScene.armoryBoard .armoryRangeResultsNote strong {
+    display: block;
+    color: var(--cs-accent);
+}
+
 .armoryScene.armoryBoard .armoryRangeResultsNote {
     max-width: 52ch;
     color: var(--ax-muted);

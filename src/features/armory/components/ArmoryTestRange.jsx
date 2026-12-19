@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 
 import { PartEmblem } from "../../../components/art/GameIcons.jsx"
 import { getPassiveModuleById } from "../../../constants/buildcraft.js"
+import { FEEDBACK_EVENTS } from "../../../constants/feedbackEvents.js"
 import GameArena from "../../game/components/GameArena.jsx"
 import PowerupTray from "../../game/components/PowerupTray.jsx"
 import { useOverlayDismiss } from "../useOverlayDismiss.js"
@@ -47,6 +48,8 @@ function getAccuracyValue(results) {
 const RESULT_ROWS = [
   { key: "score", label: "Score", read: (r) => r.score ?? 0, format: (v) => v },
   { key: "hits", label: "Hits", read: (r) => r.hits, format: (v) => v },
+  { key: "bullseyes", label: "Perfect hits", bonus: true, read: (r) => r.bullseyes ?? 0, format: (v) => v },
+  { key: "goldHits", label: "Gold hits", bonus: true, read: (r) => r.goldHits ?? 0, format: (v) => v },
   { key: "bestStreak", label: "Best streak", read: (r) => r.bestStreak, format: (v) => v },
   { key: "accuracy", label: "Accuracy", read: getAccuracyValue, format: (v) => `${v}%` },
   { key: "chargesEarned", label: "Charges", read: (r) => r.chargesEarned, format: (v) => v },
@@ -60,8 +63,10 @@ function getVerdict(results, previous) {
   return { tone: "is-same", text: "Even with last run" }
 }
 
-function RangeResults({ results, previous, partsChanged, runNumber, loadoutName, modeLabel, onRunAgain, onExit }) {
+function RangeResults({ results, previous, previousBest, partsChanged, runNumber, loadoutName, modeLabel, onRunAgain, onExit }) {
   const verdict = getVerdict(results, previous)
+  const best = Math.max(previousBest ?? 0, results.score)
+  const newBest = previousBest != null && results.score > previousBest
   const prevLabel = previous ? (partsChanged ? "Old parts" : `Run ${runNumber - 1}`) : "Previous"
   const latestLabel = previous && partsChanged ? "New parts" : `Run ${runNumber}`
   return (
@@ -95,6 +100,7 @@ function RangeResults({ results, previous, partsChanged, runNumber, loadoutName,
         {RESULT_ROWS.map((row) => {
           const latest = row.read(results)
           const before = previous ? row.read(previous) : null
+          if (row.bonus && !latest && !before) return null
           const delta = before === null ? null : latest - before
           const tone = delta === null || delta === 0 ? "is-same" : delta > 0 ? "is-gain" : "is-cost"
           const scale = row.key === "accuracy" ? 100 : Math.max(1, latest, before ?? 0)
@@ -121,7 +127,8 @@ function RangeResults({ results, previous, partsChanged, runNumber, loadoutName,
         })}
       </div>
       <p className="armoryRangeResultsNote">
-        {!previous ? "Run again to compare scores, or swap a part in Armory." : partsChanged ? "Compared with this loadout's last run before the part swap." : "Swap a part and test again to compare loadouts."}
+        <strong>{newBest ? "New session best" : "Session best"} · {best}</strong>{" "}
+        {results.score < best ? `Score ${best + 1 - results.score} more to beat it.` : "Swap a part or try another run."}
         {" "}No XP, coins, or rank.
       </p>
       <div className="armoryRangeResultsActions">
@@ -143,6 +150,9 @@ function RangeResults({ results, previous, partsChanged, runNumber, loadoutName,
  */
 export default function ArmoryTestRange({
   isOpen,
+  playerId,
+  previewLabel,
+  emitFeedback,
   roundRules,
   modeLabel,
   loadoutName,
@@ -155,14 +165,14 @@ export default function ArmoryTestRange({
   arenaThemeClass = "theme-default",
 }) {
   const rangeRef = useOverlayDismiss(isOpen, onExit)
-  const range = useArmoryRangeRound({ roundRules, isActive: isOpen, runToken })
+  const range = useArmoryRangeRound({ roundRules, isActive: isOpen, runToken, emitFeedback })
   // runToken restarts at 1 each time the Armory mounts, but the history below
   // lives for the whole session, so tag runs with this mount's id as well.
   const [mountId] = useState(() => { rangeMountCounter += 1; return rangeMountCounter })
   const runKey = `${mountId}:${runToken}`
 
   // Keyed by the bay's stable id (names can be copied or renamed).
-  const historyKey = `${roundRules?.loadoutSnapshot?.loadoutId ?? loadoutName}|${modeLabel}`
+  const historyKey = JSON.stringify([playerId, roundRules?.loadoutSnapshot?.loadoutId ?? loadoutName, modeLabel])
   // A cosmetic rename does not change the rules or installed parts.
   const rulesKey = JSON.stringify(roundRules ?? {}, (key, value) => key === "loadoutName" ? undefined : value)
   const isRunDone = isOpen
@@ -174,12 +184,18 @@ export default function ArmoryTestRange({
     if (!isRunDone) return
     const entry = rangeHistory.get(historyKey)
     if (entry?.token === runKey) return
-    rangeHistory.set(historyKey, { token: runKey, results: range.results, rulesKey, previous: entry?.results ?? null, previousRulesKey: entry?.rulesKey ?? null, count: (entry?.count ?? 0) + 1 })
-  }, [historyKey, rulesKey, isRunDone, range.results, runKey])
+    rangeHistory.set(historyKey, {
+      token: runKey, results: range.results, rulesKey, previous: entry?.results ?? null,
+      previousRulesKey: entry?.rulesKey ?? null, count: (entry?.count ?? 0) + 1,
+      best: Math.max(entry?.best ?? 0, range.results.score), previousBest: entry?.best,
+    })
+    if (entry && range.results.score > entry.best) emitFeedback?.(FEEDBACK_EVENTS.ACHIEVEMENT)
+  }, [historyKey, rulesKey, isRunDone, range.results, runKey, emitFeedback])
 
   if (!isOpen) return null
 
   const historyEntry = rangeHistory.get(historyKey)
+  const previousBest = historyEntry?.token === runKey ? historyEntry.previousBest : historyEntry?.best
   const previousResults = historyEntry?.token === runKey
     ? historyEntry.previous
     : historyEntry?.results ?? null
@@ -193,10 +209,10 @@ export default function ArmoryTestRange({
     <div ref={rangeRef} className="armoryRange" role="group" tabIndex={-1} aria-label="Test range">
       <header className="armoryRangeHeader">
         <div className="armoryRangeHeaderCopy">
-          <p className="armoryRangeEyebrow">Test Range</p>
+          <p className="armoryRangeEyebrow">{previewLabel ? `Trying ${previewLabel} · Not installed` : "Test Range"}</p>
           <h2 className="armoryRangeTitle">{loadoutName} · {modeLabel}</h2>
         </div>
-        <ul className="armoryRangeParts" aria-label="Installed parts">
+        <ul className="armoryRangeParts" aria-label={previewLabel ? "Trial parts" : "Installed parts"}>
           {Object.values(roundRules?.loadoutSnapshot?.moduleIds ?? {}).map(getPassiveModuleById).filter(Boolean).map((part) => (
             <li key={part.id} title={part.label} aria-label={part.label}>
               <PartEmblem partId={part.id} slotId={part.slotId} size={38} />
@@ -226,7 +242,7 @@ export default function ArmoryTestRange({
           />
 
           {isDone ? (
-            <RangeResults results={range.results} previous={previousResults} partsChanged={partsChanged} runNumber={runNumber} loadoutName={loadoutName} modeLabel={modeLabel} onRunAgain={onRunAgain} onExit={onExit} />
+            <RangeResults results={range.results} previous={previousResults} previousBest={previousBest} partsChanged={partsChanged} runNumber={runNumber} loadoutName={loadoutName} modeLabel={modeLabel} onRunAgain={onRunAgain} onExit={onExit} />
           ) : null}
         </div>
 

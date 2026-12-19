@@ -40,10 +40,10 @@ export default function ShellIdentityPass({ id, className = "", role, username =
     stats.push(["Coins", count(coins)], ["Level", count(level)], ["Ranked rounds", count(rankedRounds)])
   }
   return <div tabIndex={ladder ? undefined : -1} id={id} className={`${className} shellIdentityPass idPass`.trim()} role={role} aria-label={role ? `${username} player details` : undefined}>
-    <div className="idPassHead">
+    {ladder && <div className="idPassHead">
       <span className={["idPassPortrait", profileImage?.effectClass, hasImage ? "hasImage" : ""].filter(Boolean).join(" ")} aria-hidden="true">{hasImage ? <img src={profileImage.imageSrc} alt="" width="512" height="512" decoding="async" /> : <PlayerPortrait name={username} portrait={profileImage?.pilotPortrait} size={56} />}</span>
-      <div className="idPassIdentity"><strong className="shellPassName idPassName" title={username}>{username}</strong><span className="idPassTier">{ladder ? "Ladder" : "Your profile"}</span></div>
-    </div>
+      <div className="idPassIdentity"><strong className="shellPassName idPassName" title={username}>{username}</strong><span className="idPassTier">Ladder</span></div>
+    </div>}
     <section className="idPassRank" aria-label={`Ranked rating ${label}`}>
       {crest && <img className="idPassCrest profileHoverRankIcon" src={crest} alt="" width="128" height="128" decoding="async" />}
       <div className="idPassRankText"><span className="idPassLabel">Ranked</span><strong>{label}</strong><span className="idPassMeta">{getRankMetaText(rankProgress, label, rankMmr)}</span>{showTrack && <div className="idPassTrack" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>}</div>

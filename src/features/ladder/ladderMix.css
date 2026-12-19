@@ -19,7 +19,7 @@
   --lm-caps: 700 max(11px, calc(var(--u) * 1)) / 1.2 Arial, sans-serif;
   container: ladder / inline-size;
   width: 100%;
-  max-width: 1600px;
+  max-width: var(--page-width, 1440px);
   margin: 0 auto;
   padding-bottom: 32px;
   border-radius: 14px;

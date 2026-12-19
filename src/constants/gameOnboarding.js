@@ -14,8 +14,7 @@ export const GAME_ONBOARDING_FLOW = [
     modeId: DIFFICULTY_IDS.EASY,
     stepNumber: 2,
     title: "Try your first Practice round",
-    instruction: "Practice has no timer pressure or rank stakes. Use it to learn the click rhythm and hotbar keys.",
-    note: "Hit the target, watch it shrink and move, and try a powerup when a charge appears.",
+    instruction: "Practice is untimed and unranked. You can pick any mode above.",
     startLabel: "Start Practice",
   },
   {
@@ -25,8 +24,7 @@ export const GAME_ONBOARDING_FLOW = [
     modeId: DIFFICULTY_IDS.NORMAL,
     stepNumber: 3,
     title: "Play your first Casual round",
-    instruction: "Casual turns on the timer, coins, and XP. This is the standard progression loop before Ranked.",
-    note: "Same build, more pressure. Finish the round to complete onboarding.",
+    instruction: "Beat the clock to earn coins and XP. Your rank stays the same.",
     startLabel: "Start Casual",
   },
   {

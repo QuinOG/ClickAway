@@ -21,7 +21,7 @@
 .duelPoster {
   container: duels / inline-size;
   width: 100%;
-  max-width: 1600px;
+  max-width: var(--page-width, 1440px);
   margin: 0 auto;
   overflow: hidden;
   border-radius: 14px;

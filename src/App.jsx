@@ -351,6 +351,7 @@ export default function App() {
           element={
             <ProtectedRoute isAuthed={isAuthed}>
               <ArmoryPage
+                playerId={playerUserId}
                 modes={MODES}
                 selectedModeId={selectedModeId}
                 onModeChange={handleModeChange}

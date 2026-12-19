@@ -1,6 +1,23 @@
 import { expect, test } from "@playwright/test"
 import { installApiMocks } from "./fixtures.js"
 
+test("Armory coaching never locks the lobby to Practice or overwrites Ranked", async ({ page }) => {
+  await installApiMocks(page, { progressOverrides: { buildWalkthrough: { status: "practice_pending" } } })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/game")
+  const mode = label => page.getByRole("button", { name: "Select " + label })
+  await mode("Practice").click()
+  await expect(page.getByRole("button", { name: "Start Practice" })).toBeVisible()
+  await expect(mode("Casual")).toBeEnabled()
+  await mode("Ranked").click()
+  await page.getByRole("link", { name: /view in Armory/ }).click()
+  await page.locator(".armoryPlayLink").click()
+  await expect(mode("Ranked")).toHaveAttribute("aria-pressed", "true")
+  await expect(mode("Practice")).toBeEnabled()
+  await mode("Casual").click()
+  await expect(page.getByRole("button", { name: "Start Casual" })).toBeVisible()
+})
+
 test("A2 ready lobby starts in Casual, switches modes, and starts a Casual round", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await installApiMocks(page, {

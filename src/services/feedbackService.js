@@ -21,10 +21,10 @@ const EVENT_RECIPES = Object.freeze({
     vibration: 8,
   },
   [FEEDBACK_EVENTS.ACTION_DENY]: {
-    notes: [180, 140],
+    notes: [220, 165],
     duration: 0.09,
     gain: 0.14,
-    type: "square",
+    type: "triangle",
     vibration: 16,
   },
   [FEEDBACK_EVENTS.SELECTION]: {
@@ -40,7 +40,7 @@ const EVENT_RECIPES = Object.freeze({
     notes: [280, 560], duration: 0.08, gain: 0.13, type: "triangle", vibration: 10,
   },
   [FEEDBACK_EVENTS.DUEL_LAUNCH]: {
-    notes: [260, 520, 790], duration: 0.1, gain: 0.14, type: "sawtooth", vibration: [8, 18, 8],
+    notes: [262, 392, 523], duration: 0.1, gain: 0.12, type: "triangle", vibration: [8, 18, 8],
   },
   [FEEDBACK_EVENTS.RETRY]: {
     notes: [320, 480], duration: 0.065, gain: 0.1, type: "sine", vibration: 7,
@@ -63,17 +63,20 @@ const EVENT_RECIPES = Object.freeze({
     vibration: 10,
   },
   [FEEDBACK_EVENTS.HIT]: {
-    notes: [610, 880],
-    duration: 0.045,
-    gain: 0.13,
+    notes: [523],
+    duration: 0.044,
+    gain: 0.092,
     type: "sine",
     vibration: 7,
   },
+  [FEEDBACK_EVENTS.PERFECT]: {
+    notes: [523, 784], duration: 0.062, gain: 0.13, type: "sine", vibration: 8,
+  },
   [FEEDBACK_EVENTS.MISS]: {
-    notes: [155],
-    duration: 0.075,
-    gain: 0.14,
-    type: "square",
+    notes: [147],
+    duration: 0.085,
+    gain: 0.11,
+    type: "triangle",
     vibration: 18,
   },
   [FEEDBACK_EVENTS.GUARDED_MISS]: {
@@ -84,7 +87,7 @@ const EVENT_RECIPES = Object.freeze({
     vibration: 8,
   },
   [FEEDBACK_EVENTS.STREAK_MILESTONE]: {
-    notes: [520, 700, 920],
+    notes: [392, 523, 659],
     duration: 0.08,
     gain: 0.15,
     type: "triangle",
@@ -101,7 +104,7 @@ const EVENT_RECIPES = Object.freeze({
     notes: [260, 520, 780],
     duration: 0.1,
     gain: 0.15,
-    type: "sawtooth",
+    type: "triangle",
     vibration: 12,
   },
   [FEEDBACK_EVENTS.TIME_WARNING]: {

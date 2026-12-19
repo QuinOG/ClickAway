@@ -8,6 +8,7 @@ import {
   getPassiveModuleById,
 } from "../../../constants/buildcraft.js"
 import { getModuleOptionPresentation } from "../../../constants/buildcraftPresentation.js"
+import { FEEDBACK_EVENTS } from "../../../constants/feedbackEvents.js"
 import ArmoryCompareBench from "./ArmoryCompareBench.jsx"
 import ArmoryModBays from "./ArmoryModBays.jsx"
 import { getSlotStatRows, getStatChange } from "../armoryModStats.js"
@@ -36,6 +37,7 @@ function ArmoryBuildSummary({
   previewRules,
   playerLevel,
   onInstall,
+  onTryPart,
   onViewStats,
   onCancel,
 }) {
@@ -45,9 +47,15 @@ function ArmoryBuildSummary({
   const rows = getSlotStatRows(modules)
   const isLocked = previewModule ? playerLevel < previewModule.unlockLevel : false
   const copy = getModuleOptionPresentation(shownModule?.id)
+  const summaryRef = useRef(null)
+  useEffect(() => {
+    if (previewId && window.matchMedia?.("(max-width: 1100px)").matches) {
+      summaryRef.current?.scrollIntoView?.({ block: "nearest" })
+    }
+  }, [previewId])
 
   return (
-    <section className={`armoryBuildSummary${previewModule ? " isPreviewing" : ""}`} aria-label={`${slot.label} summary`}>
+    <section ref={summaryRef} className={`armoryBuildSummary${previewModule ? " isPreviewing" : ""}`} aria-label={`${slot.label} summary`}>
       <div className="armoryBuildSummaryTitle" aria-live="polite">
         <small>
           <span>{slot.label} &middot; {modeLabel}</span>
@@ -100,6 +108,11 @@ function ArmoryBuildSummary({
             <button type="button" className="armoryActionButton" disabled={isLocked} onClick={onInstall}>
               {isLocked ? `Unlocks at Level ${previewModule.unlockLevel}` : `Install ${previewModule.label}`}
             </button>
+            {!isLocked && (
+              <button type="button" className="armoryTextButton isAccent" onClick={() => onTryPart(previewModule)}>
+                Try {previewModule.label} for 10s
+              </button>
+            )}
             <button type="button" className="armoryTextButton" onClick={onCancel}>Keep {installedModule?.label}</button>
           </>
         ) : (
@@ -276,13 +289,14 @@ export default function ArmoryScreen({
   }, [activeLoadout.id])
 
   const handlePickModule = useCallback((slot, module) => {
+    rangeApi.emitFeedback?.(FEEDBACK_EVENTS.ARMORY_PART_HOVER)
     passiveApi.setActiveModuleSlotId(slot.id)
     if (deepLinkedPart && deepLinkedPart.id !== module.id) clearDeepLinkedPart?.()
     if (playerLevel < module.unlockLevel) firstTouchApi.notifyLockedPart?.()
     const installedId = activeLoadout.moduleIds?.[slot.key]
     if (module.id === installedId && deepLinkedPart?.id === module.id) clearDeepLinkedPart?.()
     setSlotPreview(slot.key, module.id === installedId ? null : module.id)
-  }, [activeLoadout.moduleIds, clearDeepLinkedPart, deepLinkedPart, firstTouchApi, passiveApi, playerLevel, setSlotPreview])
+  }, [activeLoadout.moduleIds, clearDeepLinkedPart, deepLinkedPart, firstTouchApi, passiveApi, playerLevel, rangeApi, setSlotPreview])
 
   const focusedPreviewId = previewBySlot[focusedSlot.key] ?? null
   const otherPreviewSlots = MODULE_SLOTS.filter((slot) => slot.id !== focusedSlot.id && Boolean(previewBySlot[slot.key]))
@@ -373,6 +387,7 @@ export default function ArmoryScreen({
               previewRules={focusedPreviewRules}
               playerLevel={playerLevel}
               onInstall={installFocusedPreview}
+              onTryPart={(part) => rangeApi.tryPart({ rules: focusedPreviewRules, label: part.label })}
               onViewStats={machineApi.openSpecSheet}
               onCancel={() => {
                 setSlotPreview(focusedSlot.key, null)
@@ -449,7 +464,10 @@ export default function ArmoryScreen({
 
       <ArmoryTestRange
         isOpen={rangeApi.isOpen}
-        roundRules={activePresentation.roundRules}
+        playerId={rangeApi.playerId}
+        emitFeedback={rangeApi.emitFeedback}
+        previewLabel={rangeApi.preview?.label}
+        roundRules={rangeApi.preview?.rules ?? activePresentation.roundRules}
         modeLabel={selectedMode.label}
         loadoutName={activeLoadout.name}
         runToken={rangeApi.runToken}

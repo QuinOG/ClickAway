@@ -25,4 +25,8 @@ test("renaming a bay preserves its baseline and does not count as a part swap", 
   finishSample()
   expect(screen.getByText("Repeat: same parts")).not.toBeNull()
   expect(screen.getByText(/Test complete .* Run 2/)).not.toBeNull()
+  expect(screen.getByText(/Session best .* 0/)).not.toBeNull()
+  rerender(<ArmoryTestRange {...props} runToken={3} playerId={42} />)
+  finishSample()
+  expect(screen.getByText("First sample")).not.toBeNull()
 })

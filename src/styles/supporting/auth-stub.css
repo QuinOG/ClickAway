@@ -1,8 +1,6 @@
 /*
  * Auth option 12: Collector stub (login and signup).
- * Source: TEMP/auth-round4 section ".c.trim.stubby". The prototype sizes
- * everything in cqw on a 1.82:1 stage; here --u stands in for 1cqw and is
- * clamped so the form stays legible on small and very wide screens.
+ * Only the artwork has a fixed aspect ratio. The form can grow with its text.
  * Class names are new (authStub*) so the legacy .authArrival / .authForm
  * layers in forms.css and game-feel.css do not apply.
  */
@@ -18,11 +16,16 @@
     min-height: 100dvh;
     display: grid;
     place-items: center;
-    background: #15081f;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: clip;
+    background:
+        linear-gradient(#230c4399, #12061deb),
+        url("/art/arena/stadium.webp") center / cover,
+        #15081f;
 }
 .authStub {
     --x: 35%;
-    --u: clamp(7px, 1cqw, 14.5px);
+    --u: clamp(9px, min(1cqw, 1.4dvh), 14px);
     --stub-acid: #cbff14;
     --stub-ink: #100819;
     --stub-milk: #fff8dc;
@@ -30,23 +33,16 @@
     --stub-shine: linear-gradient(115deg, transparent calc(var(--x) - 18%), #fff4 calc(var(--x) - 12%), transparent calc(var(--x) - 11%), #fff6 calc(var(--x) - 9%), transparent var(--x));
     position: relative;
     isolation: isolate;
-    overflow: hidden;
     box-sizing: border-box;
-    width: min(1450px, 100%, calc(100dvh * 1.82));
-    min-width: min(760px, 100%);
-    aspect-ratio: 1.82;
-    min-height: max-content;
+    width: min(1450px, 100%, max(960px, 160dvh));
+    /* Guest notices and validation can grow the ticket beyond the artwork. */
+    padding-block: 14px;
     margin: 0 auto;
     container-type: inline-size;
     display: flex;
     flex-direction: column;
     align-items: center;
-    border-radius: 10px;
     color: var(--stub-milk);
-    background:
-        linear-gradient(#230c43a1, #12061deb),
-        url("/art/arena/stadium.webp") center / cover,
-        #15081f;
     font-family: Arial, sans-serif;
 }
 .authStub *, .authStub *::before, .authStub *::after { box-sizing: border-box; }
@@ -54,7 +50,10 @@
 /* ---- Scene: two foil collector cards ---------------------------------- */
 .authStubScene {
     position: absolute;
-    inset: 0;
+    width: 100%;
+    aspect-ratio: 1.82;
+    top: 50%;
+    transform: translateY(-50%);
     z-index: -1;
     isolation: isolate;
 }
@@ -172,7 +171,7 @@
 .authStubTicket {
     position: relative;
     z-index: 1;
-    width: 37%;
+    width: max(37%, 354px);
     margin: calc(-.8 * var(--u)) 0 calc(2 * var(--u));
     padding: calc(3.9 * var(--u)) calc(3.35 * var(--u)) 0;
     border: calc(.55 * var(--u)) solid transparent;
@@ -367,6 +366,7 @@
         min-height: 100dvh;
         border-radius: 0;
     }
+    .authStubScene { inset: 0; aspect-ratio: auto; transform: none; }
     .authStubCard { top: 64px; width: 128px; height: 180px; left: 4%; padding: 7px; }
     .authStubCard:last-child { right: 4%; }
     .authStubCard:hover { translate: none; rotate: none; }

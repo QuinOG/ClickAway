@@ -1,5 +1,6 @@
 import { createRandomSeed, createSeededRng } from "../../../game/engine/seededRng.js"
 import { useGoldTargetWindow } from "../../game/hooks/useGoldTargetWindow.js"
+import { FEEDBACK_EVENTS, playHitFeedback } from "../../../constants/feedbackEvents.js"
 import { createRoundClock } from "../../../game/engine/roundClock.js"
 import { isKeyboardActivation, mapPlayfieldClick, measurePlayfield } from "../../../game/engine/roundPlayfield.js"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -62,6 +63,7 @@ export function useArmoryRangeRound({
   roundRules,
   isActive,
   runToken,
+  emitFeedback,
 }) {
   const arenaRef = useRef(null)
   const [logicalDimensions, setLogicalDimensions] = useState(null)
@@ -266,18 +268,20 @@ export function useArmoryRangeRound({
         roundStartTimeRef.current = Date.now()
         clockRef.current = createRoundClock(RANGE_DURATION_SECONDS, roundRules.maxTimeBufferSeconds ?? RANGE_DURATION_SECONDS + 2)
         setCountdownValue(0)
+        emitFeedback?.(FEEDBACK_EVENTS.COUNTDOWN_GO)
         setPhase(RANGE_PHASE.PLAYING)
         setTargetSpawnSequence((sequence) => sequence + 1)
         initializeGeometry()
         return
       }
       setCountdownValue(Math.ceil(remainingMs / TIMER_TICK_MS))
+      emitFeedback?.(FEEDBACK_EVENTS.COUNTDOWN_TICK)
       timeoutId = window.setTimeout(tick, Math.max(16, remainingMs - (Math.ceil(remainingMs / TIMER_TICK_MS) - 1) * TIMER_TICK_MS))
     }
 
     timeoutId = window.setTimeout(tick, TIMER_TICK_MS)
     return () => window.clearTimeout(timeoutId)
-  }, [isActive, phase, initializeGeometry, roundRules.maxTimeBufferSeconds])
+  }, [isActive, phase, initializeGeometry, roundRules.maxTimeBufferSeconds, emitFeedback])
 
   // Closing the range abandons the sample: stop its clock and any pending
   // finish so a hidden run can't complete and become the comparison baseline.
@@ -344,6 +348,7 @@ export function useArmoryRangeRound({
     const isComboSurgeHit = simulationRef.current.getState().comboSurgeHitsRemaining > 0
     const gold = isGoldHit(hitGeometry, eventTimeMs)
     const result = simulationRef.current.applyHit(eventTimeMs, { bullseye, gold })
+    playHitFeedback(emitFeedback, result.streak, bullseye)
     setScore(result.score)
     setStreak(result.streak)
     setBestStreak(result.bestStreak)
@@ -370,7 +375,7 @@ export function useArmoryRangeRound({
       const moving = eventTimeMs >= geometry.getState().freezeMovementUntilMs
       mirrorGeometry(geometry.applyHit(eventTimeMs), moving)
     }
-  }, [addCenterFeedback, addClickFeedback, endRound, getElapsedMs, isPlaying, mirrorGeometry])
+  }, [addCenterFeedback, addClickFeedback, emitFeedback, endRound, getElapsedMs, isPlaying, mirrorGeometry])
 
   const handleArenaClick = useCallback((event) => {
     if (!isPlaying || isEndingRef.current || !simulationRef.current || isKeyboardActivation(event)) return
@@ -385,6 +390,7 @@ export function useArmoryRangeRound({
     lastClickMsRef.current = eventTimeMs
     const scoreBeforeMiss = simulationRef.current.getState().score
     const result = simulationRef.current.applyMiss(eventTimeMs)
+    emitFeedback?.(result.guarded ? FEEDBACK_EVENTS.GUARDED_MISS : FEEDBACK_EVENTS.MISS)
     const scoreLost = scoreBeforeMiss - result.score
     setScore(result.score)
     setStreak(result.streak)
@@ -403,7 +409,7 @@ export function useArmoryRangeRound({
       streak > 0 && result.streak === 0 ? "streakBreak" : "miss",
       streak > 0 && result.streak > 0 ? "Streak saved" : null
     )
-  }, [addClickFeedback, endRound, getElapsedMs, isPlaying, streak])
+  }, [addClickFeedback, emitFeedback, endRound, getElapsedMs, isPlaying, streak])
 
   const applyPowerupPresentation = useCallback((powerup, eventTimeMs) => {
     mirrorGeometry(geometryRef.current?.applyPowerup(powerup.id, eventTimeMs))
@@ -451,6 +457,7 @@ export function useArmoryRangeRound({
       return
     }
 
+    emitFeedback?.(FEEDBACK_EVENTS.POWER_ACTIVATE)
     setPowerupCharges(outcome.powerupCharges)
     setComboSurgeHitsRemaining(outcome.comboSurgeHitsRemaining)
     setGuardActiveUntilMs(outcome.guardActiveUntilMs)
@@ -474,7 +481,7 @@ export function useArmoryRangeRound({
       activationCueTimeoutRef.current = null
     }, activeDurationMs || 1100)
     applyPowerupPresentation(powerup, eventTimeMs)
-  }, [addCenterFeedback, applyPowerupPresentation, endRound, getElapsedMs, isPlaying, roundRules.equippedPowerups])
+  }, [addCenterFeedback, applyPowerupPresentation, emitFeedback, endRound, getElapsedMs, isPlaying, roundRules.equippedPowerups])
 
   // Guard expiry mirrors the engine's elapsed-ms timebase.
   useEffect(() => {
