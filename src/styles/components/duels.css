@@ -23,8 +23,7 @@
   width: 100%;
   max-width: var(--page-width, 1440px);
   margin: 0 auto;
-  overflow: hidden;
-  border-radius: 14px;
+
   color: var(--duel-milk);
   font: italic 18px/1.1 var(--duel-bold);
 }
@@ -51,33 +50,22 @@
 .duelPosterMain {
   display: grid;
   grid-template-columns: 51% 49%;
-  min-height: clamp(525px, 56cqw, 900px);
+  min-height: var(--poster-height);
+  border-radius: 14px;
+  overflow: clip;
   background: radial-gradient(ellipse at 65% 0, #431158, transparent 63%), #15071f;
 }
 
 /* Marker headings: tilted, tight and uppercase. */
-.duelPoster :is(h1, h2),
+.duelPoster h2,
 .duelModal .uiDialogTitle {
   font: normal 7cqw/0.95 var(--duel-marker);
   letter-spacing: -0.06em;
   text-transform: uppercase;
   transform: rotate(-5deg);
 }
-.duelPoster h1 { position: relative; }
-.duelPoster h1::after {
-  content: "";
-  position: absolute;
-  bottom: -10%;
-  left: 19%;
-  width: 104%;
-  height: 16%;
-  background: var(--duel-lime);
-  clip-path: polygon(0 92%, 35% 6%, 29% 44%, 100% 0, 67% 46%, 74% 54%, 18% 100%, 24% 70%);
-}
-
 /* Buttons: lime call to action, outlined alternative, skewed like stickers. */
-:is(.duelPoster, .duelModal) :is(.duelCta, .duelAlt),
-.duelTabs button {
+:is(.duelPoster, .duelModal) :is(.duelCta, .duelAlt) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -89,10 +77,8 @@
   white-space: nowrap;
   transform: skew(-8deg);
 }
-:is(.duelPoster, .duelModal) .duelCta,
-.duelTabs .isActive { color: var(--duel-ink); background: var(--cs-selected); }
-:is(.duelPoster, .duelModal) .duelAlt,
-.duelTabs button:not(.isActive) { box-shadow: inset 0 0 0 1.5px #fff9; }
+:is(.duelPoster, .duelModal) .duelCta { color: var(--duel-ink); background: var(--cs-selected); }
+:is(.duelPoster, .duelModal) .duelAlt { box-shadow: inset 0 0 0 1.5px #fff9; }
 
 /* ---------- Poster (left) ---------- */
 .duelHero {
@@ -105,7 +91,7 @@
   position: absolute;
   inset: 0;
   background: var(--art) 45% 32% / cover;
-  clip-path: polygon(0 0, 98% 0, 89% 54%, 92% 49%, 83% 100%, 0 100%);
+  clip-path: polygon(0 0, 99% 0, 84% 100%, 0 100%);
 }
 .duelHeroPaint::after {
   content: "";
@@ -166,9 +152,6 @@
 
 /* ---------- Roster (right) ---------- */
 .duelRoster { min-width: 0; padding: 3cqw 3cqw 4cqw 1cqw; }
-.duelRosterTop { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
-.duelTabs { display: flex; gap: 8px; margin: 3cqw 0 1.5cqw; }
-.duelTabs button { flex: 1; padding: 0.42em; }
 
 .duelRows { margin: 0; padding: 0; list-style: none; }
 .duelRow {
@@ -197,11 +180,10 @@
 .duelRowScore b { white-space: nowrap; }
 .duelRow:not(.isSelected) .isLive { color: var(--duel-lime); opacity: 1; }
 .duelRow.isSelected {
-  color: var(--duel-ink);
-  background: var(--cs-selected);
-  border-radius: 5px;
-  box-shadow: 0 5px #08040b;
-  transform: rotate(-1deg);
+  color: var(--duel-lime);
+  background: #382144;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px currentColor;
 }
 .duelRow:not(.isSelected):hover { background: #ffffff12; }
 
@@ -402,7 +384,7 @@
     flex-direction: column;
     justify-content: flex-end;
     flex: none;
-    min-height: clamp(240px, 78cqw, 400px);
+    min-height: var(--mobile-poster-height);
     height: auto;
     clip-path: none;
   }
@@ -413,20 +395,13 @@
   .duelPoster .duelActions { margin-top: 12px; }
   .duelHeroFlag { z-index: 2; top: 14px; left: 5%; max-width: 90%; font-size: 13px; }
   .duelHeroNote { font-size: 14px; line-height: 1.35; }
-  .duelRoster { padding: 6% 5%; }
-  .duelRosterTop { flex-wrap: wrap; gap: 12px; }
-  .duelPoster h1 { font-size: clamp(32px, 12cqw, 52px); }
-  .duelPoster h1::after { left: 8%; width: 92%; }
-  .duelTabs { margin: 24px 0 14px; }
+  .duelRoster { padding: 3%; }
   .duelRow { gap: 10px; padding: 10px 6px; }
   .duelRow b { font-size: 23px; }
   .duelNotice, .duelSuccess { padding: 14px 6px; }
 }
 
 @container duels (max-width: 400px) {
-  .duelRosterTop .duelCta { padding: 0.5em 0.85em; font-size: 14px; }
-  .duelTabs { gap: 6px; margin: 18px 0 12px; }
-  .duelTabs button { min-width: 0; padding: 0.45em 0.35em; font-size: 13px; }
   .duelNotice { gap: 10px; padding: 14px 4px; }
   .duelNotice strong { font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
   .duelNotice p { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }

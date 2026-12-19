@@ -1,3 +1,4 @@
+import PageHeader from "../components/PageHeader.jsx"
 import "../features/help/help-rulebook.css"
 import "../styles/supporting/supporting-pages.css"
 import { useEffect } from "react"
@@ -63,6 +64,7 @@ export default function HelpPage() {
   useHashScroll()
   return (
     <div className="pageCenter helpPageScene">
+      <PageHeader title="Field Guide" id="help-poster-heading" />
       <div className="helpPageStack">
       <div className="helpPosterWrap">
         <HelpPoster />

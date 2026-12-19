@@ -1,3 +1,7 @@
+export function formatTimeBoost(addedMs) {
+  return "+" + Math.round(addedMs / 100) / 10 + "s"
+}
+
 // Deadline and events use the same elapsed milliseconds. Freeze affects only
 // movement; Time Boost extends this deadline exactly as the server replays it.
 export function createRoundClock(durationSeconds, maxTimeBufferSeconds, now = Date.now, maxBonusSeconds = Infinity) {
@@ -19,6 +23,10 @@ export function createRoundClock(durationSeconds, maxTimeBufferSeconds, now = Da
   return {
     elapsedMs,
     remainingMs,
+    displayTick() {
+      const ms = remainingMs()
+      return { seconds: Math.ceil(ms / 1000), delay: ms % 1000 || 1000 }
+    },
     secondsLeft: () => Math.ceil(remainingMs() / 1000),
     deadlineMs: () => deadlineMs,
     bonusMs: () => deadlineMs - baseMs,

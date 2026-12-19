@@ -1,7 +1,7 @@
 import { createRandomSeed, createSeededRng } from "../../../game/engine/seededRng.js"
 import { useGoldTargetWindow } from "../../game/hooks/useGoldTargetWindow.js"
 import { FEEDBACK_EVENTS, playHitFeedback } from "../../../constants/feedbackEvents.js"
-import { createRoundClock } from "../../../game/engine/roundClock.js"
+import { createRoundClock, formatTimeBoost } from "../../../game/engine/roundClock.js"
 import { isKeyboardActivation, mapPlayfieldClick, measurePlayfield } from "../../../game/engine/roundPlayfield.js"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
@@ -317,10 +317,11 @@ export function useArmoryRangeRound({
     let timerId
     const syncClock = () => {
       window.clearTimeout(timerId)
-      const remaining = clockRef.current?.secondsLeft() ?? 0
+      if (!clockRef.current) return
+      const { seconds: remaining, delay } = clockRef.current.displayTick()
       setTimeLeft(remaining)
       if (remaining <= 0 && !isEndingRef.current) endRound()
-      else if (!isEndingRef.current) timerId = window.setTimeout(syncClock, Math.min(TIMER_TICK_MS, clockRef.current.remainingMs()))
+      else if (!isEndingRef.current) timerId = window.setTimeout(syncClock, delay)
     }
     document.addEventListener("visibilitychange", syncClock)
     window.addEventListener("focus", syncClock)
@@ -330,7 +331,7 @@ export function useArmoryRangeRound({
       document.removeEventListener("visibilitychange", syncClock)
       window.removeEventListener("focus", syncClock)
     }
-  }, [endRound, isActive, isPlaying])
+  }, [bonusMs, endRound, isActive, isPlaying])
 
   const handleButtonClick = useCallback((event) => {
     event.stopPropagation()
@@ -373,10 +374,8 @@ export function useArmoryRangeRound({
     )
     if (result.grantedPowerups.length > 0) {
       setChargesEarned((count) => count + result.grantedPowerups.length)
-      result.grantedPowerups.forEach((powerup) => {
-        if (powerup.effectType === "time_boost" && clockRef.current?.atBonusLimit()) return
-        addCenterFeedback(`Key ${powerup.slotKey} charged`, "positive chargeGain")
-      })
+      const ready = result.grantedPowerups.some(powerup => powerup.effectType !== "time_boost" || !clockRef.current?.atBonusLimit())
+      if (ready) emitFeedback?.(FEEDBACK_EVENTS.POWER_READY)
     }
 
     const geometry = geometryRef.current
@@ -384,7 +383,7 @@ export function useArmoryRangeRound({
       const moving = eventTimeMs >= geometry.getState().freezeMovementUntilMs
       mirrorGeometry(geometry.applyHit(eventTimeMs), moving)
     }
-  }, [addCenterFeedback, addClickFeedback, emitFeedback, endRound, getElapsedMs, isPlaying, mirrorGeometry])
+  }, [addClickFeedback, emitFeedback, endRound, getElapsedMs, isPlaying, mirrorGeometry])
 
   const handleArenaClick = useCallback((event) => {
     if (!isPlaying || isEndingRef.current || !simulationRef.current || isKeyboardActivation(event)) return
@@ -423,12 +422,11 @@ export function useArmoryRangeRound({
   const applyPowerupPresentation = useCallback((powerup, eventTimeMs) => {
     mirrorGeometry(geometryRef.current?.applyPowerup(powerup.id, eventTimeMs))
     if (powerup.effectType === "time_boost") {
-      const secondsAdded = clockRef.current.boost(eventTimeMs) / 1000
+      const addedMs = clockRef.current.boost(eventTimeMs)
       setBonusMs(clockRef.current.bonusMs())
       setTimeLeft(clockRef.current?.secondsLeft() ?? 0)
-      addCenterFeedback(`+${secondsAdded}s`, "power power-time_boost")
+      addCenterFeedback(formatTimeBoost(addedMs), "power power-time_boost")
     } else if (powerup.effectType === "size_boost") {
-      setTargetSpawnSequence((sequence) => sequence + 1)
       addCenterFeedback("Grow", "power power-size_boost")
     } else if (powerup.effectType === "freeze_movement") {
       addCenterFeedback("Freeze", "power power-freeze_movement")

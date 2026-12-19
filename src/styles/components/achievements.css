@@ -166,6 +166,25 @@
     radial-gradient(ellipse, var(--prize), color-mix(in srgb, var(--prize) 28%, #210f2c) 75%);
   clip-path: polygon(0 0,100% 0,100% 91%,0 100%);
 }
+.isMilestone .achievementMedal {
+  container-type: inline-size;
+  background: radial-gradient(#ffffff1a 1px, transparent 1.5px) 0 0/5px 5px, #1b102d;
+}
+.achievementTarget {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 16px 3px 3px;
+  text-align: center;
+  color: #fff7dc;
+  text-transform: uppercase;
+  font: italic 17px/1.1 "Shop Bold", sans-serif;
+}
+.achievementTarget strong {
+  color: var(--prize);
+  font: italic min(35cqw, 52px)/1.12 "Shop Bold", sans-serif;
+  text-shadow: 3px 4px #090112;
+}
 .achievementMedal img { position: absolute; width: 84%; height: 76%; object-fit: contain; filter: drop-shadow(0 5px 0 #190822aa); }
 .achievementMedal span:not(:empty) {
   position: absolute;
@@ -204,8 +223,8 @@
 .achievementClaim button:disabled { cursor: default; color: #ceff12; background: #352042; }
 .achievementNotice:not(:empty), .achievementSync { color: #fff7dc; font: 15px/1.4 system-ui, sans-serif; margin-top: 10px; }
 
-html[data-flashes="on"] :is(.bigCircleButton,.stickerTarget)[data-charge="5"], .achievementStages [data-charge="5"] { filter: hue-rotate(95deg) saturate(1.35); }
-html[data-flashes="on"] :is(.bigCircleButton,.stickerTarget)[data-charge="10"], .achievementStages [data-charge="10"] { filter: hue-rotate(-100deg) saturate(1.4); }
+html[data-flashes="on"] :is(.bigCircleButton,.stickerTarget)[data-charge="5"], .achievementStages [data-charge="5"] { filter: sepia(.4) hue-rotate(95deg) saturate(1.7); }
+html[data-flashes="on"] :is(.bigCircleButton,.stickerTarget)[data-charge="10"], .achievementStages [data-charge="10"] { filter: sepia(.4) hue-rotate(-100deg) saturate(1.85); }
 
 @container (max-width: 760px) {
   .achievementTile.isFeaturedBanner { grid-template-columns: 34% 1fr; }

@@ -1,4 +1,5 @@
-﻿import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react"
+import PageHeader from "../components/PageHeader.jsx"
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Link, useInRouterContext, useLocation } from "react-router-dom"
 import toast from "react-hot-toast"
 import { useFeedbackPreferences } from "../app/useFeedbackPreferences.js"
@@ -251,107 +252,107 @@ function ShopPageContent({
   }
 
   return (
-    <div className="stickerShop">
-      <ShopHeroHeader
-        playerName={playerName}
-        coins={coins}
-        selectedItem={selectedItem}
-        selectedItemStatus={selectedItemStatus}
-        equippedItem={equippedItem}
-        buttonSkin={SHOP_ITEMS_BY_ID[equippedButtonSkinId] ?? SHOP_ITEMS[0]}
-        arenaTheme={SHOP_ITEMS_BY_ID[equippedArenaThemeId] ?? null}
-        isSubmitting={pendingItemId === selectedItem?.id}
-        isBusy={Boolean(pendingItemId) && pendingItemId !== selectedItem?.id}
-        onPurchase={handlePurchase}
-        onEquip={handleEquip}
-        actionFeedback={actionFeedback}
-        actionSourceAware
-      />
-
-      <section className="stickerShelf" aria-labelledby="shop-title">
-        {showReturn ? (
-          <div className="stickerReturnBar">
-            <ShopReturnLink to={fromPlay ? playRoute : "/profile"} className="stickerReturnLink">
-              <span aria-hidden="true">{"←"}</span> Back to {fromPlay ? "Play" : "Profile"}
-            </ShopReturnLink>
-          </div>
-        ) : null}
-        <div className="stickerTitle">
-          <h1 id="shop-title"><span className="uiVisuallyHidden">Cosmetic</span> shop</h1>
-          <div className="stickerProgress">
-            <span><b>{totalOwnedCount} / {shelfCount}</b> owned</span>
-            <label className="stickerFilter">
-              <input type="checkbox" checked={ownedOnly} onChange={handleOwnedOnlyChange} />
-              <i aria-hidden="true" />
-              Owned only
-            </label>
-          </div>
+    <div className="shopFrame">
+      <PageHeader title={<><span className="uiVisuallyHidden">Cosmetic</span> shop</>} id="shop-title">
+        <div className="stickerProgress">
+          <span><b>{totalOwnedCount} / {shelfCount}</b> owned</span>
+          <label className="stickerFilter">
+            <input type="checkbox" checked={ownedOnly} onChange={handleOwnedOnlyChange} />
+            <i aria-hidden="true" />
+            Owned only
+          </label>
         </div>
-
-        <ShopCategoryTabs
-          tabs={tabs}
-          activeCategoryId={activeCategory.id}
-          panelId={PANEL_ID}
-          onChange={(categoryId, source) => {
-            setActiveCategoryId(categoryId)
-            setActionFeedback(null)
-            setOwnedOnly(false)
-            signalAction(source, {
-              eventName: FEEDBACK_EVENTS.FILTER,
-              eventId: `shop-filter-${categoryId}`,
-            })
-          }}
+      </PageHeader>
+      <div className="stickerShop">
+        <ShopHeroHeader
+          playerName={playerName}
+          coins={coins}
+          selectedItem={selectedItem}
+          selectedItemStatus={selectedItemStatus}
+          equippedItem={equippedItem}
+          buttonSkin={SHOP_ITEMS_BY_ID[equippedButtonSkinId] ?? SHOP_ITEMS[0]}
+          arenaTheme={SHOP_ITEMS_BY_ID[equippedArenaThemeId] ?? null}
+          isSubmitting={pendingItemId === selectedItem?.id}
+          isBusy={Boolean(pendingItemId) && pendingItemId !== selectedItem?.id}
+          onPurchase={handlePurchase}
+          onEquip={handleEquip}
+          actionFeedback={actionFeedback}
+          actionSourceAware
         />
 
-        <div
-          key={`${activeCategory.id}-${ownedOnly}`}
-          ref={catalogRef}
-          id={PANEL_ID}
-          className="stickerCatalog"
-          role="tabpanel"
-          aria-labelledby={`shop-tab-${activeCategory.id}`}
-          tabIndex={0}
-          data-shop-family={activeCategory.id}
-        >
-          {visibleItems.length === 0 ? (
-            <div className="stickerEmpty" role="status">
-              <p>No owned items in {activeCategory.title.toLowerCase()} yet.</p>
-              {ownedOnly ? (
-                <button
-                  type="button"
-                  className="stickerEmptyReset"
-                  onClick={() => setOwnedOnly(false)}
-                >
-                  Show all items
-                </button>
-              ) : null}
+        <section className="stickerShelf" aria-labelledby="shop-title">
+          {showReturn ? (
+            <div className="stickerReturnBar">
+              <ShopReturnLink to={fromPlay ? playRoute : "/profile"} className="stickerReturnLink">
+                <span aria-hidden="true">{"←"}</span> Back to {fromPlay ? "Play" : "Profile"}
+              </ShopReturnLink>
             </div>
-          ) : visibleItems.map((item, index) => (
-            <Fragment key={item.id}>
-              <ShopItemCard
-                item={item}
-                tone={STICKER_TONES[index % STICKER_TONES.length]}
-                coins={coins}
-                ownedItemIds={ownedItems}
-                isSelected={item.id === selectedItem?.id}
-                equippedButtonSkinId={equippedButtonSkinId}
-                equippedArenaThemeId={equippedArenaThemeId}
-                equippedProfileImageId={equippedProfileImageId}
-                playerName={playerName}
-                onSelect={handleShelfSelect}
-                actionSourceAware
-              />
-              {item.id === PILOT_PORTRAIT_ITEM_ID ? (
-                <ShopPilotPicker
-                  selectedItemId={selectedItem?.id ?? ""}
+          ) : null}
+          <ShopCategoryTabs
+            tabs={tabs}
+            activeCategoryId={activeCategory.id}
+            panelId={PANEL_ID}
+            onChange={(categoryId, source) => {
+              setActiveCategoryId(categoryId)
+              setActionFeedback(null)
+              setOwnedOnly(false)
+              signalAction(source, {
+                eventName: FEEDBACK_EVENTS.FILTER,
+                eventId: `shop-filter-${categoryId}`,
+              })
+            }}
+          />
+
+          <div
+            key={`${activeCategory.id}-${ownedOnly}`}
+            ref={catalogRef}
+            id={PANEL_ID}
+            className="stickerCatalog"
+            role="tabpanel"
+            aria-labelledby={`shop-tab-${activeCategory.id}`}
+            tabIndex={0}
+            data-shop-family={activeCategory.id}
+          >
+            {visibleItems.length === 0 ? (
+              <div className="stickerEmpty" role="status">
+                <p>No owned items in {activeCategory.title.toLowerCase()} yet.</p>
+                {ownedOnly ? (
+                  <button
+                    type="button"
+                    className="stickerEmptyReset"
+                    onClick={() => setOwnedOnly(false)}
+                  >
+                    Show all items
+                  </button>
+                ) : null}
+              </div>
+            ) : visibleItems.map((item, index) => (
+              <Fragment key={item.id}>
+                <ShopItemCard
+                  item={item}
+                  tone={STICKER_TONES[index % STICKER_TONES.length]}
+                  coins={coins}
+                  ownedItemIds={ownedItems}
+                  isSelected={item.id === selectedItem?.id}
+                  equippedButtonSkinId={equippedButtonSkinId}
+                  equippedArenaThemeId={equippedArenaThemeId}
                   equippedProfileImageId={equippedProfileImageId}
+                  playerName={playerName}
                   onSelect={handleShelfSelect}
+                  actionSourceAware
                 />
-              ) : null}
-            </Fragment>
-          ))}
-        </div>
-      </section>
+                {item.id === PILOT_PORTRAIT_ITEM_ID ? (
+                  <ShopPilotPicker
+                    selectedItemId={selectedItem?.id ?? ""}
+                    equippedProfileImageId={equippedProfileImageId}
+                    onSelect={handleShelfSelect}
+                  />
+                ) : null}
+              </Fragment>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   )
 }

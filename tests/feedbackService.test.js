@@ -220,3 +220,23 @@ test("playback failure remains unavailable when the context later suspends", asy
   assert.equal(await service.unlock(), false)
   await service.destroy()
 })
+
+test("perfect hit stays audible when streak and power cues coincide over 40 hits", async () => {
+  const service = new FeedbackService({ AudioContextConstructor: FakeAudioContext })
+  await service.unlock()
+  const context = service.audioContext
+  for (let i = 0; i < 40; i++) {
+    context.currentTime = i * 0.1
+    assert.ok(service.dispatch(FEEDBACK_EVENTS.PERFECT).played)
+    const confirmation = [...service.voices].slice(-2)
+    context.currentTime += 0.003
+    service.dispatch(FEEDBACK_EVENTS.STREAK_MILESTONE)
+    service.dispatch(FEEDBACK_EVENTS.POWER_READY)
+    assert.ok(confirmation.every(voice => service.voices.has(voice)))
+    assert.ok(service.voices.size <= 6)
+  }
+  service.configure({ muted: true })
+  assert.equal(service.voices.size, 0)
+  assert.equal(service.dispatch(FEEDBACK_EVENTS.PERFECT).played, false)
+  await service.destroy()
+})

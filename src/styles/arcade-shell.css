@@ -11,8 +11,12 @@
 }
 
 .appShell.isAuthenticated {
-  --page-width: min(1440px, max(1000px, 150dvh));
-  --page-gutter: clamp(12px, 1.6vw, 24px);
+  --page-width: 1440px;
+  --page-gutter: clamp(12px, 2vw, 24px);
+  --page-heading: clamp(34px, min(4.4vw, 6.4dvh), 62px);
+  --page-header-height: calc(var(--page-heading) + 28px);
+  --mobile-poster-height: clamp(276px, min(88cqw, 45dvh), 450px);
+  --poster-height: max(490px, 100dvh - 65px - 2 * var(--page-gutter) - var(--page-header-height));
   --page-backdrop:
     var(--cs-dots),
     radial-gradient(ellipse at 40% 0%, #411047, transparent 68%),
@@ -35,13 +39,144 @@
   overflow: clip;
 }
 
-@media (min-width: 1100px) {
+
+.appShell.isAuthenticated .topbar .topbarInner {
+  width: min(100%, var(--page-width) + 2 * var(--page-gutter));
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left)) max(var(--page-gutter), env(safe-area-inset-right));
+}
+
+.appShell .pageCenter.helpPageScene { display: block; }
+.appShell .profilePageCenter { row-gap: 0; }
+.profilePageCenter > .profileCard { margin-bottom: 24px; }
+
+/* Align each title and its controls before the artwork starts. */
+.appShell .arcadeHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px clamp(14px, 2vw, 30px);
+  min-height: var(--page-header-height);
+  margin: 0;
+  padding: 0 2px 20px;
+}
+
+.appShell .arcadeHeader > h1 {
+  position: relative;
+  flex: none;
+  width: fit-content;
+  margin: 0 auto 0 0;
+  color: #fff8dc;
+  font: 400 var(--page-heading)/1.12 "Shop Marker", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -.025em;
+  transform: rotate(-3deg);
+  text-shadow: 3px 4px #100519;
+}
+
+.arcadeHeader > h1::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -10% 22%;
+  height: 20%;
+  background: #cbff14;
+  clip-path: polygon(0 70%, 50% 22%, 38% 35%, 95% 0, 78% 35%, 100% 25%, 45% 78%, 54% 56%, 7% 100%, 25% 63%);
+}
+
+.appShell :is(.stickerTabs, .duelTabs) {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 clamp(12px, 1.5vw, 24px);
+  transform: none;
+}
+
+.appShell :is(.duelPoster, .stickerShop) :is(.stickerTabs, .duelTabs) button,
+.appShell .arcadeHeader :is(.armoryLoadoutTabs, .historyHub-modes, .historyHub-tabs, .ladderMixBoards) button {
+  min-height: 44px;
+  padding: .4em .35em;
+  color: #decbe9;
+  font: 400 clamp(16px, 1.65vw, 24px)/1.08 "Shop Bold", Impact, sans-serif;
+  text-transform: none;
+  transform: none;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.appShell :is(.duelPoster, .stickerShop) :is(.stickerTabs, .duelTabs) button { flex: 1; }
+.appShell :is(.duelPoster, .stickerShop) :is(.stickerTabs, .duelTabs) button:is(.isActive, [aria-selected="true"]),
+.appShell .arcadeHeader :is(.armoryLoadoutTabs, .historyHub-modes, .historyHub-tabs, .ladderMixBoards) button:is(.isActive, [aria-pressed="true"]) {
+  color: #cbff14;
+  border-bottom-color: currentColor;
+}
+
+.appShell .arcadeHeader button:hover,
+.appShell :is(.duelTabs, .stickerTabs) button:hover { filter: brightness(1.25); }
+.appShell .duelPoster .duelNotice a { color: #fff8dc; text-decoration: none; }
+.appShell .duelNotice .duelAlt { margin-top: 16px; }
+.appShell .duelPoster .arcadeHeader .duelCta { min-height: 44px; margin-right: 4px; }
+
+@media (min-width: 681px) {
+  .appShell :is(.duelRoster, .stickerShelf) { padding: 1.5cqw 2cqw 2cqw .4cqw; }
+}
+
+.appShell.isAuthenticated .armoryScene.armoryBoard {
+  background: var(--page-backdrop);
+  padding: var(--page-gutter) var(--page-gutter) 0;
+  gap: 0;
+}
+
+.armoryScene.armoryBoard > :is(.armoryBoardHeader, .armoryBoardMain, .armoryBoardFooter) {
+  width: min(100%, var(--page-width));
+  margin-inline: auto;
+}
+
+.armoryScene.armoryBoard .armoryBoardFooter {
+  margin-top: 16px;
+  padding-inline: 12px;
+  gap: 12px;
+  background: var(--cs-dots), linear-gradient(#301944, #130c20);
+}
+.armoryActions { display: flex; gap: 14px; align-items: stretch; margin-left: auto; }
+.armoryActions > * { min-height: 44px; }
+.armoryBoard .armoryActions .armoryPlayLink { padding-inline: clamp(20px, 3vw, 48px); }
+@media (min-width: 1101px) and (max-width: 1330px) {
+  .armoryBoardFooter .armoryPowerStripLabel { display: none; }
+  .armoryBoard .armoryPowerChip .gameArt { width: 26px; }
+  .armoryBoard .armoryPowerStrip { gap: 6px; }
+}
+@media (max-width: 820px) {
+  .appShell.isAuthenticated {
+    --page-gutter: 12px;
+    --page-header-height: 62px;
+    --poster-height: max(490px, 100dvh - 135px - var(--mobile-dock-height) - env(safe-area-inset-bottom));
+  }
+  .appShell .arcadeHeader { padding-bottom: 14px; }
+  .appShell .mainContent.armoryMain.hasMobileDock {
+    padding-bottom: calc(var(--mobile-dock-height) + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(var(--mobile-dock-height) + 80px);
+  }
+  .armoryScene.armoryBoard .armoryBoardFooter { display: contents; }
+  .armoryBoardFooter > :is(.armoryPowerStrip, .armoryBoardUtilities) { margin-block: 12px; }
+  .armoryActions {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    width: 100%;
+    padding: 10px 4px;
+    background: linear-gradient(#301944, #130c20);
+  }
+  .armoryActions > * { flex: 1; justify-content: center; }
+  .appShell .duelPoster .arcadeHeader .duelCta { font-size: 16px; }
+}
+@media (min-width: 761px) and (orientation: landscape), (min-width: 1101px) {
   .appShell.isAuthenticated .gameScreen .a2Lobby {
-    max-width: 1600px;
+    max-width: calc(var(--page-width) + 2 * var(--page-gutter));
     margin-inline: auto;
   }
-  .armoryScene.armoryBoard > :is(.armoryBoardHeader, .armoryBoardMain, .armoryBoardFooter) {
-    width: min(100%, 1600px);
-    margin-inline: auto;
-  }
+  .appShell .a2Lobby .a2Rail { left: calc(var(--page-gutter) + 1.8 * var(--u)); }
+  .appShell .a2Field .a2LobbyTitle { left: var(--page-gutter); }
+  .appShell .a2Footer { padding-inline: var(--page-gutter); }
 }

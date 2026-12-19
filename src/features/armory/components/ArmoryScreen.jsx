@@ -1,3 +1,4 @@
+import PageHeader from "../../../components/PageHeader.jsx"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 
@@ -334,8 +335,7 @@ export default function ArmoryScreen({
 
   return (
     <div className="armoryScene armoryPage armoryBoard" data-identity={sceneIdentity} ref={shellRef}>
-      <header className="armoryBoardHeader">
-        <h1>Armory</h1>
+      <PageHeader className="armoryBoardHeader" title="Armory">
         <div className="armoryLoadoutTabs" role="group" aria-label="Saved loadouts" ref={nameplateRef}>
           {bayApi.savedLoadouts.map((loadout) => (
             <button
@@ -354,11 +354,7 @@ export default function ArmoryScreen({
             </button>
           ))}
         </div>
-        <button type="button" className="armoryTestButton" ref={reviewPanelRef} onClick={rangeApi.open} aria-label="Start test run" aria-describedby="test-run-scope">
-          Test run <small id="test-run-scope">{focusedPreviewId || otherPreviewSlots.length ? "Installed only" : "10s"}</small>
-        </button>
-        <Link className="armoryPlayLink" to="/game" onClick={machineApi.commitNameEdit}>Play <span aria-hidden="true">▶</span></Link>
-      </header>
+      </PageHeader>
 
       <div className="armoryBoardMain" ref={workspaceRef}>
         <div ref={machineRef} aria-label="Active loadout" role="group">
@@ -436,6 +432,12 @@ export default function ArmoryScreen({
             compareApi={compareApi}
             walkthroughApi={walkthroughApi}
           />
+        </div>
+        <div className="armoryActions">
+          <button type="button" className="armoryTestButton" ref={reviewPanelRef} onClick={rangeApi.open} aria-label="Start test run" aria-describedby="test-run-scope">
+            Test run <small id="test-run-scope">{focusedPreviewId || otherPreviewSlots.length ? "Installed only" : "10s"}</small>
+          </button>
+          <Link className="armoryPlayLink" to="/game" onClick={machineApi.commitNameEdit}>Play <span aria-hidden="true">▶</span></Link>
         </div>
       </footer>
 

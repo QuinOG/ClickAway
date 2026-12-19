@@ -157,7 +157,7 @@ test("Time Boost keeps the delta tied to the actual record", async () => {
   expect(result.current.hudProps.pbPaceDelta).toBe(-300)
 })
 
-test.each([[0, "+0s"], [1250, "+1.25s"], [3000, "+2s"]])("Time Boost feedback reports the capped time added at %i ms", async (elapsed, expected) => {
+test.each([[0, "+0s"], [1250, "+1.3s"], [3000, "+2s"]])("Time Boost feedback reports the capped time added at %i ms", async (elapsed, expected) => {
   vi.useFakeTimers()
   const { result } = await startGame()
   act(() => vi.advanceTimersByTime(elapsed))

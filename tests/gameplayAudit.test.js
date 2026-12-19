@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { calculateRoundRewards, isRaceableReplay, simulateRound } from "../server/roundRewards.js"
+import { createRoundClock, formatTimeBoost } from "../src/game/engine/roundClock.js"
+import { createRoundSimulation, replayRoundEvents } from "../src/game/engine/roundEngine.js"
 import { createGeometrySimulation, fitArenaDimensions, normalizeArenaDimensions } from "../src/game/engine/roundGeometry.js"
 import { applyRoundToDrillStats, normalizeDrillStats } from "../src/utils/drillStatsUtils.js"
 
@@ -54,7 +56,8 @@ test("a ghost must reproduce its stored score under a supported timed ruleset", 
     assert.equal(isRaceableReplay({ ...replay, score: 1 }), false)
     assert.equal(isRaceableReplay({ ...replay, modeId: "easy" }), false)
     assert.equal(isRaceableReplay({ ...replay, drillId: "accuracy_shooter" }), false)
-    assert.equal(isRaceableReplay({ ...replay, loadoutSnapshot: { ...replay.loadoutSnapshot, rulesVersion: 3 } }), false)
+    assert.equal(isRaceableReplay({ ...replay, loadoutSnapshot: { ...replay.loadoutSnapshot, rulesVersion: 3 } }), true)
+    assert.equal(isRaceableReplay({ ...replay, loadoutSnapshot: { ...replay.loadoutSnapshot, rulesVersion: 4 } }), false)
   }
 })
 
@@ -89,4 +92,71 @@ test("a boosted round can finish at the last legal click but never accept an ext
   assert.equal(result.valid, true, result.reason)
   assert.equal(result.roundEndMs, 31920)
   assert.equal(simulateRound([...events, { type: "miss", t: 32000 }], "normal").valid, false)
+})
+
+test("Time boosts keep every tick aligned with the capped deadline", () => {
+  let now = 0
+  const clock = createRoundClock(30, 30, () => now)
+  now = 1381
+  assert.equal(formatTimeBoost(clock.boost()), "+1.4s")
+  now += 1076
+  assert.equal(formatTimeBoost(clock.boost()), "+1.1s")
+  now++
+  assert.deepEqual(clock.displayTick(), { seconds: 30, delay: 999 })
+  now += 999
+  for (let seconds = 29; seconds > 0; seconds--) {
+    assert.deepEqual(clock.displayTick(), { seconds, delay: 1000 })
+    now += 1000
+  }
+  assert.equal(clock.remainingMs(), 0)
+  assert.equal(clock.boost(), 0)
+})
+
+test("Freeze centers shrink and Grow without changing previous replay geometry", () => {
+  for (const version of [1, 2, 3]) {
+    const geometry = smallArena("normal", version)
+    const initial = geometry.getState()
+    geometry.applyPowerup("freeze_movement", 0)
+    function check({ position, buttonSize }) {
+      for (const axis of ["x", "y"]) {
+        const shift = version < 3 ? 0 : (initial.buttonSize - buttonSize) / 2
+        assert.equal(position[axis], initial.position[axis] + shift)
+      }
+    }
+    for (let i = 1; i <= 6; i++) check(geometry.applyHit(i * 100))
+    check(geometry.applyPowerup("size_boost", 650))
+  }
+})
+
+test("Sprint measures new targets across Grow and Freeze in Play and replay", () => {
+  const rules = {
+    drillId: "reaction_sprint", startingPowerupCharges: 1,
+    equippedPowerups: ["size_boost", "freeze_movement"].map(id => ({ id, effectType: id })),
+  }
+  const simulation = createRoundSimulation(rules)
+  const events = []
+  function hit(t) {
+    simulation.applyHit(t)
+    events.push({ type: "hit", t })
+  }
+  function power(t, powerupId) {
+    assert.ok(simulation.applyPowerup(powerupId, t).applied)
+    events.push({ type: "powerup", powerupId, t })
+  }
+  hit(300)
+  power(1229, "size_boost")
+  hit(1310)
+  power(1400, "freeze_movement")
+  hit(1700)
+  for (let t = 1800; t <= 2400; t += 100) hit(t)
+  hit(2700)
+  assert.deepEqual(simulation.getReactions(), { reactionCount: 3, avgReactionMs: 567, bestReactionMs: 300 })
+  for (const expected of [null, 380]) {
+    const replay = replayRoundEvents(rules, events)
+    assert.deepEqual(replay.reactions, simulation.getReactions())
+    assert.ok(replay.hits >= 11)
+    const stats = applyRoundToDrillStats({}, rules.drillId, { hits: replay.hits, ...replay.reactions })
+    assert.equal(stats.reaction_sprint.bestMetric, expected)
+    if (expected === null) for (let t = 3000; t <= 4800; t += 300) hit(t)
+  }
 })

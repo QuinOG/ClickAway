@@ -23,7 +23,7 @@
   margin: 0 auto;
   padding-bottom: 32px;
   border-radius: 14px;
-  background: radial-gradient(ellipse at 25% 0, #49164c, transparent 63%), #150920;
+
   color: var(--lm-milk);
   font-family: var(--lm-bold);
   line-height: 1;
@@ -88,45 +88,10 @@
 .ladderMixCaption { font: var(--lm-caps); letter-spacing: 0.09em; text-transform: uppercase; color: var(--lm-muted); }
 
 /* Header: title, boards and search. */
-.ladderMixHeader {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 2.25);
-  min-height: calc(var(--u) * 8.7);
-  margin: 0 calc(var(--u) * 3);
-  color: #cebbda;
-}
-.ladderMixTitle {
-  position: relative;
-  isolation: isolate;
-  margin: 0 auto 0 0;
-  color: var(--lm-milk);
-  font: calc(var(--u) * 4.4) / 0.95 var(--lm-marker);
-  text-transform: uppercase;
-  text-shadow: calc(var(--u) * 0.22) calc(var(--u) * 0.27) #12071e;
-  transform: rotate(-3deg);
-}
-.ladderMixTitle::after {
-  content: "";
-  position: absolute;
-  inset: 80% -6% -9% 0;
-  z-index: -1;
-  background: var(--lm-pink);
-  clip-path: polygon(0 25%, 100% 0, 75% 50%, 90% 70%, 2% 100%);
-}
+.ladderMix.leaderboardControls { gap: 0; }
+.ladderMixHeader { color: #cebbda; }
 .ladderMixBoards { display: flex; align-items: center; gap: calc(var(--u) * 2.25); }
-.ladderMixBoardTab {
-  min-height: 36px;
-  padding: calc(var(--u) * 0.5) 0;
-  border: 0;
-  border-bottom: calc(var(--u) * 0.28) solid transparent;
-  background: none;
-  font-size: calc(var(--u) * 1.65) !important;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.ladderMixBoardTab:hover { color: var(--lm-milk); }
-.ladderMixBoardTab.isActive { color: var(--lm-lime); border-bottom-color: currentColor; }
+.ladderMixBoardTab { white-space: nowrap; }
 .ladderMixSearch {
   display: flex;
   align-items: center;
@@ -156,10 +121,9 @@
 /* Two columns: your standing on the left, the board on the right. */
 .ladderMixSplit {
   display: grid;
-  grid-template-columns: calc(var(--u) * 31) minmax(0, 1fr);
+  grid-template-columns: 36% minmax(0, 1fr);
   align-items: start;
-  gap: calc(var(--u) * 1.8);
-  margin: 0 calc(var(--u) * 3);
+  gap: 2%;
 }
 .ladderMixRail { min-width: 0; }
 @media (min-height: 760px) {
@@ -430,10 +394,8 @@ button.ladderMixPodiumCard { cursor: pointer; }
 }
 .ladderMixViews button:hover:not(.isActive) { color: var(--lm-milk); }
 .ladderMixViews button.isActive {
-  background: var(--cs-selected);
-  box-shadow: 0 calc(var(--u) * 0.22) #728606;
-  color: #190924;
-  transform: skew(-6deg);
+  box-shadow: inset 0 -3px currentColor;
+  color: var(--lm-lime);
 }
 .ladderMixEndnote { margin-left: auto !important; font: var(--lm-caps); letter-spacing: 0.09em; text-transform: uppercase; color: var(--lm-muted); text-align: right; }
 
@@ -481,7 +443,7 @@ button.ladderMixPodiumCard { cursor: pointer; }
   filter: brightness(1.13);
 }
 .ladderMix .ladderPlate.isPicked { background: #512040; box-shadow: inset 0 0 0 calc(var(--u) * 0.17) #ff64ab; }
-.ladderMix .ladderPlate.isCurrentUser { background: var(--cs-selected); color: #160821; cursor: pointer; transform: skew(-3deg); }
+.ladderMix .ladderPlate.isCurrentUser { background: #382144; color: var(--lm-lime); box-shadow: inset 0 0 0 2px currentColor; cursor: pointer; }
 .ladderMix .ladderPlateRank { text-align: center; font: calc(var(--u) * 1.65) / 1 var(--lm-marker); }
 .ladderMix .ladderPlate.isRank1 .ladderPlateRank { color: #ffe95f; }
 .ladderMix .ladderPlate.isRank2 .ladderPlateRank { color: #bff6ff; }
@@ -601,31 +563,16 @@ button.ladderMixPodiumCard { cursor: pointer; }
 
 /* Mid widths: the header wraps so boards and search keep room. */
 @container ladder (max-width: 1100px) {
-  .ladderMixHeader { flex-wrap: wrap; row-gap: 16px; padding: 12px 0; }
-  .ladderMixTitle { flex: 0 0 auto; margin-right: auto; }
-  .ladderMixTitle::after { pointer-events: none; }
-  .ladderMixBoards { order: 3; flex: 1 1 100%; }
-  .ladderMixBoardTab { font-size: max(14px, calc(var(--u) * 1.65)) !important; }
+  .ladderMixBoards { order: 3; flex: 1 1 100%; justify-content: space-between; gap: 0; }
 }
 
 /* Phones and narrow windows: one column with fixed, touch-sized controls. */
 @container ladder (max-width: 760px) {
   .ladderMix { --u: 8px; }
-  .ladderMixHeader { gap: 10px; margin: 0 16px; padding: 18px 0 12px; }
-  .ladderMixTitle { font-size: 40px; }
-  .ladderMixSearch { order: 2; flex: 1 1 100%; width: auto; min-height: 42px; margin: 0; font-size: 15px; }
-  .ladderMixSearch svg { width: 16px; height: 16px; }
-  .ladderMixBoards { order: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .ladderMixBoardTab {
-    min-height: 40px;
-    padding: 0 6px;
-    border: 1px solid #4b2e5c;
-    border-radius: 6px;
-    font-size: 14px !important;
-  }
-  .ladderMixBoardTab.isActive { border-color: var(--lm-lime); background: rgb(203 255 20 / 10%); }
+  .ladderMixSearch { order: 2; width: clamp(120px, 40cqw, 240px); min-height: 44px; margin: 0; font-size: 14px; }
+  .appShell .arcadeHeader .ladderMixBoards button { padding-inline: 0; font-size: clamp(14px, 4.2cqw, 18px); }
 
-  .ladderMixSplit { grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0 16px; }
+  .ladderMixSplit { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .ladderMixRail { position: static; }
 
   .ladderMixHero {

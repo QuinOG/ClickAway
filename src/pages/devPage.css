@@ -70,6 +70,7 @@
   max-width: none;
   margin: 0;
 }
+.devInputTrace { position: absolute; z-index: 3; bottom: 6px; left: 10px; pointer-events: none; color: #fff8dc; background: #100819db; padding: 4px 8px; font: 14px monospace; }
 .devStage .devArena .gameScreen { display: flex; flex-direction: column; }
 .devStage .devArena .arena { position: relative; flex: 1; }
 .devStage .roundEntranceOverlay { position: absolute; inset: 0; }

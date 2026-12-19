@@ -1,4 +1,5 @@
-import { BULLSEYE_RADIUS_SHARE, GOLD_POINTS_MULTIPLIER, deriveGoldSeed, isGoldHit, createGeometrySimulation, isBullseyeHit, normalizeArenaDimensions } from "./roundGeometry.js"
+import { FREEZE_MOVEMENT_DURATION_MS, MAGNET_CENTER_FREEZE_MS, BULLSEYE_RADIUS_SHARE, GOLD_POINTS_MULTIPLIER, deriveGoldSeed, isGoldHit, createGeometrySimulation, isBullseyeHit, normalizeArenaDimensions } from "./roundGeometry.js"
+import { DRILL_IDS } from "../../constants/drillConfig.js"
 import { ROUND_EVENT_TYPES } from "./roundEvents.js"
 import { createSeededRng } from "./seededRng.js"
 import { getComboMultiplier } from "../../utils/gameMath.js"
@@ -69,6 +70,20 @@ export function createRoundSimulation(roundRules = {}) {
     charges[powerup.id] = toCount(roundRules.startingPowerupCharges)
   })
 
+  // Only a new target starts an acquisition interval. The first tap after a
+  // hold expires still hits the stationary target and starts the next interval.
+  const sprint = roundRules.drillId === DRILL_IDS.REACTION
+  let acquiredFrom = sprint ? null : 0
+  let heldUntil = 0
+  let reactionCount = 0
+  let reactionTotal = 0
+  let bestReactionMs = null
+
+  function getReactions() {
+    const avgReactionMs = reactionCount ? Math.round(reactionTotal / reactionCount) : null
+    return { reactionCount, bestReactionMs, avgReactionMs }
+  }
+
   let score = 0
   let streak = 0
   let bestStreak = 0
@@ -99,6 +114,13 @@ export function createRoundSimulation(roundRules = {}) {
   }
 
   function applyHit(eventTimeMs = 0, { bullseye = false, gold = false } = {}) {
+    if (acquiredFrom !== null) {
+      const interval = Math.max(0, eventTimeMs - acquiredFrom)
+      reactionTotal += interval
+      reactionCount++
+      bestReactionMs = Math.min(bestReactionMs ?? Infinity, interval)
+    }
+    acquiredFrom = eventTimeMs < heldUntil ? null : eventTimeMs
     const nextStreak = streak + 1
     const effectiveStreak = comboSurgeHitsRemaining > 0
       ? nextStreak + COMBO_SURGE_STREAK_BONUS
@@ -172,6 +194,11 @@ export function createRoundSimulation(roundRules = {}) {
     }
 
     charges[powerup.id] -= 1
+    if (powerup.effectType === "freeze_movement") heldUntil = eventTimeMs + FREEZE_MOVEMENT_DURATION_MS
+    if (powerup.effectType === "magnet_center") {
+      heldUntil = Math.max(heldUntil, eventTimeMs + MAGNET_CENTER_FREEZE_MS)
+      acquiredFrom = null // Teleporting to a predictable location is not a reaction sample.
+    }
 
     if (powerup.effectType === "combo_surge") {
       comboSurgeHitsRemaining += COMBO_SURGE_HIT_COUNT
@@ -205,7 +232,7 @@ export function createRoundSimulation(roundRules = {}) {
     }
   }
 
-  return { applyHit, applyMiss, applyPowerup, getState, getSummary }
+  return { applyHit, applyMiss, applyPowerup, getState, getSummary, getReactions }
 }
 
 /**
@@ -263,5 +290,5 @@ export function replayRoundEvents(roundRules, events = [], { seed = null, arenaW
     }
   }
 
-  return { valid: true, ...simulation.getSummary() }
+  return { valid: true, ...simulation.getSummary(), reactions: simulation.getReactions() }
 }

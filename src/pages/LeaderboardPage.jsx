@@ -1,3 +1,4 @@
+import PageHeader from "../components/PageHeader.jsx"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import "../styles/supporting/supporting-pages.css"
 import { Link, useNavigate } from "react-router-dom"
@@ -473,8 +474,7 @@ export default function LeaderboardPage({
 
   return (
     <div className="ladderMix leaderboardControls">
-      <header className="ladderMixHeader">
-        <h1 className="ladderMixTitle">Ladder</h1>
+      <PageHeader className="ladderMixHeader" title="Ladder">
         <div className="ladderMixBoards" role="tablist" aria-label="Ladder boards">
           {BOARD_OPTIONS.map((option, index) => (
             <button
@@ -511,7 +511,7 @@ export default function LeaderboardPage({
             aria-label="Search Ladder players"
           />
         </label>
-      </header>
+      </PageHeader>
 
       <div className={`ladderMixSplit${compareTarget ? " isComparing" : ""}`}>
         <div className="ladderMixRail">

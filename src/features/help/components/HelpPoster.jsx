@@ -119,7 +119,6 @@ export default function HelpPoster() {
       data-complete={state.complete || undefined}
       aria-labelledby="help-poster-heading"
     >
-      <h1 id="help-poster-heading" className="helpPosterLogo">Field <em>Guide</em></h1>
 
       <div className="helpPosterArt" data-testid="help-lesson-stage" onClick={() => dispatch({ type: "miss" })}>
         <div className="helpPosterFrame">

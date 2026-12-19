@@ -1,6 +1,6 @@
 /*
  * Sticker shop (A2). Poster preview on the left, tinted sticker shelf on the
- * right, stacked below 621px.
+ * right, stacked below 665px.
  */
 
 .appShell[data-scene="shop"] .mainContent {
@@ -17,16 +17,24 @@
   }
 }
 
-.stickerShop {
+.shopFrame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   --lime: #cbff14;
   --milk: #fff8dc;
   --ink: #100819;
+  width: min(100%, var(--page-width));
+  margin-inline: auto;
+}
+
+.stickerShop {
   display: grid;
   grid-template-columns: 51% 49%;
   width: 100%;
   max-width: var(--page-width, 1440px);
-  height: 100%;
-  min-height: min(52vw, max(520px, 78dvh), 750px);
+  flex: 1;
+  min-height: 490px;
   margin: 0 auto;
   overflow: clip;
   container-type: inline-size;
@@ -64,12 +72,11 @@
 .stickerShop button:focus-visible,
 .stickerShop a:focus-visible,
 .stickerShop .stickerCatalog:focus-visible,
-.stickerShop .stickerFilter:has(input:focus-visible) {
+.shopFrame .stickerFilter:has(input:focus-visible) {
   outline: 3px solid #52edff;
   outline-offset: -3px;
 }
 
-.stickerShop h1,
 .stickerShop h2 {
   position: relative;
   z-index: 1;
@@ -84,7 +91,6 @@
   transform: rotate(-4deg) skew(-7deg);
 }
 
-.stickerShop h1::after,
 .stickerShop h2::after {
   content: "";
   position: absolute;
@@ -443,22 +449,11 @@
   filter: brightness(1.12);
 }
 
-.stickerTitle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.2cqw;
-}
-
-.stickerShop h1 {
-  font-size: 5.5cqw;
-}
-
 .stickerProgress {
   display: grid;
   justify-items: end;
   color: #e1cbe6;
-  font: 600 0.72em system-ui, sans-serif;
+  font: 600 clamp(13px, 1.1vw, 16px)/1.2 system-ui, sans-serif;
   text-align: right;
 }
 
@@ -505,39 +500,6 @@
 
 .stickerFilter:has(input:checked) {
   color: var(--lime);
-}
-
-.stickerTabs {
-  display: flex;
-  align-items: center;
-  gap: 2%;
-  margin: 0 1% 1.5cqw;
-  transform: skew(-12deg);
-}
-
-.stickerShop .stickerTabs button {
-  flex: 1;
-  padding: 0.45em 0.25em;
-  border: 1.5px solid #a584b3;
-  border-radius: 20px;
-  font-size: 1.08em;
-  white-space: nowrap;
-  transition: filter 0.12s, transform 0.12s;
-}
-
-.stickerShop .stickerTabs button:first-child {
-  flex: 1.27;
-}
-
-.stickerShop .stickerTabs button:hover {
-  filter: brightness(1.18);
-  transform: translateY(-2px);
-}
-
-.stickerShop .stickerTabs button.isActive {
-  border-color: var(--lime);
-  background: var(--cs-selected);
-  color: var(--ink);
 }
 
 .stickerCatalog {
@@ -604,14 +566,21 @@
   border-color: #fff;
 }
 
-.stickerShop .stickerTile.isChosen {
-  color: var(--ink);
+.stickerTile.isChosen::before {
+  border: 3px solid var(--lime);
+  filter: none;
 }
 
-.stickerTile.isChosen::before {
-  border: 2px solid var(--lime);
-  background: linear-gradient(170deg, #e2ff68, var(--lime));
-  box-shadow: 0 3px #6c9214;
+.stickerCheck {
+  position: absolute;
+  right: 4%;
+  top: 4%;
+  width: 1.35em;
+  line-height: 1.35;
+  background: var(--lime);
+  color: var(--ink);
+  border-radius: 50%;
+  font: 900 16px/1.35 system-ui, sans-serif;
 }
 
 .stickerThumb {
@@ -667,9 +636,7 @@
   color: #c7a7d1;
 }
 
-.stickerTile.isChosen .stickerStatus em {
-  color: var(--ink);
-}
+
 
 @media (min-width: 621px) {
   .stickerScene.isPoster .stickerDrawing {
@@ -684,14 +651,6 @@
   .stickerShop .stickerBuy,
   .stickerShop .stickerTry {
     font-size: 1.14em;
-  }
-
-  .stickerShop .stickerTabs button {
-    font-size: 0.96em;
-  }
-
-  .stickerProgress {
-    font-size: 0.66em;
   }
 
   .stickerShop .stickerTile {
@@ -709,16 +668,18 @@
 
 /* ---------- Phones: poster stacks above the shelf ---------- */
 
-@media (max-width: 620px) {
+@media (max-width: 664px) {
   .stickerShop {
     display: flex;
     flex-direction: column;
-    min-height: calc(130vw + 80px);
+    min-height: calc(var(--mobile-poster-height) + 150px);
   }
+
+  .stickerCatalog { overscroll-behavior: auto; }
 
   .stickerLead {
     flex: none;
-    height: clamp(276px, min(88cqw, 45dvh), 450px);
+    height: var(--mobile-poster-height);
     clip-path: none;
     border-bottom: 3px solid var(--lime);
   }
@@ -758,18 +719,6 @@
   .stickerShelf {
     flex: 1;
     padding: 3%;
-  }
-
-  .stickerTitle {
-    margin-bottom: 4cqw;
-  }
-
-  .stickerShop h1 {
-    font-size: 10cqw;
-  }
-
-  .stickerTabs {
-    margin-bottom: 3cqw;
   }
 
   .stickerCatalog {

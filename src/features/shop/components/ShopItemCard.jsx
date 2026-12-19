@@ -47,6 +47,7 @@ export default function ShopItemCard({
       data-shop-item-id={item.id}
       onClick={(event) => actionSourceAware ? onSelect?.(item, event.currentTarget) : onSelect?.(item)}
     >
+      {isSelected && <span className="stickerCheck" aria-hidden="true">✓</span>}
       {!isDefault && (
         <span className="stickerThumb" aria-hidden="true">
           {item.type === "arena_theme" ? <ArenaStadium arena={item} /> : <ItemArt item={item} playerName={playerName} />}

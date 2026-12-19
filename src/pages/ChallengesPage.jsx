@@ -1,6 +1,7 @@
+import PageHeader from "../components/PageHeader.jsx"
 import { ArrowRight, Check, Play, Plus } from "@phosphor-icons/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useNavigate, useSearchParams } from "react-router-dom"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 
 import { OverlayDialog } from "../components/ui/overlays/OverlayDialog.jsx"
 import { getDefaultPilotPortraitKey, getPilotPortraitSrc } from "../constants/pilotPortraits.js"
@@ -476,10 +477,15 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
     ? { title: "Scanning", note: "Looking for rivals on the line." }
     : loadError
       ? { title: "Offline", note: "Duels will show here once the rival network is back." }
-      : { title: "No rival", note: "Pick a run and put a score on the line." }
+      : { title: "Ghost race", note: "Send a replay. Your rival gets one run to beat it." }
 
   return (
     <div className="duelPoster">
+      <PageHeader title="Duels" id="duel-title">
+        <button type="button" className="duelCta" onClick={() => openComposer("")}>
+          <Plus weight="bold" aria-hidden="true" /> New duel
+        </button>
+      </PageHeader>
       <div className="duelPosterMain">
         <DuelHero
           challenge={selectedChallenge}
@@ -494,13 +500,6 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
         />
 
         <section className="duelRoster" aria-labelledby="duel-title">
-          <div className="duelRosterTop">
-            <h1 id="duel-title">Duels</h1>
-            <button type="button" className="duelCta" onClick={() => openComposer("")}>
-              <Plus weight="bold" aria-hidden="true" /> New duel
-            </button>
-          </div>
-
           <div className="duelTabs" role="tablist" aria-label="Challenge filters">
             {FILTERS.map((option) => (
               <button
@@ -571,7 +570,11 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
             {!isLoading && !loadError && visibleChallenges.length === 0 ? (
               <div className="duelNotice" role="status">
                 <strong>{emptyCopy[0]}</strong>
-                <p>{emptyCopy[1]}</p>
+                {filter !== "all" || replayLoadError || isComposerOpen ? <p>{emptyCopy[1]}</p> : replays.length ? (
+                  <Link className="duelAlt" to="/leaderboard">Find a rival <ArrowRight aria-hidden="true" /></Link>
+                ) : (
+                  <button type="button" className="duelAlt" onClick={handleRecordRun}>Record a run <Play weight="fill" aria-hidden="true" /></button>
+                )}
               </div>
             ) : null}
 

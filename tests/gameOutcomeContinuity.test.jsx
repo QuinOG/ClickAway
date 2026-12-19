@@ -60,6 +60,16 @@ describe("B3 outcome and reward continuity", () => {
     if (!bestScore) expect(screen.getByText("First score")).toBeTruthy()
   })
 
+  test("a milestone shows its goal and only owned cosmetics link to the shop", async () => {
+    renderOutcome({ newAchievementIds: ["easy-rounds-1", "easy-rounds-10"], ownedItemIds: ["profile_cat"] })
+    const unlocks = document.querySelector(".hsrAchievements")
+    await userEvent.click(unlocks.querySelector("summary"))
+    expect(unlocks.textContent).toContain("Session Builder unlocked +1")
+    expect(unlocks.textContent).toContain("Play 10 total rounds.")
+    expect(within(unlocks).getAllByRole("link")).toHaveLength(1)
+    expect(within(unlocks).getByRole("link").getAttribute("href")).toBe("/shop")
+  })
+
   test("reveals a late promotion only after verification, with the wings underneath the shield", async () => {
     const outcome = (roundSaveStatus, verified) => (
       <MemoryRouter><FeedbackPreferencesProvider>

@@ -1,6 +1,5 @@
 import RankCrest, { RankEndpoints } from "../../../components/art/RankCrest.jsx"
 import TierBadge from "../../../components/TierBadge.jsx"
-import { PLACEMENT_MATCH_COUNT } from "../../../utils/rankUtils.js"
 import { getSeasonRewardTier } from "../../../utils/seasonUtils.js"
 import { formatNumericValue, getClimbProgress } from "../ladderFormat.jsx"
 
@@ -27,7 +26,6 @@ export default function LadderRankHero({
   onPlayRanked,
   onCompareRival,
 }) {
-  const placementMatchesRemaining = Math.max(0, Number(currentRankProgress?.placementMatchesRemaining) || 0)
   const isPlaced = Boolean(currentRankProgress && !currentRankProgress.isPlacement && !currentRankProgress.isUnranked)
   // While searching, rows are ranked among the matches only, so a visible row's rank isn't
   // your real rank; use the rank kept from the last unsearched load instead.
@@ -48,17 +46,9 @@ export default function LadderRankHero({
       ? "Your global rank will appear once standings finish loading."
       : "Complete placement to appear on the global ladder."
 
-  if (currentVisiblePlayer && !isSearching) {
+  if ((currentVisiblePlayer && !isSearching) || currentRankProgress?.isPlacement || currentRankProgress?.isUnranked) {
     title = null
     lead = null
-  } else if (currentRankProgress?.isPlacement) {
-    title = "Placement in progress"
-    lead = placementMatchesRemaining > 0
-      ? `${formatNumericValue(placementMatchesRemaining)} placement matches remain before your first visible rank is revealed.`
-      : "Your initial rank is being finalized."
-  } else if (currentRankProgress?.isUnranked) {
-    title = "Play Ranked to place"
-    lead = `Complete ${PLACEMENT_MATCH_COUNT} placement matches to unlock your visible ladder standing.`
   } else if (loadError) {
     title = "Standing unavailable"
     lead = "Your global rank will appear once the Ladder reconnects."

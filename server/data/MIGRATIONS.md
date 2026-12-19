@@ -42,6 +42,7 @@ project-scoped Supabase MCP connection on `2026-07-13`. The environment classifi
 | Applied 2026-12-18 | `016_add_pilot_portrait_profile_images.sql` | Five pilot rows verified |
 | Applied 2026-12-18 | `017_round_receipts_and_records.sql` | Verified with the application role |
 | Applied 2026-12-18 | `018_round_timing.sql` | Verified with the application role |
+| Applied 2026-12-18 | `019_round_reaction_count.sql` | Verified nullable integer and insert permission with the application role in production |
 
 ## Notes
 
@@ -111,3 +112,10 @@ Practice results stay in History because they cannot be separated from drills.
 Apply `018_round_timing.sql` before deploying with DB_AUTO_MIGRATE=false.
 Timed rounds store elapsed milliseconds and the time that boosts actually added.
 Both columns stay null for untimed rounds and rounds saved before this migration.
+
+## Migration 019. Timed target counts
+
+Apply `019_round_reaction_count.sql` before deploying with DB_AUTO_MIGRATE=false.
+Reaction Sprint requires ten timed targets after warmup. Repeated hits on a
+stationary target still score points. Older rounds keep a null count and use
+their original rule of one timed sample per hit after warmup.

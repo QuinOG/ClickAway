@@ -53,7 +53,9 @@ export function evaluateDrillMetric(drill, round = {}) {
   }
 
   if (drill.metricKey === "avgReactionMs") {
-    if (!(round.hits > drill.minAttempts)) return null
+    // Older history only has the hit count, including the warmup.
+    const samples = round.reactionCount ?? (Number(round.hits) - 1)
+    if (!(samples >= drill.minAttempts)) return null
     const avgReactionMs = Number(round.avgReactionMs)
     return Number.isFinite(avgReactionMs) && avgReactionMs > 0
       ? Math.round(avgReactionMs)

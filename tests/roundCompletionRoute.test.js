@@ -1,3 +1,4 @@
+import { CURRENT_RULES_VERSION } from "../src/game/engine/roundGeometry.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
@@ -28,7 +29,7 @@ async function run({ pruneFails = false, token = true, duplicate = false, invali
     commit: async () => trace.push("commit"), rollback: async () => trace.push("rollback"), release: () => trace.push("release"),
   }
   const ctx = {
-    performance, console: { error: () => {} },
+    CURRENT_RULES_VERSION, performance, console: { error: () => {} },
     app: { post: (_path, _auth, _limiter, fn) => { handler = fn } }, requireAuth: null, roundRateLimiter: null,
     JWT_SECRET: "test", ROUND_SUBMIT_CLOCK_SLACK_MS: 0, MAX_COINS: 1000, MAX_XP: 1000, MAX_MMR: 1000,
     findUserById: async () => { trace.push("identity"); return { id: 7, username: "private-user" } },

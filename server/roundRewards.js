@@ -1,3 +1,4 @@
+import { CURRENT_RULES_VERSION } from "../src/game/engine/roundGeometry.js"
 import { createRoundClock } from "../src/game/engine/roundClock.js"
 import { buildDrillMode, isValidDrillId } from "../src/constants/drillConfig.js"
 import {
@@ -131,7 +132,7 @@ function validateRoundDeadline(roundRules, mode, events) {
 export function isRaceableReplay(replay) {
   const snapshot = replay?.loadoutSnapshot
   if (!["normal", "hard"].includes(replay?.modeId) || replay.drillId || snapshot?.drillId) return false
-  if (![1, 2].includes(snapshot?.rulesVersion ?? 1) || !Array.isArray(replay.events)) return false
+  if (![1, 2, CURRENT_RULES_VERSION].includes(snapshot?.rulesVersion ?? 1) || !Array.isArray(replay.events)) return false
   const arena = normalizeArenaDimensions(snapshot?.arenaWidth, snapshot?.arenaHeight)
   if (!arena || !Number.isInteger(replay.seed) || !replay.events.every((event) => event && Number.isFinite(event.t))) return false
   const result = replayRoundEvents(buildRoundRulesFromReplay(replay), replay.events, { seed: replay.seed, ...arena })
@@ -193,6 +194,7 @@ export function simulateRound(events, modeId, {
 
   return {
     valid: true,
+    ...replay.reactions,
     hits: replay.hits,
     bullseyes: replay.bullseyes,
     goldHits: replay.goldHits,

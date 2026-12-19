@@ -140,14 +140,14 @@ describe("Armory screen baseline", () => {
     expect(within(tabs).getByRole("button", { name: "Loadout 1" }).getAttribute("aria-pressed")).toBe("true")
     expect(within(tabs).getByRole("button", { name: "Loadout 2" }).getAttribute("aria-pressed")).toBe("false")
 
-    expect(within(header).getByRole("button", { name: "Start test run" })).not.toBeNull()
-    expect(within(header).getByRole("link", { name: "Play" }).getAttribute("href")).toBe("/game")
 
     const main = document.querySelector(".armoryBoardMain")
     expect(main.contains(screen.getByLabelText("Active loadout"))).toBe(true)
     expect(main.contains(getSummary())).toBe(true)
 
     const footer = document.querySelector(".armoryBoardFooter")
+    expect(within(footer).getByRole("button", { name: "Start test run" })).not.toBeNull()
+    expect(within(footer).getByRole("link", { name: "Play" }).getAttribute("href")).toBe("/game")
     expect(footer.contains(getPowerStrip())).toBe(true)
     expect(header.contains(getPowerStrip())).toBe(false)
   })

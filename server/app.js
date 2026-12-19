@@ -58,6 +58,7 @@ import {
   verifySchema,
   LEADERBOARD_BOARDS,
 } from "./playerMysqlDatabase.js"
+import { CURRENT_RULES_VERSION } from "../src/game/engine/roundGeometry.js"
 import { calculateRoundRewards, simulateRound, getTokenlessGeometrySeed, isRaceableReplay } from "./roundRewards.js"
 import { createRoundSeed, signRoundToken, verifyRoundToken } from "./roundToken.js"
 import { createPlayerStateStore } from "./playerStateStore.js"
@@ -898,15 +899,9 @@ app.post("/api/round/complete", requireAuth, roundRateLimiter, async (request, r
     }
 
     const { hits, misses, score, bestStreak, bullseyes, goldHits } = simulation
-    let avgReactionMs = hits > 0 ? sanitizeReactionMs(request.body?.avgReactionMs) : null
-    let bestReactionMs = hits > 0 ? sanitizeReactionMs(request.body?.bestReactionMs) : null
-    // Only intervals after the centered warmup qualify for a Sprint record.
-    if (normalizedDrillId === "reaction_sprint") {
-      const times = events.filter(event => event.type === "hit").map(event => event.t)
-      const intervals = times.slice(1).map((time, i) => time - times[i])
-      avgReactionMs = intervals.length ? Math.round((times.at(-1) - times[0]) / intervals.length) : null
-      bestReactionMs = intervals.length ? Math.round(Math.min(...intervals)) : null
-    }
+    // Use validated event times, including the same held-target exclusions as Play.
+    const avgReactionMs = sanitizeReactionMs(simulation.avgReactionMs)
+    const bestReactionMs = sanitizeReactionMs(simulation.bestReactionMs)
 
     const calculatedRewards = calculateRoundRewards({
       modeId,
@@ -933,6 +928,7 @@ app.post("/api/round/complete", requireAuth, roundRateLimiter, async (request, r
 
     const historyEntry = {
       durationMs: simulation.roundEndMs,
+      reactionCount: simulation.reactionCount,
       bonusMs: simulation.bonusMs,
       score,
       hits,
@@ -999,7 +995,7 @@ app.post("/api/round/complete", requireAuth, roundRateLimiter, async (request, r
           seed: roundSeed,
           events: submittedEvents,
           // Retain replay geometry in the existing JSON snapshot, without a schema change.
-          loadoutSnapshot: { ...simulation.loadoutSnapshot, arenaWidth, arenaHeight, drillId: normalizedDrillId, durationMs: simulation.roundEndMs, bonusMs: simulation.bonusMs, rulesVersion: 2 },
+          loadoutSnapshot: { ...simulation.loadoutSnapshot, arenaWidth, arenaHeight, drillId: normalizedDrillId, durationMs: simulation.roundEndMs, bonusMs: simulation.bonusMs, rulesVersion: CURRENT_RULES_VERSION },
           score,
           hits,
           misses,

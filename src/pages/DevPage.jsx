@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { MIN_CLICK_INTERVAL_MS } from "../game/engine/roundEngine.js"
 import { MotionConfig } from "motion/react"
 import { useOutletContext } from "react-router-dom"
 import { useFeedbackPreferences } from "../app/useFeedbackPreferences.js"
@@ -52,17 +53,26 @@ function Countdown({ mode, speed }) {
 
 function Arena({ config }) {
   const { emitFeedback } = useFeedbackPreferences()
-  const [press, setPress] = useState({ count: 0, hit: false, perfect: false, score: 0, delta: 0 })
+  const lastAccepted = useRef(null)
+  const [inputTrace, setInputTrace] = useState("")
+  const [press, setPress] = useState({ count: 0, position: 0, hit: false, perfect: false, score: 0, delta: 0 })
   const skin = skins[config.skin]
   const { size, gold, seconds } = config
   const streak = press.count && !press.hit ? 0 : config.streak
-  const [x, y] = [[50, 50], [25, 32], [75, 60], [40, 75]][press.count % 4]
+  const [x, y] = [[50, 50], [25, 32], [75, 60], [40, 75]][press.position % 4]
   function tap(event, hit) {
+    const now = Date.now()
+    const gap = lastAccepted.current === null ? null : now - lastAccepted.current
+    const guarded = gap !== null && gap < MIN_CLICK_INTERVAL_MS
+    const type = hit ? "Hit" : "Miss"
+    setInputTrace([type, gap === null ? null : gap + " ms", guarded ? "Ignored" : "Counted"].filter(Boolean).join(" · "))
+    if (guarded) return
+    lastAccepted.current = now
     const box = event.target.closest("button")?.getBoundingClientRect()
     const perfect = hit && Math.hypot(event.clientX - box.x - box.width / 2, event.clientY - box.y - box.height / 2) <= size / 6
     emitFeedback(!hit ? FEEDBACK_EVENTS.MISS : perfect ? FEEDBACK_EVENTS.PERFECT : FEEDBACK_EVENTS.HIT)
     const delta = hit ? getComboMultiplier(config.streak) * (gold ? 3 : 1) * (perfect ? 2 : 1) : -Math.min(2, press.score)
-    setPress({ count: press.count + 1, hit, perfect, score: press.score + delta, delta })
+    setPress({ count: press.count + 1, position: press.position + Number(hit), hit, perfect, score: press.score + delta, delta })
   }
   const factor = getComboMultiplier(streak)
   const feedback = !press.hit ? { type: "miss", value: press.delta || "Miss" } : {
@@ -70,6 +80,7 @@ function Arena({ config }) {
     value: "+" + press.delta, detail: press.perfect ? "Perfect!" : gold ? "Gold" : "",
   }
   return <div className="appShell isLiveRound devArena" style={{ "--arena-dim": config.dim / 100 }}>
+    <output className="devInputTrace">{inputTrace || "Input guard " + MIN_CLICK_INTERVAL_MS + " ms"}</output>
     <div className="gameScreen">
       <GameHud score={press.score} timeLeft={seconds} roundDurationSeconds={15} modeLabel="Ranked"
         streak={streak} comboMultiplier={factor} bestStreak={config.streak} isPlaying />

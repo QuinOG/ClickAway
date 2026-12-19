@@ -10,7 +10,7 @@
   --hp-gold: #ffdd77;
   --hp-miss: #ff8f7a;
   container: helpPoster / inline-size;
-  width: min(100%, calc((100dvh - 128px) * 1440 / 820));
+  width: 100%;
   min-width: min(100%, 720px);
   margin-inline: auto;
 }
@@ -228,26 +228,6 @@
 
 .helpPoster .helpPosterPower[data-fired] { border-color: var(--hp-gold); opacity: 1; }
 .helpPosterPower[data-fired] kbd { background: var(--hp-gold); }
-
-/* Logo and lesson copy ----------------------------------------------------- */
-.helpPoster .helpPosterLogo {
-  position: absolute;
-  z-index: 4;
-  left: calc(50 * var(--u));
-  top: calc(26 * var(--u));
-  margin: 0;
-  color: var(--hp-cream);
-  font: calc(61 * var(--u)) / 0.97 "Shop Marker", var(--ca-font-display), sans-serif;
-  letter-spacing: calc(-3 * var(--u));
-  text-transform: none;
-  white-space: nowrap;
-  transform: rotate(-4deg);
-  text-shadow: calc(5 * var(--u)) calc(6 * var(--u)) var(--hp-ink);
-  -webkit-text-stroke: calc(8 * var(--u)) var(--hp-ink);
-  paint-order: stroke fill;
-}
-
-.helpPosterLogo em { color: var(--hp-lime); font-style: normal; }
 
 .helpPosterLesson {
   position: absolute;
@@ -502,6 +482,25 @@
   line-height: 1;
 }
 
+/* Keep the target round while making room for the page header on short screens. */
+@container helpPoster (min-width: 720px) {
+  .helpPoster {
+    --stage: clamp(calc(650 * var(--u)), var(--poster-height), calc(820 * var(--u)));
+    --trim: calc(820 * var(--u) - var(--stage));
+    height: var(--stage);
+    aspect-ratio: auto;
+  }
+  .helpPosterArt { height: 100%; }
+  .helpPosterFrame { top: calc(-.53 * var(--trim)); }
+  .helpPosterLesson { bottom: calc(162 * var(--u) - .32 * var(--trim)); }
+  .helpPosterActions { bottom: calc(52 * var(--u) - .16 * var(--trim)); }
+  .helpPoster .helpPosterPower { top: calc(525 * var(--u) - .55 * var(--trim)); }
+  .helpPosterIndex { top: calc(39 * var(--u) - .15 * var(--trim)); }
+  .helpPoster .helpPosterTopic { height: calc(83 * var(--u) - .12 * var(--trim)); }
+  .helpPosterReadout { top: calc(162 * var(--u) - .27 * var(--trim)); }
+  .helpPosterTopic img { max-height: 100%; object-fit: contain; }
+}
+
 /* Phone and narrow shell ------------------------------------------------------ */
 @container helpPoster (max-width: 719.98px) {
   .helpPoster {
@@ -542,11 +541,6 @@
   .helpPosterPower kbd,
   .helpPosterScore kbd { font-size: calc(17 * var(--u)); }
 
-  .helpPoster .helpPosterLogo {
-    left: calc(16 * var(--u));
-    top: calc(14 * var(--u));
-    font-size: calc(42 * var(--u));
-  }
 
   .helpPosterLesson {
     position: relative;

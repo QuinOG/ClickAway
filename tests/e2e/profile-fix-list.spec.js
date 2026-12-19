@@ -26,7 +26,7 @@ for (const [device, width, height] of [['desktop', 1440, 1000], ['phone', 390, 8
         await expect(page.locator('.profileAttributeEmblem')).toHaveCount(0)
         expect(await page.locator('#profile-player-name').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
-        await expect(page.getByRole('progressbar', { name: 'Endurance Grind progress' })).toBeVisible()
+        await expect(page.getByRole('region', { name: 'Round medals' }).getByRole('progressbar', { name: 'Endurance Grind progress' })).toBeVisible()
       }
       await page.locator('.shellIdentityButton').click()
       await expect(page.locator('.shellIdentityPass')).toBeVisible()

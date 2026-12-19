@@ -1,3 +1,4 @@
+import PageHeader from "../components/PageHeader.jsx"
 import RankCrest from "../components/art/RankCrest.jsx"
 import { useMemo, useState } from "react"
 import { Link, useInRouterContext, useOutletContext } from "react-router-dom"
@@ -251,6 +252,7 @@ export default function ProfilePage({
 
   return (
     <div className="pageCenter profilePageCenter">
+      <PageHeader title="Profile" />
       <section className={`profileCard ${rankToneClass}`} aria-labelledby="profile-player-name">
         <div className="profileTop">
           <div className={`profileHero ${equippedProfileImage?.effectClass ?? ""}`} aria-hidden="true">
@@ -264,7 +266,7 @@ export default function ProfilePage({
 
           <article className="profileSummary">
             <div className="profileIdentity" role="group" aria-label={`${rankLabel} rank, level ${levelValue}`}>
-              <h1 className="profilePlayerName" id="profile-player-name">{displayName}</h1>
+              <h2 className="profilePlayerName" id="profile-player-name">{displayName}</h2>
               <div className="profileRank" title={getRankMetaText(rankProgress)}>
                 <RankCrest className="profileRankCrest" rank={rankLabel} />
                 <div>

@@ -49,7 +49,7 @@ export const TRAINING_DRILLS = [
   {
     id: DRILL_IDS.REACTION,
     label: "Reaction Sprint",
-    description: "First hit warms up. Average at least 10 more hits in 30s. Lower wins.",
+    description: "First hit warms up. Hit 10 new targets in 30s. Frozen repeats only earn points.",
     goalType: "reaction",
     goalValue: null,
     goalLabel: "10 timed hits after warmup",

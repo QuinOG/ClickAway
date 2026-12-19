@@ -2,6 +2,7 @@ import { getNextButtonSize } from "../../utils/gameMath.js"
 import { ROUND_EVENT_TYPES } from "./roundEvents.js"
 import { createSeededRng } from "./seededRng.js"
 
+export const CURRENT_RULES_VERSION = 3
 export const GOLD_TARGET_CHANCE = 0.1
 export const GOLD_TARGET_WINDOW_MS = 1500
 export const GOLD_POINTS_MULTIPLIER = 3
@@ -126,6 +127,7 @@ export function createGeometrySimulation({
   goldRng = null,
 } = {}) {
   const legacy = roundRules.rulesVersion === 1
+  const fixedCenter = (roundRules.rulesVersion ?? CURRENT_RULES_VERSION) >= 3
   const smallCasual = !legacy && roundRules.id === "normal" && Math.min(arenaWidth, arenaHeight) <= 480
   const initialButtonSize = Number(roundRules.initialButtonSize) || 100
   const powerupsById = Object.fromEntries(
@@ -166,6 +168,7 @@ export function createGeometrySimulation({
   }
 
   function applyHit(eventTimeMs = 0) {
+    const oldSize = buttonSize
     spawnIndex += 1
     spawnedAtMs = eventTimeMs
     isGold = goldRng ? goldRng() < GOLD_TARGET_CHANCE : false
@@ -176,6 +179,9 @@ export function createGeometrySimulation({
 
     if (eventTimeMs >= freezeMovementUntilMs) {
       position = getRandomPosition(arenaWidth, arenaHeight, buttonSize, rng)
+    } else if (fixedCenter) {
+      const shift = (oldSize - buttonSize) / 2
+      position = { x: position.x + shift, y: position.y + shift }
     }
 
     return getState()
@@ -191,10 +197,12 @@ export function createGeometrySimulation({
     if (!powerup) return getState()
 
     if (powerup.effectType === "size_boost") {
+      const oldSize = buttonSize
       buttonSize = Math.min(initialButtonSize, buttonSize + SIZE_BOOST_GROWTH)
+      const shift = fixedCenter && eventTimeMs < freezeMovementUntilMs ? (oldSize - buttonSize) / 2 : 0
       if (!legacy) position = {
-        x: Math.min(position.x, Math.max(0, arenaWidth - buttonSize)),
-        y: Math.min(position.y, Math.max(0, arenaHeight - buttonSize)),
+        x: Math.max(0, Math.min(position.x + shift, arenaWidth - buttonSize)),
+        y: Math.max(0, Math.min(position.y + shift, arenaHeight - buttonSize)),
       }
     } else if (powerup.effectType === "freeze_movement") {
       freezeMovementUntilMs = eventTimeMs + FREEZE_MOVEMENT_DURATION_MS

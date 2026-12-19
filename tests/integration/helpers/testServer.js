@@ -1,7 +1,8 @@
 // Starts the real Express app against a throwaway local Postgres 17.
 // Each test file runs in its own process (node --test), so each file gets its
 // own database and its own copy of the app's rate limiters.
-import { mkdtempSync, rmSync } from "node:fs"
+import { mkdtempSync } from "node:fs"
+import { rm } from "node:fs/promises"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -118,7 +119,7 @@ export async function startTestServer() {
     await pool.end()
     await postgres.stop()
     // Windows can briefly hold the directory open after Postgres exits.
-    rmSync(dataDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 100 })
+    await rm(dataDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 100 })
   }
 
   return { baseUrl, databaseUrl, postgres, request, sql, db, createPlayer, cookieFor, close }

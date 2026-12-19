@@ -240,8 +240,9 @@ export function GameOverOverlay({
   const stats = getPerformanceStats({ accuracy, bestStreak, avgReactionMs, bestReactionMs, score, bestScore })
   const performance = stats.filter(stat => stat.rating != null)
   const grade = getRoundGrade(performance.reduce((sum, stat) => sum + stat.rating, 0) / performance.length)
-  const achievements = ACHIEVEMENTS.filter(item => newAchievementIds.includes(item.id) && ownedItemIds?.includes(REWARD_BY_ACHIEVEMENT[item.id].id))
-    .reverse()
+  const achievements = ACHIEVEMENTS.filter(item => newAchievementIds.includes(item.id)).reverse()
+  const firstReward = REWARD_BY_ACHIEVEMENT[achievements[0]?.id]
+  const featuredUnlock = firstReward && ownedItemIds?.includes(firstReward.id) ? firstReward.name : achievements[0]?.title
   const firstScore = isRoundSaved && verified && !drillGoal && !isDuel && !bestScore && score > 0
   const closeToThreshold = allowsRankProgression && !placementLabel && hits >= 14 && hits / (hits + misses) >= 0.85 && hits / (hits + misses) < 0.9
   const coaching = isRoundSaved && verified && (closeToThreshold ? "Reach 90% accuracy for a better rating bonus." : suggestedDrill && allowsRankProgression ? "Try " + suggestedDrill + " in Practice." : null)
@@ -342,9 +343,12 @@ export function GameOverOverlay({
           </div>
           {isRoundSaved && achievements.length > 0 ? (
             <details className="hsrAchievements">
-              <summary>{REWARD_BY_ACHIEVEMENT[achievements[0].id].name} unlocked{achievements.length > 1 && " +" + (achievements.length - 1)}</summary>
+              <summary>{featuredUnlock} unlocked{achievements.length > 1 && " +" + (achievements.length - 1)}</summary>
               <ul>{achievements.map(item => {
                 const prize = REWARD_BY_ACHIEVEMENT[item.id]
+                if (!prize || !ownedItemIds?.includes(prize.id)) {
+                  return <li key={item.id}><strong>{item.title}</strong> · {item.description}</li>
+                }
                 return <li key={item.id}><Link to="/shop" state={{ rewardId: prize.id, returnTo: "/game" }}>
                   <img src={prize.imageSrc} width="36" height="36" alt="" />
                   {item.title} · View {prize.name} ›

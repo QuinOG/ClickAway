@@ -324,10 +324,15 @@ export class FeedbackService {
     const startAt = context.currentTime
     const noteSpacing = Math.min(0.035, recipe.duration * 0.32)
 
+    const confirmation = recipe === EVENT_RECIPES[FEEDBACK_EVENTS.HIT] || recipe === EVENT_RECIPES[FEEDBACK_EVENTS.PERFECT]
+    let scheduled = false
     recipe.notes.forEach((frequency, noteIndex) => {
       if (this.voices.size >= this.maxVoices) {
-        const oldestVoice = this.voices.values().next().value
-        this.stopVoice(oldestVoice)
+        // Keep the latest hit audible under simultaneous streak and charge cues.
+        const voices = [...this.voices]
+        const replaceable = voices.find(voice => !voice.confirmation || voice.endsAt <= startAt)
+        if (!replaceable && !confirmation) return
+        this.stopVoice(replaceable ?? voices[0])
       }
 
       const oscillator = context.createOscillator()
@@ -350,7 +355,7 @@ export class FeedbackService {
       oscillator.connect(gainNode)
       gainNode.connect(context.destination)
 
-      const voice = { oscillator, gainNode, scope }
+      const voice = { oscillator, gainNode, scope, confirmation, endsAt: noteEnd }
       this.voices.add(voice)
       oscillator.addEventListener("ended", () => {
         this.voices.delete(voice)
@@ -359,9 +364,10 @@ export class FeedbackService {
       }, { once: true })
       oscillator.start(noteStart)
       oscillator.stop(noteEnd + 0.01)
+      scheduled = true
     })
 
-    return true
+    return scheduled
   }
 
   vibrate(pattern, strength) {

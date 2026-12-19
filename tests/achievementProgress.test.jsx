@@ -4,12 +4,23 @@ import { ACHIEVEMENT_REWARDS } from "../src/game/achievements/rewards.js"
 import AchievementTile from "../src/components/achievements/AchievementTile.jsx"
 import { evaluateAchievements } from "../src/game/achievements/evaluateAchievements.js"
 
-test("every achievement has a distinct equippable reward and original art", () => {
+test("each category and the final mastery goal have one exclusive skin", () => {
   const goals = evaluateAchievements({})
-  expect(ACHIEVEMENT_REWARDS.map(item => item.achievementId).sort()).toEqual(goals.map(goal => goal.id).sort())
-  for (const key of ["dbId", "id", "imageSrc"]) {
-    expect(new Set(ACHIEVEMENT_REWARDS.map(item => item[key])).size).toBe(goals.length)
+  const skins = ACHIEVEMENT_REWARDS.filter(item => item.type === "button_skin")
+  expect(skins.map(item => item.achievementId).sort()).toEqual(goals.filter(goal => goal.type !== "metric").map(goal => goal.id).sort())
+  expect(skins).toHaveLength(7)
+  expect(ACHIEVEMENT_REWARDS.filter(item => item.type === "profile_image")).toHaveLength(22)
+  for (const key of ["dbId", "id", "imageSrc", "achievementId"]) {
+    expect(new Set(ACHIEVEMENT_REWARDS.map(item => item[key])).size).toBe(ACHIEVEMENT_REWARDS.length)
   }
+})
+
+test("a completed milestone without a prize never offers equip or asks for sync", () => {
+  const achievement = evaluateAchievements({ totalRounds: 10 }).find(item => item.id === "easy-rounds-10")
+  const { container } = render(<AchievementTile achievement={achievement} onEquip={() => {}} />)
+  expect(screen.getByText("Earned")).toBeTruthy()
+  expect(container.querySelector(".achievementTarget").textContent).toBe("10Rounds")
+  expect(container.querySelector(".achievementPrize, .achievementSync, button")).toBeNull()
 })
 
 test("persisted medals retain their full progress bar without current metrics", () => {

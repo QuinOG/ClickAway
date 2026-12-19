@@ -4,7 +4,7 @@ import { installApiMocks } from "./fixtures.js"
 test("your own Ladder entry stays on the board and the rank crest stays visible", async ({ page }) => {
   await installApiMocks(page)
   await page.goto("/leaderboard")
-  const crest = page.locator(".ladderMixRankCrest")
+  const crest = page.locator(".ladderMixRankCrest img")
   await expect(crest).toHaveAttribute("src", "/art/ranks/gold.png")
   await page.locator(".ladderPlate.isCurrentUser .ladderPlayerLabel").click()
   await expect(page).toHaveURL(/\/leaderboard$/)

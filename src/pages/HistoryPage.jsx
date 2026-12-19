@@ -1,3 +1,4 @@
+import PageHeader from "../components/PageHeader.jsx"
 import { formatRoundTime } from "../utils/roundTime.js"
 import { RECENT_HISTORY_LIMIT } from "../utils/lifetimeStatsUtils.js"
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -531,8 +532,7 @@ export default function HistoryPage({
   return (
     <div className="pageCenter historyPageScene">
       <div className="historyHub" data-view={view}>
-        <header className="historyHub-head">
-          <h1>History</h1>
+        <PageHeader title="History" className="historyHub-head">
           {hasHistory ? (
             <>
               <div className="historyHub-tabs" role="group" aria-label="History view">
@@ -567,7 +567,7 @@ export default function HistoryPage({
             <strong>{formatNumber(resolvedTotalRoundCount)}</strong>
             <small>saved rounds</small>
           </span>
-        </header>
+        </PageHeader>
 
         {!hasHistory ? (
           <section className="historyEmptyState" role="status" aria-live="polite">

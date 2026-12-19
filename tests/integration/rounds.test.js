@@ -153,6 +153,7 @@ test("Sprint counts ten intervals after warmup and keeps unqualified runs out of
     assert.equal(state.body.progress.lifetimeStats.drillStats.reaction_sprint.bestMetric, expected)
     assert.equal(roundHistory[0].durationMs, 30000)
     assert.equal(roundHistory[0].avgReactionMs, hits >= 2 ? 300 : null)
+    assert.equal(state.body.progress.roundHistory[0].reactionCount, Math.max(0, hits - 1))
     assert.equal(lifetimeStats.modeBests.easy, 0)
     assert.equal(roundHistory[0].drillId, "reaction_sprint")
   }

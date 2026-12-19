@@ -125,14 +125,16 @@ test('season progress upsert and reads share the rollover transaction and preser
 test('restricted startup rejects a missing migration 013 column', async () => {
   const code = source.slice(source.indexOf('const REQUIRED_DATABASE_TABLES'), source.indexOf('export async function initializeSchema')).replace('export ', '')
   let columnExists = false
-  let receiptsReady = false
+  let recordColumns = 0
   const tables = [...source.matchAll(/^  "([a-z_]+)",$/gm)].map(match => ({ tableName: match[1] }))
-  const ctx = { pool: { query: async sql => [sql.includes('information_schema.tables') ? tables : !columnExists ? [] : sql.includes('receipt') ? (receiptsReady ? [{}, {}, {}, {}, {}] : []) : sql.includes('racing_started_at') ? [{ columnName: 'racing_started_at' }, { columnName: 'last_round_ends_at' }] : [{ columnName: 'rank_result_kind' }]] }, console: { log() {} } }
+  const ctx = { pool: { query: async sql => [sql.includes('information_schema.tables') ? tables : !columnExists ? [] : sql.includes('receipt') ? Array(recordColumns).fill({}) : sql.includes('racing_started_at') ? [{ columnName: 'racing_started_at' }, { columnName: 'last_round_ends_at' }] : [{ columnName: 'rank_result_kind' }]] }, console: { log() {} } }
   vm.runInNewContext(code, ctx)
   await assert.rejects(ctx.verifySchema(), /migration 013/)
   columnExists = true
-  await assert.rejects(ctx.verifySchema(), /migrations 017 and 018/)
-  receiptsReady = true
+  await assert.rejects(ctx.verifySchema(), /migrations 017 through 019/)
+  recordColumns = 5
+  await assert.rejects(ctx.verifySchema(), /019/)
+  recordColumns = 6
   await ctx.verifySchema()
   const migration = readFileSync('server/data/migrations/013_add_rank_result_kind.sql', 'utf8')
   assert.match(migration, /DEFAULT NULL/)

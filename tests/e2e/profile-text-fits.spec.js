@@ -42,7 +42,7 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844]]) {
       await expect(tab).toHaveAttribute('aria-selected', 'true')
       await assertTextFits()
       await expect(page.locator('.achievementTile').first()).toBeVisible()
-      await expect(page.locator('.achievementMedal img')).toHaveCount(await page.locator('.achievementTile').count())
+      await expect(page.locator('.achievementMedal img, .achievementTarget')).toHaveCount(await page.locator('.achievementTile').count())
     }
   })
 }
