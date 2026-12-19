@@ -16,8 +16,9 @@ const { createPlayerStateStore, PlayerStateError } = await import("../server/pla
 
 test("challenge username lookup prioritizes exact case then ID deterministically", async (t) => {
   const query = t.mock.method(pool, "query", async (sql, params) => {
-    assert.match(sql, /WHERE LOWER\(username\) = LOWER\(\?\) AND role <> 'guest'\s+ORDER BY CASE WHEN username = \? THEN 0 ELSE 1 END, id ASC\s+LIMIT 1/)
-    assert.deepEqual(params, ["alice", "alice"])
+    assert.match(sql, /WHERE LOWER\(username\) = LOWER\(\?\) AND role <> 'guest' AND NOT duels_muted\s+AND LOWER\(username\) <> ALL\(\?::text\[\]\)\s+ORDER BY CASE WHEN username = \? THEN 0 ELSE 1 END, id ASC\s+LIMIT 1/)
+    assert.deepEqual([params[0], params[2]], ["alice", "alice"])
+    assert.ok(params[1].length > 0)
     return [[{ id: 2, username: "alice" }]]
   })
   assert.deepEqual(await findUserByUsernameForChallenge(" alice "), { id: 2, username: "alice" })

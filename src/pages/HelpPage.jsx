@@ -70,6 +70,7 @@ export default function HelpPage() {
         <HelpPoster />
       </div>
       <section className="card helpDoc" aria-label="Field guide rulebook">
+        <Link className="helpArmoryLink" to="/support">Report a player, mute duels or manage your account</Link>
 
         <section id="start" className="helpTopicGroup" aria-label="Start here">
           <div className="helpGroupHeader">

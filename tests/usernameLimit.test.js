@@ -9,7 +9,7 @@ for (const [length, status] of [[24, 201], [25, 400]]) {
   test(`signup username ${length} characters returns ${status}`, async () => {
     let handler
     let created = false
-    const context = { app: { post: (_path, _limiter, callback) => { handler = callback } }, authRateLimiter: {},
+    const context = { app: { post: (_path, _limiter, callback) => { handler = callback } }, signupRateLimiter: {}, loginRateLimiter: {},
       DEMO_PLAYER_USERNAMES, sanitizeUsername, sanitizePassword, validateUsername, validatePassword,
       findUserByUsernameIgnoreCase: async () => null, bcrypt: { hash: async () => 'hash' },
       createUser: async ({ username }) => { created = true; return { id: 1, username } },
@@ -27,9 +27,9 @@ test('existing 30-character username still logs in', async () => {
   let handler
   const username = 'x'.repeat(30)
   const user = { id: 1, username, passwordHash: 'hash' }
-  const context = { app: { post: (_path, _limiter, callback) => { handler = callback } }, authRateLimiter: {},
+  const context = { app: { post: (_path, _limiter, callback) => { handler = callback } }, signupRateLimiter: {}, loginRateLimiter: {},
     sanitizeUsername, sanitizePassword, validateUsername: () => { throw Error('login must not apply signup limit') },
-    findUserByUsername: async name => { assert.equal(name, username); return user }, bcrypt: { compare: async () => true },
+    findUserByUsernameIgnoreCase: async name => { assert.equal(name, username); return user }, bcrypt: { compare: async () => true },
     createAuthResponse: async value => ({ user: value }),
     handleRouteError: error => { throw error } }
   vm.runInNewContext(source.slice(source.indexOf('app.post("/api/auth/login"'), source.indexOf('app.post("/api/auth/logout"')), context)

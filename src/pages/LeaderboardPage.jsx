@@ -635,7 +635,7 @@ export default function LeaderboardPage({
             ) : (
               <div className="ladderMixStatus" role="status" aria-live="polite">
                 <p className="ladderMixStatusTitle">{board === "reaction" ? "No reaction times recorded yet." : "No ranked players yet."}</p>
-                <p>{board === "reaction" ? "Placed players appear here after recording a reaction time." : "Finish your placement matches to start populating the ladder."}</p>
+                <p>{board === "reaction" ? "Placed players appear here after recording a reaction time." : "Finish " + PLACEMENT_MATCH_COUNT + " Ranked rounds to join the ladder."}</p>
               </div>
             )
           ) : null}

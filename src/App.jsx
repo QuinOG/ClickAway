@@ -26,6 +26,7 @@ import ProtectedRoute from "./components/routing/ProtectedRoute.jsx"
 
 import LoginPage from "./pages/LoginPage.jsx"
 
+const SupportPage = lazy(() => import("./pages/SupportPage.jsx"))
 const SignupPage = lazy(() => import("./pages/SignupPage.jsx"))
 const DevPage = lazy(() => import("./pages/DevPage.jsx"))
 const GamePage = lazy(() => loadRouteModule(APP_ROUTE.PLAY))
@@ -225,6 +226,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={getMotionConfigPreference(preferences)}>
     <Routes>
+      <Route path="/support" element={<SupportPage signedIn={isAuthed} admin={isAuthed && isAdmin} />} />
       <Route
         element={
           <Layout

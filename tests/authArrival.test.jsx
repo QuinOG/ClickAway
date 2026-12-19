@@ -73,7 +73,7 @@ describe("Branded auth arrival", () => {
     const onSignup = vi.fn()
     renderPage(<SignupPage onSignup={onSignup} />)
     expect(screen.getByLabelText("Username").maxLength).toBe(24)
-    expect(screen.getByText("3-24 characters. Shown on your profile and leaderboard.")).not.toBeNull()
+    expect(screen.getByText("3-24 characters. Name, scores and replays are public.")).not.toBeNull()
 
     await user.type(screen.getByLabelText("Username"), "ab")
     await user.type(screen.getByLabelText("Password"), "short")

@@ -20,9 +20,18 @@ function getAuthErrorMessage(error, fallbackMessage) {
     return "You appear to be offline. Check your connection and try again."
   }
   if (error.response.status === 429) {
-    return "Too many attempts. Wait a moment, then try again."
+    return getErrorMessage(error, "Too many attempts. Wait a moment, then try again.")
   }
   return getErrorMessage(error, fallbackMessage)
+}
+
+export async function accountRequest(method, path, data) {
+  try {
+    const result = await apiClient.request({ method, url: path, data })
+    return result.data
+  } catch (error) {
+    throw new Error(getAuthErrorMessage(error, "Request failed. Try again."))
+  }
 }
 
 export async function startGuestRound(guestId) {

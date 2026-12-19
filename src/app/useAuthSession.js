@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 
+import { countStep } from "../services/launchMetrics.js"
 import { fetchCurrentUser, loginUser, logoutUser, signupUser, startGuestRound } from "../services/clickAwayHttpApiClient.js"
 import { normalizeUsername } from "./appAccountStateHelpers.js"
 import { startNewProgressSession } from "./progressResponseGuard.js"
@@ -151,6 +152,7 @@ export function useAuthSession({
         const session = await fetchCurrentUser()
         if (isCancelled) return
 
+        if (session.user?.role !== "admin") countStep("return")
         applyAuthenticatedSession(session)
         const isGuest = session.user?.role === "guest"
         setGuestId(isGuest ? session.user.id : null)
@@ -175,7 +177,11 @@ export function useAuthSession({
 
   const handleGuestStart = useCallback(async () => {
     const attempt = await runAuthAttempt(() => startGuestRound(guestId))
-    if (!attempt.ok) throw new Error(attempt.error)
+    if (!attempt.ok) {
+      countStep("start_error")
+      throw new Error(attempt.error)
+    }
+    countStep("start")
     clearPendingLogout()
     setGuestId(attempt.response.guestId)
     return attempt.response
@@ -224,6 +230,7 @@ export function useAuthSession({
       }))
       if (!attempt.ok) return attempt
 
+      countStep("signup")
       clearPendingLogout()
       startNewProgressSession()
       setGuestId(null)

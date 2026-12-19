@@ -1,6 +1,8 @@
 import "dotenv/config"
 
 import { randomBytes } from "node:crypto"
+import { readFileSync } from "node:fs"
+import { DEMO_PLAYER_USERNAMES } from "./demoPlayerNames.js"
 import pool, { buildValuesClause } from "./db/pgPool.js"
 
 import {
@@ -55,6 +57,9 @@ import {
   sumDailyGoalRewards,
 } from "../src/utils/dailyGoals.js"
 
+const demoNames = DEMO_PLAYER_USERNAMES.map((name) => name.toLowerCase())
+const launchMigration = new URL("./data/migrations/020_launch.sql", import.meta.url)
+
 const DEFAULT_PROGRESS = {
   coins: 0,
   levelXp: 0,
@@ -82,6 +87,9 @@ const DEFAULT_PROGRESS = {
 const DEFAULT_PROGRESSION_MODE = "non_ranked"
 
 const REQUIRED_DATABASE_TABLES = [
+  "launch_counts",
+  "support_requests",
+  "request_limits",
   "achievements_catalog",
   "arena_themes",
   "button_skins",
@@ -138,7 +146,10 @@ export async function verifySchema() {
         OR (table_name = 'consumed_round_tokens' AND column_name = 'receipt'))`)
   if (recordColumns.length < 6) throw new Error("Missing round record fields. Apply migrations 017 through 019.")
 
-  console.log("Supabase schema verified.")
+  await pool.query("SELECT session_version, recovery_hash, duels_muted FROM users LIMIT 0")
+  await pool.query("SELECT bucket, hits, expires_at FROM request_limits LIMIT 0")
+  await pool.query("SELECT id, user_id, category, details, submitted_at, resolved_at FROM support_requests LIMIT 0")
+  await pool.query("SELECT day, source, event, total FROM launch_counts LIMIT 0")
 }
 
 export async function initializeSchema() {
@@ -433,6 +444,7 @@ export async function initializeSchema() {
 
   await ensureActiveSeason()
 
+  await pool.query(readFileSync(launchMigration, "utf8"))
   console.log("Database schema initialized.")
 }
 
@@ -643,6 +655,7 @@ function mapUserRow(row) {
     id: Number(row.id),
     username: String(row.username || ""),
     passwordHash: String(row.passwordHash || ""),
+    sessionVersion: Number(row.session_version || 0),
     role: ["admin", "guest"].includes(row.role) ? row.role : "player",
   }
 }
@@ -1468,7 +1481,7 @@ async function addUnlockedAchievements(executor, userId, achievementIds = []) {
 
 export async function findUserByUsername(username) {
   const [rows] = await pool.query(
-    `SELECT id, username, password_hash AS passwordHash, role
+    `SELECT id, username, password_hash AS passwordHash, role, session_version
      FROM users
      WHERE username = ?
      LIMIT 1`,
@@ -1480,7 +1493,7 @@ export async function findUserByUsername(username) {
 
 export async function findUserByUsernameIgnoreCase(username) {
   const [rows] = await pool.query(
-    `SELECT id, username, password_hash AS passwordHash, role
+    `SELECT id, username, password_hash AS passwordHash, role, session_version
      FROM users
      WHERE LOWER(username) = LOWER(?)
      LIMIT 1`,
@@ -1492,7 +1505,7 @@ export async function findUserByUsernameIgnoreCase(username) {
 
 export async function findUserById(id) {
   const [rows] = await pool.query(
-    `SELECT id, username, password_hash AS passwordHash, role
+    `SELECT id, username, password_hash AS passwordHash, role, session_version
      FROM users
      WHERE id = ?
      LIMIT 1`,
@@ -1522,18 +1535,18 @@ export async function createGuest(expiresAt) {
 
 // Only an unclaimed guest can be promoted. The same id retains all round,
 // achievement and wallet data, even if signup races another request.
-export async function registerGuest({ id, username, passwordHash }) {
+export async function registerGuest({ id, username, passwordHash, sessionVersion = 0 }) {
   const [rows] = await pool.query(
     `WITH registered AS (
        UPDATE users SET username = ?, password_hash = ?, role = 'player'
-       WHERE id = ? AND role = 'guest'
-       RETURNING id, username, role
+       WHERE id = ? AND role = 'guest' AND session_version = ?
+       RETURNING id, username, role, session_version
      ), renamed AS (
        UPDATE round_replays r SET username = registered.username, visibility = 'public'
        FROM registered WHERE r.user_id = registered.id
      )
      SELECT * FROM registered`,
-    [username, passwordHash, id]
+    [username, passwordHash, id, sessionVersion]
   )
   return mapUserRow(rows[0])
 }
@@ -1560,7 +1573,7 @@ export async function createUser({ username, passwordHash, role = "player" }) {
 
 export async function updateUserPassword({ id, passwordHash }) {
   await pool.execute(
-    "UPDATE users SET password_hash = ? WHERE id = ?",
+    "UPDATE users SET password_hash = ?, recovery_hash = NULL, session_version = session_version + 1 WHERE id = ?",
     [String(passwordHash || ""), id]
   )
 
@@ -1569,7 +1582,7 @@ export async function updateUserPassword({ id, passwordHash }) {
 
 export async function updateUserRole({ id, role }) {
   await pool.execute(
-    "UPDATE users SET role = ? WHERE id = ?",
+    "UPDATE users SET role = ?, recovery_hash = NULL, session_version = session_version + 1 WHERE id = ?",
     [role === "admin" ? "admin" : "player", id]
   )
 
@@ -1812,7 +1825,8 @@ async function readRankedLeaderboardRows(connection, {
       FROM users u
       LEFT JOIN user_lifetime_stats ls
         ON ls.user_id = u.id
-      WHERE u.role <> 'guest' AND u.placement_matches_played >= ?
+      WHERE u.role = 'player' AND u.placement_matches_played >= ?
+        AND LOWER(u.username) <> ALL(?::text[])
         -- Players still on an old rank system are unplaced until they replay
         -- placements (Profile shows them that way), so they aren't ranked here.
         AND u.rank_system_version = ${Number(RANK_SYSTEM_VERSION)}
@@ -1842,7 +1856,7 @@ async function readRankedLeaderboardRows(connection, {
        FROM ranked_ladder
        WHERE userId = ?
        LIMIT 1`,
-      [PLACEMENT_MATCH_COUNT, ...searchParams, userId]
+      [PLACEMENT_MATCH_COUNT, demoNames, ...searchParams, userId]
     )
 
     if (!selfRow) {
@@ -1867,14 +1881,14 @@ async function readRankedLeaderboardRows(connection, {
        FROM filtered_ladder
        WHERE rank BETWEEN ? AND ?
        ORDER BY rank ASC`,
-      [PLACEMENT_MATCH_COUNT, ...searchParams, minRank, maxRank]
+      [PLACEMENT_MATCH_COUNT, demoNames, ...searchParams, minRank, maxRank]
     )
 
     const [[countRow]] = await connection.query(
       `${baseCte}
        SELECT COUNT(*) AS totalCount
        FROM filtered_ladder`,
-      [PLACEMENT_MATCH_COUNT, ...searchParams]
+      [PLACEMENT_MATCH_COUNT, demoNames, ...searchParams]
     )
 
     const totalCount = toNonNegativeNumber(countRow?.totalCount, 0)
@@ -1898,14 +1912,14 @@ async function readRankedLeaderboardRows(connection, {
      FROM filtered_ladder
      ORDER BY rank ${reverse ? "DESC" : "ASC"}
      LIMIT ? OFFSET ?`,
-    [PLACEMENT_MATCH_COUNT, ...searchParams, normalizedLimit, offset]
+    [PLACEMENT_MATCH_COUNT, demoNames, ...searchParams, normalizedLimit, offset]
   )
 
   const [[countRow]] = await connection.query(
     `${baseCte}
      SELECT COUNT(*) AS totalCount
      FROM filtered_ladder`,
-    [PLACEMENT_MATCH_COUNT, ...searchParams]
+    [PLACEMENT_MATCH_COUNT, demoNames, ...searchParams]
   )
 
   const totalCount = toNonNegativeNumber(countRow?.totalCount, 0)
@@ -1919,7 +1933,7 @@ async function readRankedLeaderboardRows(connection, {
        FROM ranked_ladder
        WHERE userId = ?
        LIMIT 1`,
-      [PLACEMENT_MATCH_COUNT, ...searchParams, userId]
+      [PLACEMENT_MATCH_COUNT, demoNames, ...searchParams, userId]
     )
     selfRank = selfRow ? Math.max(1, Number(selfRow.rank) || 1) : null
   }
@@ -2605,10 +2619,11 @@ export async function findUserByUsernameForChallenge(username) {
   const [rows] = await pool.query(
     `SELECT id, username
      FROM users
-     WHERE LOWER(username) = LOWER(?) AND role <> 'guest'
+     WHERE LOWER(username) = LOWER(?) AND role <> 'guest' AND NOT duels_muted
+       AND LOWER(username) <> ALL(?::text[])
      ORDER BY CASE WHEN username = ? THEN 0 ELSE 1 END, id ASC
      LIMIT 1`,
-    [normalizedUsername, normalizedUsername]
+    [normalizedUsername, demoNames, normalizedUsername]
   )
 
   if (!rows[0]) {

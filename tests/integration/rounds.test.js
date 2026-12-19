@@ -89,7 +89,7 @@ test("a guest keeps validated Casual rewards through signup and the old cookie l
   const [published] = await ctx.sql("SELECT username, visibility FROM round_replays WHERE user_id = ?", [id])
   assert.deepEqual(published, { username: signup.username, visibility: "public" })
   assert.equal((await me()).status, 401)
-  assert.equal((await complete(body)).status, 403)
+  assert.equal((await complete(body)).status, 401)
   assert.equal((await ctx.request("POST", "/api/guest/start", { cookie })).status, 401)
   assert.equal((await ctx.request("POST", "/api/auth/signup", { cookie, body: { ...signup, username: "secondclaim" } })).status, 409)
   const accountCookie = registered.headers.get("set-cookie").split(";")[0]

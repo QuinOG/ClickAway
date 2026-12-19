@@ -190,7 +190,7 @@ describe("Independent Duels page states", () => {
     fetchUserReplays.mockResolvedValue({ replays: [] })
     const firstMount = renderApp("/challenges?rival=Kestrel")
     await waitFor(() => expect(rivalInput().value).toBe("Kestrel"))
-    await user.type(screen.getByRole("textbox", { name: "Message" }), "Beat my score!")
+    await user.selectOptions(screen.getByRole("combobox", { name: "Message" }), "Beat my score!")
     await user.click(await screen.findByRole("button", { name: /Record a run/ }))
 
     expect(screen.getByTestId("location-probe").textContent).toBe("/game?recordDuel=1")
@@ -204,7 +204,7 @@ describe("Independent Duels page states", () => {
     fetchUserReplays.mockResolvedValue({ replays })
     renderApp("/challenges?resumeDuel=1")
     await waitFor(() => expect(rivalInput().value).toBe("Kestrel"))
-    expect(screen.getByRole("textbox", { name: "Message" }).value).toBe("Beat my score!")
+    expect(screen.getByRole("combobox", { name: "Message" }).value).toBe("Beat my score!")
     expect(sessionStorage.getItem("clickaway.duel-composer-draft")).toBeNull()
     expect(screen.getByTestId("location-probe").textContent).toBe("/challenges")
   })
@@ -216,7 +216,7 @@ describe("Independent Duels page states", () => {
     renderApp("/challenges?resumeDuel=1")
     await screen.findByRole("dialog", { name: "New duel" })
     expect(rivalInput().value).toBe("")
-    expect(screen.getByRole("textbox", { name: "Message" }).value).toBe("")
+    expect(screen.getByRole("combobox", { name: "Message" }).value).toBe("")
   })
 
   test("resumeDuel=1 without a saved draft still opens the composer and clears the query param", async () => {

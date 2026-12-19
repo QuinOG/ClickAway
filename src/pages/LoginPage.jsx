@@ -162,7 +162,10 @@ export default function LoginPage({ onLogin, hasGuestProgress }) {
         <Link className="authStubSwitch" to="/signup">
           New here? <strong>Create account</strong>
         </Link>
+        <div className="authOptions">
         <Link className="authStubSwitch" to="/guest"><strong>{hasGuestProgress ? "Back to guest play" : "Play as guest"}</strong></Link>
+        <Link className="authStubSwitch" to="/support"><strong>Forgot password?</strong></Link>
+        </div>
       </form>
     </AuthArenaArrival>
   )

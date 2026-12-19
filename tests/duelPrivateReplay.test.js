@@ -11,7 +11,7 @@ const code = source.slice(source.indexOf('app.get("/api/replays/:replayId"'), so
 function harness(visibility, loadoutSnapshot = { arenaWidth: 600, arenaHeight: 400 }, hasOpenDuel = false) {
   const routes = new Map()
   let writes = 0
-  const ctx = { parsePositiveIntId,
+  const ctx = { parsePositiveIntId, DEMO_PLAYER_USERNAMES: [],
     app: { get: (path, auth, handler) => routes.set(path, handler), post: (path, ...handlers) => routes.set(path, handlers.at(-1)) },
     roundRateLimiter: {}, hasOpenChallengeBetween: async () => hasOpenDuel,
     requireAuth: {}, findUserById: async id => ({ id, username: "Player" }),

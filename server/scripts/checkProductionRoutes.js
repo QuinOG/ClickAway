@@ -7,11 +7,16 @@ async function checkRoute(path, status, type) {
   const response = await fetch(origin + path, { redirect: "manual", signal: AbortSignal.timeout(12000) })
   assert.equal(response.status, status, `${path} returned HTTP ${response.status}, expected ${status}`)
   assert.ok(response.headers.get("content-type")?.includes(type), `${path} should serve ${type}`)
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff", path + " must prevent sniffing")
+  assert.match(response.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/, path + " should prevent framing")
   if (type === "application/json") {
+    assert.match(response.headers.get("cache-control") ?? "", /no-store/, path + " should not be cached")
     const body = await response.json()
-    if (path === "/api/health") assert.equal(body.ok, true)
+    if (path === "/api/health" || path === "/api/ready") assert.equal(body.ok, true)
   } else {
-    assert.match(await response.text(), /id="root"/)
+    const html = await response.text()
+    assert.match(html, /id="root"/)
+    if (path === "/guest") assert.ok(html.includes("/brand/guest.png"), "Missing guest preview image tag")
   }
   console.log(path, response.status, type)
 }
@@ -32,6 +37,8 @@ for (let attempt = 1; attempt <= 3; attempt++) {
   try {
     await Promise.all([
       checkRoute("/", 200, "text/html"),
+      checkRoute("/support", 200, "text/html"),
+      checkRoute("/api/ready", 200, "application/json"),
       checkRoute("/guest", 200, "text/html"),
       checkRoute("/login", 200, "text/html"),
       checkRoute("/game", 200, "text/html"),

@@ -1,3 +1,4 @@
+import { DUEL_MESSAGES } from "../constants/duelMessages.js"
 import PageHeader from "../components/PageHeader.jsx"
 import { ArrowRight, Check, Play, Plus } from "@phosphor-icons/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -226,7 +227,7 @@ function consumeDuelDraft(currentUserId, currentUsername) {
     const isSelf = rawRival.toLowerCase() === String(currentUsername ?? "").trim().toLowerCase()
     return {
       opponentUsername: isSelf ? "" : rawRival,
-      message: String(parsed.message ?? "").slice(0, 280),
+      message: DUEL_MESSAGES.includes(parsed.message) ? parsed.message : "",
     }
   } catch {
     clearDuelDraft()
@@ -620,6 +621,7 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
         </section>
       </div>
 
+      <Link className="duelAlt" to="/support">Report or mute duels</Link>
       <OverlayDialog
         open={isComposerOpen}
         onOpenChange={(open) => {
@@ -715,16 +717,16 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
 
           <label className="duelField">
             Message
-            <input
-              type="text"
-              maxLength={280}
+            <select
               value={sendForm.message}
               onChange={(event) => {
                 setSendError("")
                 setSendForm((current) => ({ ...current, message: event.target.value }))
               }}
-              placeholder="Optional"
-            />
+            >
+              <option value="">No message</option>
+              {DUEL_MESSAGES.map((text) => <option key={text}>{text}</option>)}
+            </select>
           </label>
 
           {!launchReady ? (

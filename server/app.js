@@ -14,7 +14,12 @@ import { performance } from "node:perf_hooks"
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
-import rateLimit from "express-rate-limit"
+import pool from "./db/pgPool.js"
+import { guestRateLimiter, guestRoundLimiter, signupRateLimiter, loginRateLimiter, roundRateLimiter } from "./requestLimits.js"
+import { installSupport } from "./support.js"
+import { installMetrics } from "./metrics.js"
+import { DUEL_MESSAGES } from "../src/constants/duelMessages.js"
+import vercelConfig from "../vercel.json" with { type: "json" }
 
 import {
   AUTH_COOKIE_MAX_AGE_MS,
@@ -40,7 +45,6 @@ import {
   findRoundCompletionContext,
   findRoundReceipt,
   findUserById,
-  findUserByUsername,
   findUserByUsernameIgnoreCase,
   hasOpenChallengeBetween,
   pruneUserReplays,
@@ -53,7 +57,6 @@ import {
   reopenChallengeRace,
   saveUserProgress,
   updateUserPassword,
-  updateUserRole,
   initializeSchema,
   verifySchema,
   LEADERBOARD_BOARDS,
@@ -74,7 +77,7 @@ const app = express()
 // control sets it (Railway sets RAILWAY_ENVIRONMENT); otherwise anyone reaching
 // the server directly could rotate that header to dodge the login limit.
 // TRUST_PROXY overrides: a hop count (e.g. "1") or "false".
-const TRUST_PROXY = process.env.TRUST_PROXY ?? (process.env.RAILWAY_ENVIRONMENT ? "1" : "false")
+const TRUST_PROXY = process.env.TRUST_PROXY ?? (process.env.VERCEL || process.env.RAILWAY_ENVIRONMENT ? "1" : "false")
 app.set("trust proxy", TRUST_PROXY === "false" ? false : Number(TRUST_PROXY) || TRUST_PROXY)
 const playerStateStore = createPlayerStateStore()
 
@@ -96,23 +99,15 @@ const MAX_COINS = 10_000_000
 const MAX_XP = 10_000_000
 const MAX_MMR = 100_000
 
-const authRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Too many attempts. Please try again later." },
-})
-
-// A legitimate round takes at least ~15 seconds plus countdown, so even a
-// generous ceiling blocks scripted submission floods without ever touching
-// real players (or several players behind one NAT).
-const roundRateLimiter = rateLimit({
-  windowMs: 5 * 60 * 1000,
-  limit: 120,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Too many rounds submitted. Please slow down." },
+app.disable("x-powered-by")
+app.use((req, res, next) => {
+  for (const { key, value } of vercelConfig.headers[0].headers) res.set(key, value)
+  if (req.path.startsWith("/api/")) res.set("Cache-Control", "private, no-store")
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.get("sec-fetch-site") === "cross-site"
+      && req.get("origin") !== CLIENT_ORIGIN) {
+    return res.status(403).json({ error: "Use the game site to make this request." })
+  }
+  next()
 })
 
 if (!JWT_SECRET) {
@@ -130,6 +125,7 @@ function buildAuthPayload(user) {
     id: user.id,
     username: user.username,
     role: user.role,
+    sessionVersion: user.sessionVersion,
   }
 }
 
@@ -198,28 +194,23 @@ function currentSession(request) {
 
 const guestRoutes = new Set(["/api/auth/me", "/api/round/complete", "/api/round/receipt"])
 
-function requireAuth(request, response, next) {
-  const token = extractCookieToken(request.headers.cookie || "")
-  if (!token) {
-    response.status(401).json({ error: "Missing authentication token." })
-    return
+async function requireAuth(request, response, next) {
+  const payload = currentSession(request)
+  if (!payload) return response.status(401).json({ error: "Invalid or expired authentication token." })
+  const user = await findUserById(Number(payload.sub))
+  if (!user || user.role !== payload.role || user.sessionVersion !== (payload.sessionVersion ?? 0)) {
+    return response.status(401).json({ error: "Session is no longer valid." })
   }
-
-  try {
-    const payload = verifyAuthToken(token, JWT_SECRET)
-    if (payload.role === "guest" && !guestRoutes.has(request.route.path)) {
-      return response.status(403).json({ error: "Create an account to use this feature." })
-    }
-    request.auth = {
-      userId: Number(payload.sub),
-      username: payload.username,
-      role: payload.role,
-    }
-    next()
-  } catch {
-    response.status(401).json({ error: "Invalid or expired authentication token." })
+  if (user.role === "guest" && !guestRoutes.has(request.route.path)) {
+    return response.status(403).json({ error: "Create an account to use this feature." })
   }
+  request.user = user
+  request.auth = { userId: user.id, username: user.username, role: user.role }
+  next()
 }
+
+installSupport(app, requireAuth)
+installMetrics(app, requireAuth)
 
 async function seedAdminAccount() {
   if (!ADMIN_PASSWORD) {
@@ -227,7 +218,11 @@ async function seedAdminAccount() {
     return
   }
 
-  const existingAdmin = await findUserByUsername(ADMIN_USERNAME)
+  const existingAdmin = await findUserByUsernameIgnoreCase(ADMIN_USERNAME)
+  if (existingAdmin && existingAdmin.role !== "admin") {
+    throw new Error("ADMIN_USERNAME belongs to a non-admin account. Choose an unused username.")
+  }
+  if (existingAdmin && await bcrypt.compare(ADMIN_PASSWORD, existingAdmin.passwordHash)) return
   const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12)
 
   if (!existingAdmin) {
@@ -244,16 +239,13 @@ async function seedAdminAccount() {
     id: existingAdmin.id,
     passwordHash,
   })
-  if (existingAdmin.role !== "admin") {
-    await updateUserRole({ id: existingAdmin.id, role: "admin" })
-  }
   console.log(`Admin password refreshed for username "${existingAdmin.username}".`)
 }
 
 app.post("/api/round/receipt", requireAuth, roundRateLimiter, async (request, response) => {
   const { modeId, roundToken } = request.body ?? {}
   const userId = request.auth.userId
-  if (request.auth.role === "guest" && (await findUserById(userId))?.role !== "guest") {
+  if (request.auth.role === "guest" && request.user.role !== "guest") {
     return response.status(401).json({ error: "Guest session ended." })
   }
   const token = verifyRoundToken(roundToken, { userId, modeId }, JWT_SECRET)
@@ -274,25 +266,41 @@ app.get("/api/health", (_request, response) => {
   response.json({ ok: true, revision: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) })
 })
 
+app.get("/api/ready", async (_req, res) => {
+  try {
+    await verifySchema()
+    res.json({ ok: true })
+  } catch {
+    res.status(503).json({ ok: false })
+  }
+})
+
 // One tap starts a real Casual round. A page view alone never allocates a user.
-app.post("/api/guest/start", roundRateLimiter, async (request, response, next) => {
+app.post("/api/guest/start", async (request, response, next) => {
   const session = currentSession(request)
   if (session && session.role !== "guest") {
-    return response.status(409).json({ error: "Already signed in. Reload to play on your account." })
+    const account = await findUserById(Number(session.sub))
+    if (account?.role === session.role && account.sessionVersion === (session.sessionVersion ?? 0)) {
+      return response.status(409).json({ error: "Already signed in. Reload to play on your account." })
+    }
+    clearAuthCookie(response)
   }
-  if (session) {
+  if (session?.role === "guest") {
     if (request.body?.guestId != null && session.sub !== String(request.body.guestId)) {
       return response.status(409).json({ error: "Guest session changed. Reload before playing." })
     }
     const guest = await findUserById(Number(session.sub))
-    if (guest?.role !== "guest") return response.status(401).json({ error: "Guest session ended. Reload to start again." })
+    if (guest?.role !== "guest" || guest.sessionVersion !== (session.sessionVersion ?? 0)) {
+      clearAuthCookie(response)
+      return response.status(401).json({ error: "Guest session ended. Reload to start again." })
+    }
     request.guest = guest
-    return next()
+    return guestRoundLimiter(request, response, next)
   }
   if (request.body?.guestId) {
     return response.status(401).json({ error: "Guest session expired. Reload to start again." })
   }
-  return authRateLimiter(request, response, next)
+  return guestRateLimiter(request, response, next)
 }, async (request, response) => {
   const guest = request.guest ?? await createGuest(Date.now() + AUTH_COOKIE_MAX_AGE_MS)
   const seed = createRoundSeed()
@@ -301,7 +309,7 @@ app.post("/api/guest/start", roundRateLimiter, async (request, response, next) =
   response.json({ guestId: guest.id, roundToken, seed })
 })
 
-app.post("/api/auth/signup", authRateLimiter, async (request, response) => {
+app.post("/api/auth/signup", signupRateLimiter, async (request, response) => {
   const username = sanitizeUsername(request.body?.username)
   const password = sanitizePassword(request.body?.password)
 
@@ -336,7 +344,7 @@ app.post("/api/auth/signup", authRateLimiter, async (request, response) => {
     if (request.body?.guestId != null) {
       const session = currentSession(request)
       if (session?.role === "guest" && session.sub === String(request.body.guestId)) {
-        createdUser = await registerGuest({ id: Number(session.sub), username, passwordHash })
+        createdUser = await registerGuest({ id: Number(session.sub), username, passwordHash, sessionVersion: session.sessionVersion ?? 0 })
       }
       if (!createdUser) {
         return response.status(409).json({ error: "Guest session ended. Reload to check your progress before signing up." })
@@ -366,7 +374,7 @@ app.post("/api/auth/signup", authRateLimiter, async (request, response) => {
   }
 })
 
-app.post("/api/auth/login", authRateLimiter, async (request, response) => {
+app.post("/api/auth/login", loginRateLimiter, async (request, response) => {
   const username = sanitizeUsername(request.body?.username)
   const password = sanitizePassword(request.body?.password)
 
@@ -375,7 +383,7 @@ app.post("/api/auth/login", authRateLimiter, async (request, response) => {
     return
   }
 
-  const user = await findUserByUsername(username)
+  const user = await findUserByUsernameIgnoreCase(username)
   if (!user || user.role === "guest") {
     response.status(401).json({ error: "Invalid username or password." })
     return
@@ -394,13 +402,18 @@ app.post("/api/auth/login", authRateLimiter, async (request, response) => {
   }
 })
 
-app.post("/api/auth/logout", (_request, response) => {
+app.post("/api/auth/logout", async (request, response) => {
+  const session = currentSession(request)
+  if (session) {
+    await pool.query("UPDATE users SET session_version = session_version + 1 WHERE id = ? AND role = ? AND session_version = ?",
+      [Number(session.sub), session.role, session.sessionVersion ?? 0])
+  }
   clearAuthCookie(response)
   response.status(204).end()
 })
 
 app.get("/api/auth/me", requireAuth, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user || (request.auth.role === "guest" && user.role !== "guest")) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -421,7 +434,7 @@ app.get("/api/auth/me", requireAuth, async (request, response) => {
 })
 
 app.get("/api/player/state", requireAuth, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -435,7 +448,7 @@ app.get("/api/player/state", requireAuth, async (request, response) => {
 })
 
 app.get("/api/leaderboard", requireAuth, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -472,7 +485,7 @@ app.get("/api/leaderboard", requireAuth, async (request, response) => {
 })
 
 app.get("/api/seasons/current", requireAuth, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -488,7 +501,7 @@ app.get("/api/seasons/current", requireAuth, async (request, response) => {
 })
 
 app.get("/api/replays/:replayId", requireAuth, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -523,7 +536,7 @@ app.get("/api/replays/:replayId", requireAuth, async (request, response) => {
 })
 
 app.get("/api/replays", requireAuth, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -540,7 +553,7 @@ app.get("/api/replays", requireAuth, async (request, response) => {
 })
 
 app.get("/api/challenges", requireAuth, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -557,7 +570,7 @@ app.get("/api/challenges", requireAuth, async (request, response) => {
 })
 
 app.post("/api/challenges", requireAuth, roundRateLimiter, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -577,6 +590,12 @@ app.post("/api/challenges", requireAuth, roundRateLimiter, async (request, respo
       return
     }
 
+    if (message && !DUEL_MESSAGES.includes(message)) {
+      return response.status(400).json({ error: "Choose a preset duel message." })
+    }
+    if (DEMO_PLAYER_USERNAMES.some((name) => name.toLowerCase() === user.username.toLowerCase())) {
+      return response.status(403).json({ error: "Demo accounts cannot send duels." })
+    }
     const opponent = await findUserByUsernameForChallenge(opponentUsername)
     if (!opponent) {
       response.status(404).json({ error: "Opponent not found." })
@@ -625,7 +644,7 @@ app.post("/api/challenges", requireAuth, roundRateLimiter, async (request, respo
 })
 
 app.post("/api/challenges/:challengeId/respond", requireAuth, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -664,7 +683,7 @@ app.post("/api/challenges/:challengeId/respond", requireAuth, async (request, re
 // /api/round/complete), so one run can't be reused to settle another duel.
 
 app.get("/api/history", requireAuth, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -681,7 +700,7 @@ app.get("/api/history", requireAuth, async (request, response) => {
 })
 
 app.post("/api/shop/purchase", requireAuth, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -698,7 +717,7 @@ app.post("/api/shop/purchase", requireAuth, async (request, response) => {
 })
 
 app.post("/api/shop/equip", requireAuth, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -729,7 +748,7 @@ function sanitizeReactionMs(value) {
 
 app.post("/api/round/start", requireAuth, roundRateLimiter, async (request, response) => {
   // A deleted account keeps a valid cookie until it expires; don't hand it tokens.
-  if (!(await findUserById(request.auth.userId))) {
+  if (!request.user && !(await findUserById(request.auth.userId))) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
   }
@@ -805,7 +824,7 @@ app.post("/api/round/complete", requireAuth, roundRateLimiter, async (request, r
       timings[label] = performance.now() - start
     }
   }
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return
@@ -1099,7 +1118,7 @@ function pickReplayEvent(event) {
 }
 
 app.put("/api/progress", requireAuth, async (request, response) => {
-  const user = await findUserById(request.auth.userId)
+  const user = request.user ?? await findUserById(request.auth.userId)
   if (!user) {
     response.status(401).json({ error: "Session is no longer valid." })
     return

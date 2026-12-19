@@ -80,7 +80,8 @@
 .guestPrimary:disabled { opacity: .6; cursor: wait; }
 .guestRound a { color: #fff8de; font-weight: 700; padding-block: 12px; text-underline-offset: 4px; }
 .guestRound :is(button, a):focus-visible { outline: 3px solid white; outline-offset: 6px; }
-.guestLinks { display: flex; gap: 20px; font-size: 14px; }
+.guestShare { background: none; font: inherit; font-weight: 700; color: #62edff; padding: 8px; border: 0; cursor: pointer; overflow-wrap: anywhere; max-width: 100%; }
+.guestLinks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; font-size: 14px; }
 .guestScore { font: 400 clamp(60px, 12vh, 112px)/1 "Russo One", sans-serif; color: #ccff16; }
 .guestResults dl { display: flex; justify-content: space-around; width: 100%; margin: 0; padding: 14px 0; background: #190526bb; border-radius: 14px; }
 .guestResults dt { color: #ded0ec; font-size: clamp(12px, 3vw, 15px); }

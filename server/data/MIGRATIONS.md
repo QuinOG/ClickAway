@@ -43,6 +43,8 @@ project-scoped Supabase MCP connection on `2026-07-13`. The environment classifi
 | Applied 2026-12-18 | `017_round_receipts_and_records.sql` | Verified with the application role |
 | Applied 2026-12-18 | `018_round_timing.sql` | Verified with the application role |
 | Applied 2026-12-18 | `019_round_reaction_count.sql` | Verified nullable integer and insert permission with the application role in production |
+| `20261219081023` | `020_launch.sql` | Applied with 021. Verified the live schema and rolled back test writes as the application role. |
+| `20261219081023` | `021_server_only.sql` | Applied with 020. Verified row security on all 19 tables and removed browser role grants on tables and sequences. |
 
 ## Notes
 
@@ -119,3 +121,11 @@ Apply `019_round_reaction_count.sql` before deploying with DB_AUTO_MIGRATE=false
 Reaction Sprint requires ten timed targets after warmup. Repeated hits on a
 stationary target still score points. Older rounds keep a null count and use
 their original rule of one timed sample per hit after warmup.
+
+## Migration 020. Launch support
+
+Apply `020_launch.sql` before deploying. It adds session revocation, recovery and duel settings, shared rate limits, a support queue and aggregate launch counts.
+
+## Migration 021. Server access
+
+Apply `021_server_only.sql` as postgres after 020 on the dedicated ClickAway database. It enables row security on the game tables and removes direct browser role privileges. It also changes sequence grants across public and default privileges for future postgres objects. Confirm the database is dedicated and the server uses the role from 011. Follow the [release checklist](../../docs/launch-runbook.md) before deployment.

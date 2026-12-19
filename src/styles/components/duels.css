@@ -283,7 +283,7 @@
 }
 .duelForm { display: grid; }
 .duelField { display: block; color: var(--duel-milk); }
-.duelField input {
+.duelField :is(input, select) {
   box-sizing: border-box;
   width: 100%;
   margin: 6px 0 16px;
@@ -294,7 +294,8 @@
   color: var(--duel-milk);
   cursor: text;
 }
-.duelField input:focus-visible {
+.duelField select { cursor: pointer; }
+.duelField :is(input, select):focus-visible {
   border-color: var(--duel-lime);
   outline: 2px solid var(--duel-pink);
   outline-offset: 2px;

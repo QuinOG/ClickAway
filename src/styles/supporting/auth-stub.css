@@ -318,6 +318,8 @@
     font: calc(1.53 * var(--u)) Arial, sans-serif;
     text-decoration: none;
 }
+.authOptions { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 12px; }
+.authStub .authOptions .authStubSwitch { margin: 0; }
 .authStub .authStubSwitch strong { margin-left: calc(.4 * var(--u)); border-bottom: 1px solid; color: #311747; }
 .authStub .authStubSwitch:hover strong { color: #884bdc; }
 .authStub .authStubSwitch:focus-visible { outline: calc(.25 * var(--u)) solid #884bdc; outline-offset: 3px; border-radius: 4px; }

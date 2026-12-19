@@ -22,3 +22,5 @@ jobs:
       # Starts a throwaway local Postgres per test file; never touches Supabase.
       - run: npm run test:integration
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/e2e/real-stack-journey.spec.js

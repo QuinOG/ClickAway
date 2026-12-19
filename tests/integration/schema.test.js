@@ -26,6 +26,8 @@ before(async () => {
       IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
       IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
     END $$;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated;
     CREATE OR REPLACE FUNCTION public.rls_auto_enable() RETURNS void LANGUAGE sql AS 'SELECT';`)
 })
 after(async () => {
@@ -59,6 +61,29 @@ test("Supabase migrations apply in order to an empty database, and twice without
         throw new Error(`${file} failed on pass ${round}: ${error.message}`)
       })
     }
+  }
+})
+
+test("browser roles have no direct table or sequence privileges, including on future tables", async () => {
+  await migrated.query("BEGIN")
+  try {
+    const unprotected = await migrated.query(`SELECT relname FROM pg_class
+      WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND NOT relrowsecurity`)
+    assert.deepEqual(unprotected.rows, [])
+    await migrated.query("CREATE TABLE future_table (id bigserial PRIMARY KEY)")
+    for (const role of ["anon", "authenticated"]) {
+      const result = await migrated.query(`SELECT relname FROM pg_class
+        WHERE relnamespace = 'public'::regnamespace AND
+          ((relkind = 'r' AND has_table_privilege($1, oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER'))
+            OR (relkind = 'S' AND has_sequence_privilege($1, oid, 'USAGE, SELECT, UPDATE')))`, [role])
+      assert.deepEqual(result.rows, [])
+    }
+    await migrated.query("SET LOCAL ROLE clickaway_app")
+    await migrated.query("INSERT INTO launch_counts (source, event) VALUES ('invite', 'visit')")
+    await migrated.query("INSERT INTO request_limits VALUES ('test', 1, now())")
+    await migrated.query("SELECT nextval('support_requests_id_seq')")
+  } finally {
+    await migrated.query("ROLLBACK")
   }
 })
 

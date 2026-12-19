@@ -30,8 +30,8 @@ function getUsernameHint(username = "", shouldShowValidation = false) {
 
   if (!trimmedUsername) {
     return {
-      text: "3-24 characters. Shown on your profile and leaderboard.",
-      tone: "neutral",
+      text: "3-24 characters. Name, scores and replays are public.",
+      tone: "guide",
     }
   }
 
@@ -42,7 +42,7 @@ function getUsernameHint(username = "", shouldShowValidation = false) {
     }
   }
 
-  return { text: `Looking good: "${trimmedUsername}" `, tone: "success" }
+  return { text: "Your name, scores and replays will be public.", tone: "success" }
 }
 
 function getConfirmPasswordHint(password = "", confirmPassword = "", shouldShowValidation = false) {
@@ -226,7 +226,10 @@ export default function SignupPage({ onSignup, hasGuestProgress }) {
         <Link className="authStubSwitch" to="/login">
           Already playing? <strong>Log in</strong>
         </Link>
+        <div className="authOptions">
         <Link className="authStubSwitch" to="/guest"><strong>{hasGuestProgress ? "Back to guest play" : "Play as guest"}</strong></Link>
+        <Link className="authStubSwitch" to="/support"><strong>Privacy</strong></Link>
+        </div>
       </form>
     </AuthArenaArrival>
   )

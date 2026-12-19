@@ -1,6 +1,7 @@
 import "dotenv/config"
 
 import pg from "pg"
+import { postgresTls } from "./tls.js"
 
 import { restoreMysqlAliasCasing, toPositionalSql } from "./pgCompat.js"
 
@@ -57,15 +58,10 @@ if (!["postgres:", "postgresql:"].includes(parsedConnectionUrl.protocol)) {
   throw new Error("SUPABASE_DB_URL must use the postgres:// or postgresql:// protocol.")
 }
 
-// Verifies the server certificate when SUPABASE_CA_CERT holds the CA PEM text.
-// Without it, TLS is accepted unverified (the previous default).
-const supabaseCaCert = String(process.env.SUPABASE_CA_CERT || "").trim()
 const pool = new Pool({
   connectionString,
   ...(process.env.VERCEL ? { max: 3, idleTimeoutMillis: 5000, connectionTimeoutMillis: 8000 } : {}),
-  ssl: supabaseCaCert
-    ? { ca: supabaseCaCert.replace(/\\n/g, "\n") }
-    : { rejectUnauthorized: false },
+  ssl: postgresTls(parsedConnectionUrl, process.env.SUPABASE_CA_CERT),
 })
 
 // Without this listener, an idle client dropped by the server emits an error
