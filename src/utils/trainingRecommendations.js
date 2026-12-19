@@ -4,9 +4,17 @@ import { calculateAccuracyPercent } from "./gameMath.js"
 
 const MIN_ROUNDS_FOR_WARMUP = 12
 
-export function getWarmupSuggestion(lifetimeStats = {}, selectedModeId = "") {
+export function getWarmupSuggestion(lifetimeStats = {}, selectedModeId = "", recentRounds = []) {
   if (selectedModeId !== DIFFICULTY_IDS.HARD) {
     return null
+  }
+
+  const recent = recentRounds.filter(round => round.modeId === DIFFICULTY_IDS.HARD).slice(0, 3)
+  if (recent.length === 3 && recent.every(round => round.hits + round.misses >= 10)) {
+    if (recent.every(round => calculateAccuracyPercent(round.hits, round.misses) < 78)) {
+      return getTrainingDrillById(DRILL_IDS.ACCURACY)
+    }
+    if (recent.every(round => round.bestStreak < 10)) return getTrainingDrillById(DRILL_IDS.STREAK)
   }
 
   const totalRounds = Math.max(0, Number(lifetimeStats.totalRounds) || 0)

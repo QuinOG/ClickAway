@@ -1,3 +1,4 @@
+import { createRandomSeed } from "../../../game/engine/seededRng.js"
 import { useEffect, useState } from "react"
 
 import { PartEmblem } from "../../../components/art/GameIcons.jsx"
@@ -49,6 +50,9 @@ const RESULT_ROWS = [
   { key: "score", label: "Score", read: (r) => r.score ?? 0, format: (v) => v },
   { key: "hits", label: "Hits", read: (r) => r.hits, format: (v) => v },
   { key: "bullseyes", label: "Perfect hits", bonus: true, read: (r) => r.bullseyes ?? 0, format: (v) => v },
+  { key: "time", label: "Duration", read: (r) => r.durationSeconds ?? RANGE_DURATION_SECONDS, format: (v) => Number(v.toFixed(2)) + "s" },
+  { key: "pace", label: "Hits/sec", read: (r) => r.hits / (r.durationSeconds ?? RANGE_DURATION_SECONDS), format: (v) => v.toFixed(2) },
+  { key: "goldPoints", label: "Gold bonus", bonus: true, read: (r) => r.goldPoints ?? 0, format: (v) => v },
   { key: "goldHits", label: "Gold hits", bonus: true, read: (r) => r.goldHits ?? 0, format: (v) => v },
   { key: "bestStreak", label: "Best streak", read: (r) => r.bestStreak, format: (v) => v },
   { key: "accuracy", label: "Accuracy", read: getAccuracyValue, format: (v) => `${v}%` },
@@ -102,7 +106,7 @@ function RangeResults({ results, previous, previousBest, partsChanged, runNumber
           const before = previous ? row.read(previous) : null
           if (row.bonus && !latest && !before) return null
           const delta = before === null ? null : latest - before
-          const tone = delta === null || delta === 0 ? "is-same" : delta > 0 ? "is-gain" : "is-cost"
+          const tone = row.key === "time" || delta === null || delta === 0 ? "is-same" : delta > 0 ? "is-gain" : "is-cost"
           const scale = row.key === "accuracy" ? 100 : Math.max(1, latest, before ?? 0)
           return (
             <div key={row.key} className={`armoryRangeResultsRow ${tone}`} role="row">
@@ -129,7 +133,7 @@ function RangeResults({ results, previous, previousBest, partsChanged, runNumber
       <p className="armoryRangeResultsNote">
         <strong>{newBest ? "New session best" : "Session best"} · {best}</strong>{" "}
         {results.score < best ? `Score ${best + 1 - results.score} more to beat it.` : "Swap a part or try another run."}
-        {" "}No XP, coins, or rank.
+        {" "}Same target sequence. No XP, coins, or rank.
       </p>
       <div className="armoryRangeResultsActions">
         <button type="button" className="primaryButton" autoFocus onClick={onRunAgain}>
@@ -165,14 +169,15 @@ export default function ArmoryTestRange({
   arenaThemeClass = "theme-default",
 }) {
   const rangeRef = useOverlayDismiss(isOpen, onExit)
-  const range = useArmoryRangeRound({ roundRules, isActive: isOpen, runToken, emitFeedback })
+  const [sessionSeed] = useState(createRandomSeed)
+  const historyKey = JSON.stringify([playerId, roundRules?.loadoutSnapshot?.loadoutId ?? loadoutName, modeLabel])
+  const trialSeed = rangeHistory.get(historyKey)?.trialSeed ?? sessionSeed
+  const range = useArmoryRangeRound({ roundRules, isActive: isOpen, runToken, trialSeed, emitFeedback })
   // runToken restarts at 1 each time the Armory mounts, but the history below
   // lives for the whole session, so tag runs with this mount's id as well.
   const [mountId] = useState(() => { rangeMountCounter += 1; return rangeMountCounter })
   const runKey = `${mountId}:${runToken}`
 
-  // Keyed by the bay's stable id (names can be copied or renamed).
-  const historyKey = JSON.stringify([playerId, roundRules?.loadoutSnapshot?.loadoutId ?? loadoutName, modeLabel])
   // A cosmetic rename does not change the rules or installed parts.
   const rulesKey = JSON.stringify(roundRules ?? {}, (key, value) => key === "loadoutName" ? undefined : value)
   const isRunDone = isOpen
@@ -185,12 +190,12 @@ export default function ArmoryTestRange({
     const entry = rangeHistory.get(historyKey)
     if (entry?.token === runKey) return
     rangeHistory.set(historyKey, {
-      token: runKey, results: range.results, rulesKey, previous: entry?.results ?? null,
+      trialSeed, token: runKey, results: range.results, rulesKey, previous: entry?.results ?? null,
       previousRulesKey: entry?.rulesKey ?? null, count: (entry?.count ?? 0) + 1,
       best: Math.max(entry?.best ?? 0, range.results.score), previousBest: entry?.best,
     })
     if (entry && range.results.score > entry.best) emitFeedback?.(FEEDBACK_EVENTS.ACHIEVEMENT)
-  }, [historyKey, rulesKey, isRunDone, range.results, runKey, emitFeedback])
+  }, [historyKey, rulesKey, isRunDone, range.results, runKey, trialSeed, emitFeedback])
 
   if (!isOpen) return null
 

@@ -49,10 +49,11 @@ export const TRAINING_DRILLS = [
   {
     id: DRILL_IDS.REACTION,
     label: "Reaction Sprint",
-    description: "30s of fast spawns. Lower average reaction wins.",
+    description: "First hit warms up. Average at least 10 more hits in 30s. Lower wins.",
     goalType: "reaction",
     goalValue: null,
-    goalLabel: "Beat your best avg reaction",
+    goalLabel: "10 timed hits after warmup",
+    minAttempts: 10,
     modeOverrides: {
       initialButtonSize: 96,
       minButtonSize: 14,

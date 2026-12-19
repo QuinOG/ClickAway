@@ -53,6 +53,7 @@ export function evaluateDrillMetric(drill, round = {}) {
   }
 
   if (drill.metricKey === "avgReactionMs") {
+    if (!(round.hits > drill.minAttempts)) return null
     const avgReactionMs = Number(round.avgReactionMs)
     return Number.isFinite(avgReactionMs) && avgReactionMs > 0
       ? Math.round(avgReactionMs)

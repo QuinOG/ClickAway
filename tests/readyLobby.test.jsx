@@ -88,11 +88,11 @@ describe("Arena lobby", () => {
     expect(picks.map((pick) => pick.getAttribute("aria-label"))).toEqual(["Select Casual", "Select Ranked", "Select Practice"])
 
     expect(within(picks[0]).getByText("30 sec · −1 pt / miss")).not.toBeNull()
-    expect(within(picks[1]).getByText("15 sec · −2 pt / miss")).not.toBeNull()
+    expect(within(picks[1]).getByText("15 sec (+4s max) · −2 pt / miss")).not.toBeNull()
     expect(within(picks[2]).getByText("Untimed · Drills")).not.toBeNull()
     expect(within(picks[1]).getByText("Play for rank, coins and XP.")).not.toBeNull()
     expect(picks[1].getAttribute("aria-describedby")).toBe("lobby-mode-summary-hard")
-    expect(document.getElementById("lobby-mode-summary-hard").textContent).toContain("15s. -2 score. Aggressive target pressure")
+    expect(document.getElementById("lobby-mode-summary-hard").textContent).toContain("15s base, up to 4s extra. -2 score. Aggressive target pressure")
 
     DIFFICULTIES.forEach((mode) => expect(screen.queryByText(mode.description)).toBeNull())
   })

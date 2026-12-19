@@ -61,9 +61,12 @@ test("a ghost must reproduce its stored score under a supported timed ruleset", 
 test("empty sprints and short accuracy attempts cannot lock in a record", () => {
   let stats = normalizeDrillStats({ reaction_sprint: { bestMetric: 0, lastMetric: null } })
   for (const [avgReactionMs, expected] of [[null, null], [350, 350], [410, 350], [320, 320]]) {
-    stats = applyRoundToDrillStats(stats, "reaction_sprint", { avgReactionMs })
+    stats = applyRoundToDrillStats(stats, "reaction_sprint", { hits: 11, avgReactionMs })
     stats = normalizeDrillStats(JSON.parse(JSON.stringify(stats)))
     assert.equal(stats.reaction_sprint.bestMetric, expected)
+  }
+  for (const hits of [0, 1, 10]) {
+    assert.equal(applyRoundToDrillStats({}, "reaction_sprint", { hits, avgReactionMs: 120 }).reaction_sprint.bestMetric, null)
   }
   const accuracy = (hits, misses) => applyRoundToDrillStats({}, "accuracy_shooter", { hits, misses }).accuracy_shooter
   assert.equal(accuracy(1, 0).bestMetric, null)

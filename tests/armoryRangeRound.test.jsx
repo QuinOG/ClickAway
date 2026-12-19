@@ -2,6 +2,7 @@ import { act, fireEvent, render, renderHook, screen } from "@testing-library/rea
 import { afterEach, expect, test, vi } from "vitest"
 import { buildRoundRules, DEFAULT_SAVED_LOADOUTS } from "../src/constants/buildcraft.js"
 import { DIFFICULTIES } from "../src/constants/gameModesConfig.js"
+import GameArena from "../src/features/game/components/GameArena.jsx"
 import ArmoryTestRange from "../src/features/armory/components/ArmoryTestRange.jsx"
 import { useArmoryRangeRound } from "../src/features/armory/hooks/useArmoryRangeRound.js"
 
@@ -203,19 +204,19 @@ test.each(["miss", "expiry"])("Second Wind renders Wind active in ArmoryTestRang
     act(() => vi.advanceTimersByTime(1))
   } else {
     act(() => vi.advanceTimersByTime(100))
-    fireEvent.click(container.querySelector(".arena"), { detail: 1, clientX: 50, clientY: 50 })
+    fireEvent.pointerDown(container.querySelector(".arena"), { button: 0, isPrimary: true, clientX: 50, clientY: 50 })
   }
   expect(windBtn.classList.contains("active")).toBe(false)
   expect(windBtn.getAttribute("aria-label")).not.toContain("Wind active")
 })
-function startRange(powerupIds = ["guard_charge", "second_wind", "overclock"], overrides = {}) {
+function startRange(powerupIds = ["guard_charge", "second_wind", "overclock"], overrides = {}, trialSeed) {
   vi.useFakeTimers()
   const roundRules = {
     ...buildRoundRules(DIFFICULTIES[1], { ...DEFAULT_SAVED_LOADOUTS[0], powerupIds }),
     startingPowerupCharges: 1,
     ...overrides,
   }
-  const hook = renderHook(({ isActive }) => useArmoryRangeRound({ roundRules, isActive, runToken: 1 }), {
+  const hook = renderHook(({ isActive }) => useArmoryRangeRound({ roundRules, isActive, runToken: 1, trialSeed }), {
     initialProps: { isActive: true },
   })
   hook.result.current.arenaProps.arenaRef.current = {
@@ -224,6 +225,49 @@ function startRange(powerupIds = ["guard_charge", "second_wind", "overclock"], o
   act(() => vi.advanceTimersByTime(3000))
   return hook
 }
+
+test("a repeated seed preserves target positions, gold and score for identical presses", () => {
+  function sample(seed) {
+    const { result, unmount } = startRange(undefined, {}, seed)
+    const path = []
+    for (let i = 0; i < 15; i++) {
+      act(() => vi.advanceTimersByTime(300))
+      const { buttonStyle, onButtonClick } = result.current.arenaProps
+      const { left, top, width } = buttonStyle
+      path.push([left, top])
+      const radius = parseFloat(width) / 2
+      act(() => onButtonClick({ stopPropagation() {}, clientX: parseFloat(left) + radius, clientY: parseFloat(top) + radius }))
+    }
+    const results = result.current.results
+    unmount()
+    return { path, results }
+  }
+  const baseline = sample(5)
+  expect(baseline.results.hits).toBe(15)
+  expect(sample(5)).toEqual(baseline)
+  expect(sample(6).path).not.toEqual(baseline.path)
+})
+
+test("each primary press scores once even when the target moves before release", () => {
+  const hit = vi.fn()
+  const miss = vi.fn()
+  const { container } = render(<GameArena arenaRef={{ current: null }} onButtonClick={hit} onArenaClick={miss} clickFeedbackItems={[]} />)
+  const arena = container.querySelector(".arena")
+  const target = container.querySelector(".bigCircleButton")
+  const primary = { button: 0, isPrimary: true, clientX: 20, clientY: 30 }
+  fireEvent.pointerDown(target, primary)
+  expect(hit).toHaveBeenCalledTimes(1)
+  fireEvent.pointerUp(arena, primary)
+  fireEvent.click(arena, primary)
+  fireEvent.click(target, { detail: 0 })
+  fireEvent.pointerDown(target, { ...primary, button: 2 })
+  fireEvent.pointerDown(target, { ...primary, isPrimary: false })
+  expect(hit).toHaveBeenCalledTimes(1)
+  expect(miss).not.toHaveBeenCalled()
+  fireEvent.pointerDown(arena, { ...primary, pointerType: "touch" })
+  fireEvent.pointerCancel(arena)
+  expect(miss).toHaveBeenCalledTimes(1)
+})
 
 test("closing the range clears active powers, feedback, timers and pending results", () => {
   const { result, rerender } = startRange()

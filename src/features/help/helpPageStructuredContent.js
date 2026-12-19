@@ -86,7 +86,10 @@ export const DIFFICULTY_ROWS = [
 export const MODE_EXPLANATION_POINTS = [
   "Practice: untimed training with no coins, no XP, and no rank changes.",
   "Casual: timed mode (30s) with moderate miss penalty and steady progression.",
-  "Ranked: shorter timer (15s), faster shrink pressure, placement matches, and rank movement enabled.",
+  "Ranked starts at 15 seconds. Time boosts add up to 4 seconds per round. Targets shrink faster and your results affect placement or rank.",
+  "Reaction measures time to hit, from target spawn to your press. That includes time spent correcting a miss.",
+  "Reaction Sprint skips the centered warmup. Hit 10 more targets to record an average.",
+  "Casual starts with a three second countdown. Play Again shortens it to one second.",
   "Mode-specific tuning changes difficulty feel: min size, shrink factor, combo step, and miss cost.",
   "Ranked and Casual both award XP, but only Ranked changes your RR.",
 ]
@@ -94,7 +97,7 @@ export const MODE_EXPLANATION_POINTS = [
 export const MODE_TUNING_ROWS = [
   ["Practice", "110px", "24px", "2%", "Every 6 hits", "40s"],
   ["Casual", "100px", "12px", "4%", "Every 5 hits", "30s"],
-  ["Ranked", "96px", "10px", "6%", "Every 4 hits", "24s"],
+  ["Ranked", "96px", "10px", "6%", "Every 4 hits", "19s total"],
 ]
 
 export const RANK_TIER_ROWS = [
@@ -140,7 +143,7 @@ export const POWERUP_RULES_POINTS = [
   "Your active loadout chooses which 3 powers occupy keys 1, 2, and 3 for that round.",
   "Charges are awarded when your streak hits each equipped power's milestone. Milestones shown are base values; your Power Rig makes them faster or slower.",
   "Use a charged power during a live round by pressing its key or tapping its button.",
-  "Time +2s has no effect in Practice (no timer). In Casual and Ranked it can't raise the time left above 30 or 24 seconds.",
+  "Time +2s works in timed rounds. Casual allows repeated boosts up to 30 seconds remaining. Ranked allows 4 extra seconds in total.",
 ]
 
 export const LOADOUT_POINTS = [
@@ -226,7 +229,7 @@ export const TRACKING_POINTS = [
   "If your account has no saved rounds yet, the History page shows an empty state with a quick link back to Game.",
   "Ladder includes placed ranked players, with 25 per page, search, and an Around Me view.",
   "Server rank order is hidden rating first, then best score, best streak, accuracy, username, and user id as tie-breakers.",
-  "Choose Rating, Best score, Best streak, Accuracy or Reaction to compare players; flip the order with the sort control.",
+  "Choose Rating, Best score, Best streak, Accuracy or Fastest hit. Fastest hit compares your quickest single hit across modes.",
   "Hover leaderboard names for quick stats. Your row is marked YOU and opens your profile; use Challenge on a rival to open Duels.",
 ]
 

@@ -81,6 +81,7 @@ export const DIFFICULTIES = [
     basePointsPerHit: 1,
     comboStep: 4,
     maxTimeBufferSeconds: 24,
+    maxBonusSeconds: 4,
     coinMultiplier: 1.5,
   },
 ]

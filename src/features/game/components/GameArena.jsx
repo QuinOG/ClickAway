@@ -28,6 +28,15 @@ export default function GameArena({
   activeEffect = null,
 }) {
   const playfieldRef = useRef(null)
+  // A press moves the target before release, so its synthetic click can land
+  // on the arena. Use exactly one input path for both hits and misses.
+  const usePointer = typeof window !== "undefined" && "PointerEvent" in window
+  const handlePress = (event) => {
+    if (event.button !== 0 || event.isPrimary === false || isButtonDisabled || !isTargetVisible) return
+    const button = event.target.closest("button")
+    if (button?.classList.contains("bigCircleButton")) onButtonClick?.(event)
+    else if (!button && !event.target.closest("a, input, [role=dialog]")) onArenaClick?.(event)
+  }
   useLayoutEffect(() => {
     if (!logicalDimensions || !arenaRef.current || !playfieldRef.current) return undefined
     const arena = arenaRef.current
@@ -49,7 +58,8 @@ export default function GameArena({
     <div
       className={`arena ${arenaThemeClass} ${isFinalSeconds ? `isFinalSeconds${finalSeconds <= 3 ? " isFinalDanger" : ""}` : ""} ${activeEffect ? `hasActiveEffect effect-${activeEffect}` : ""}`}
       ref={arenaRef}
-      onClick={onArenaClick}
+      onPointerDown={usePointer ? handlePress : undefined}
+      onClick={usePointer ? undefined : onArenaClick}
     >
       <div className="arenaStage" aria-hidden="true">
         <ArenaWorldArt />
@@ -74,7 +84,7 @@ export default function GameArena({
           <MovingButton
             key={`target-spawn-${targetSpawnSequence}`}
             style={{ ...buttonStyle, pointerEvents: "auto" }}
-            onClick={onButtonClick}
+            onClick={usePointer ? undefined : onButtonClick}
             disabled={isButtonDisabled}
             isGold={isGold}
             label={buttonLabel}

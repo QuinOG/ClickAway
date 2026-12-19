@@ -104,17 +104,13 @@ export function createRoundSimulation(roundRules = {}) {
       ? nextStreak + COMBO_SURGE_STREAK_BONUS
       : nextStreak
     const isOverclockActive = overclockActiveUntilMs > eventTimeMs
-    const pointsEarned = Math.max(
-      1,
-      Math.round(
-        basePointsPerHit *
-        getComboMultiplier(effectiveStreak, comboStep) *
-        scoreMultiplier *
-        (isOverclockActive ? OVERCLOCK_SCORE_MULTIPLIER : 1) *
-        (bullseye ? BULLSEYE_POINTS_MULTIPLIER : 1) *
-        (gold ? GOLD_POINTS_MULTIPLIER : 1)
-      )
-    )
+    const basePoints = basePointsPerHit *
+      getComboMultiplier(effectiveStreak, comboStep) *
+      scoreMultiplier *
+      (isOverclockActive ? OVERCLOCK_SCORE_MULTIPLIER : 1) *
+      (bullseye ? BULLSEYE_POINTS_MULTIPLIER : 1)
+    const pointsEarned = Math.max(1, Math.round(basePoints * (gold ? GOLD_POINTS_MULTIPLIER : 1)))
+    const goldBonus = pointsEarned - Math.max(1, Math.round(basePoints))
 
     if (comboSurgeHitsRemaining > 0) {
       comboSurgeHitsRemaining -= 1
@@ -134,7 +130,7 @@ export function createRoundSimulation(roundRules = {}) {
       charges[powerup.id] = (charges[powerup.id] ?? 0) + 1
     })
 
-    return { pointsEarned, grantedPowerups, ...getState() }
+    return { pointsEarned, goldBonus, grantedPowerups, ...getState() }
   }
 
   function applyMiss(eventTimeMs = 0) {

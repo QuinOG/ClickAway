@@ -12,6 +12,7 @@ function getFilledSegments({ charges, streak, awardEvery }) {
 }
 
 function getPowerupState(powerup, charges, isTimedRound) {
+  if (powerup.timeLimitReached) return { label: "Time limit", tone: "idle" }
   if (!isTimedRound && powerup.effectType === "time_boost") {
     return { label: "No timer", tone: "idle" }
   }
@@ -53,7 +54,7 @@ function getPowerupState(powerup, charges, isTimedRound) {
 // Short visible status for the arcade slot. The aria-label keeps the full state.
 function getArcadeStatus({ powerupState, charges, streak, awardEvery, isPlaying }) {
   if (powerupState.tone === "ready") return charges > 1 ? `Ready ×${charges}` : "Ready"
-  if (powerupState.tone !== "idle" || !isPlaying || powerupState.label === "No timer") return powerupState.label
+  if (powerupState.tone !== "idle" || !isPlaying || powerupState.label !== "Unavailable" && powerupState.label !== "Charging") return powerupState.label
 
   const safeAwardEvery = Math.max(1, Number(awardEvery) || 1)
   const hitsLeft = safeAwardEvery - (streak % safeAwardEvery)
@@ -165,7 +166,7 @@ export default function PowerupTray({
   variant = "classic",
 }) {
   const isArcade = variant === "arcade"
-  const isUsable = (powerup) => isTimedRound || powerup.effectType !== "time_boost"
+  const isUsable = (powerup) => !powerup.timeLimitReached && (isTimedRound || powerup.effectType !== "time_boost")
   const readyPowerup = powerupSlots.find((powerup) => isUsable(powerup) && (powerup.charges ?? 0) > 0)
   const coachMessage = activatedPowerup?.id
     ? `${activatedPowerup.label} activated — watch the arena cue.`

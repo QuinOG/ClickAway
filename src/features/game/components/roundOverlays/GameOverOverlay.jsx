@@ -8,6 +8,8 @@ import { getDifficultyById as getModeById } from "../../../../constants/gameMode
 import { UNLOCK_WALL_PARTS } from "../../../../utils/unlockWallUtils.js"
 import { getRequiredXpForLevel } from "../../../../utils/progressionUtils.js"
 import { getNextRoundGoal } from "../../../../utils/nextRoundGoal.js"
+import { ACHIEVEMENTS } from "../../../../game/achievements/achievementsList.js"
+import { formatRoundTime } from "../../../../utils/roundTime.js"
 import { SHOP_ITEMS } from "../../../../constants/shopCatalog.js"
 import { getNewlyAffordableShopItem } from "../../../../utils/shopUtils.js"
 import { useCountUpNumber, usePrefersReducedMotion } from "./gameRoundOverlayMotionHooks.js"
@@ -80,7 +82,7 @@ function getPerformanceStats({ accuracy, bestStreak, avgReactionMs, bestReaction
     { label: "Avg reaction", value: formatReactionTime(avgReactionMs), rating: avgMs > 0 ? clampRating((650 - avgMs) / 45) : 0 },
     { label: "Best reaction", value: formatReactionTime(bestReactionMs), rating: bestMs > 0 ? clampRating((520 - bestMs) / 35) : 0 },
   ]
-  if (normalizedBest) stats.push({ label: "Vs best", value: `${Math.round((score / normalizedBest) * 100)}%`, rating: clampRating((score / normalizedBest) * 10) })
+  if (normalizedBest) stats.push({ label: "Vs best", value: `${Math.round((score / normalizedBest) * 100)}%` })
   return stats
 }
 
@@ -122,6 +124,9 @@ function XpTally({ level, xpIntoLevel, earned, prefersReducedMotion }) {
 }
 
 export function GameOverOverlay({
+  roundTiming,
+  newAchievementIds = [],
+  suggestedDrill,
   score,
   hits,
   bullseyes = 0,
@@ -231,7 +236,12 @@ export function GameOverOverlay({
     disabled: prefersReducedMotion,
   })
   const stats = getPerformanceStats({ accuracy, bestStreak, avgReactionMs, bestReactionMs, score, bestScore })
-  const grade = getRoundGrade(stats.reduce((sum, stat) => sum + stat.rating, 0) / stats.length)
+  const performance = stats.filter(stat => stat.rating != null)
+  const grade = getRoundGrade(performance.reduce((sum, stat) => sum + stat.rating, 0) / performance.length)
+  const achievements = ACHIEVEMENTS.filter(item => newAchievementIds.includes(item.id))
+  const firstScore = isRoundSaved && verified && !drillGoal && !isDuel && !bestScore && score > 0
+  const closeToThreshold = allowsRankProgression && !placementLabel && hits >= 14 && hits / (hits + misses) >= 0.85 && hits / (hits + misses) < 0.9
+  const coaching = isRoundSaved && verified && (closeToThreshold ? "Reach 90% accuracy for a better rating bonus." : suggestedDrill && allowsRankProgression ? "Try " + suggestedDrill + " in Practice." : null)
   const reachedLevel = getLevelAfterRound(playerLevel, playerXpIntoLevel, roundXpEarned).reachedLevel
   const unlockedParts = allowsLevelProgression ? [...UNLOCK_WALL_PARTS]
     .filter((part) => part.unlockLevel > playerLevel && part.unlockLevel <= reachedLevel)
@@ -251,7 +261,7 @@ export function GameOverOverlay({
   }
 
   const mode = getModeById(selectedModeId)
-  const modeTag = mode?.isTimedRound && mode.durationSeconds ? `${modeLabel} / ${mode.durationSeconds} sec` : modeLabel
+  const modeTag = roundTiming ? modeLabel + " / " + formatRoundTime(roundTiming, mode.durationSeconds) : mode?.isTimedRound && mode.durationSeconds ? `${modeLabel} / ${mode.durationSeconds} sec` : modeLabel
   const posterStats = [
     { label: "Accuracy", value: accuracy },
     { label: "Best streak", value: formatNumber(bestStreak) },
@@ -272,11 +282,11 @@ export function GameOverOverlay({
         <div className="hsrResultFlash" />
       </div>
       <div className="hsrPanel">
-        <p className="hsrTag gameOverEyebrow"><ModeEmblem tone={MODE_EMBLEM_TONES[selectedModeId]} size={28} />{drillGoal?.label ?? modeTag}</p>
+        <p className="hsrTag gameOverEyebrow"><ModeEmblem tone={MODE_EMBLEM_TONES[selectedModeId]} size={28} />{drillGoal && roundTiming ? drillGoal.label + " / " + formatRoundTime(roundTiming) : drillGoal?.label ?? modeTag}</p>
         <div className="hsrRace">
           <div className="hsrHeadline">
-            <h2 id="game-over-title" className="hsrTitle" aria-label={verdict ?? (drillGoal ? drillOutcome : "Round Complete")}>
-              <span aria-hidden="true">{verdict ?? (drillGoal ? drillOutcome : isNewBestScore ? "New best!" : "Round complete")}</span>
+            <h2 id="game-over-title" className="hsrTitle" aria-label={verdict ?? (drillGoal ? drillOutcome : firstScore ? "First score" : "Round Complete")}>
+              <span aria-hidden="true">{verdict ?? (drillGoal ? drillOutcome : firstScore ? "First score" : isNewBestScore ? "New best!" : "Round complete")}</span>
             </h2>
             <div className="hsrScore gameOverScorePanel" aria-label={drillGoal ? `${drillGoal.label} result ${headlineValue}` : `Final score ${score}`}>
               <p className="hsrScoreValue gameOverScoreValue" aria-hidden="true" style={{ "--hs-chars": headlineValue.length }}>{drillGoal ? headlineValue : formatNumber(animatedScore)}</p>
@@ -286,7 +296,7 @@ export function GameOverOverlay({
                 <span role="status">{hasVerdict
                   ? `${score} vs ${rivalScore}. ${score === rivalScore ? "You win ties." : `Margin ${Math.abs(score - rivalScore)}`}`
                   : isRoundSaved ? "Check Duels for the final verdict." : roundSaveStatus === "failed" ? "Duel result unavailable" : "Duel result pending"}</span>
-              ) : drillGoal ? <span>{drillGoal.progressLabel}</span> : isNewBestScore ? (
+              ) : drillGoal ? <span>{drillGoal.progressLabel}</span> : !score && !bestScore ? <span>Aim for your first point</span> : firstScore ? <span>Beat {formatNumber(score)} next round</span> : isNewBestScore ? (
                 <>
                   <span className="hsrSrOnly">New personal best. </span>
                   <span className="hsrSrOnly">+{formatNumber(score - bestScore)} over your previous best</span>
@@ -327,11 +337,17 @@ export function GameOverOverlay({
             {hasSecondaryAction ? <button className="hsrButton hsrButtonGhost resultSecondary" type="button" onClick={onSecondaryAction}>{secondaryActionLabel}</button> : null}
             <button ref={primaryActionRef} className="hsrButton hsrButtonPrimary" type="button" onClick={onPrimaryAction}><span className="hsrPlayGlyph" aria-hidden="true">▶</span>{primaryActionLabel}</button>
           </div>
+          {isRoundSaved && achievements.length > 0 ? (
+            <details className="hsrAchievements">
+              <summary>{achievements.length === 1 ? "1 achievement unlocked" : achievements.length + " achievements unlocked"}</summary>
+              <ul>{achievements.map(item => <li key={item.id}>{item.title}</li>)}</ul>
+            </details>
+          ) : null}
           <div className="hsrMeta resultFooter">
             {drillGoal ? <p className="gameOverNextGoal">{drillGoal.isComplete ? "Try to beat your result" : "Retry to improve your drill result"}</p> : isDuel ? <p className="gameOverNextGoal">Solo rounds do not repeat this duel.</p> : recordingDuel && isRoundSaved && verified && hits + misses > 0 && selectedModeId !== "easy" ? (
               <Link className="resultDuelReturn" to="/challenges?resumeDuel=1">Back to duel draft</Link>
             ) : (
-              <p className="gameOverNextGoal" data-goal={nextRoundGoal?.kind}>Next round · {nextRoundGoal?.text || `Push for ${formatNumber(Math.max(score, bestScore) + 1)} points`}</p>
+              <p className="gameOverNextGoal" data-goal={nextRoundGoal?.kind}>Next round · {coaching || nextRoundGoal?.text || (!score && !bestScore ? "Hit the first target in the center." : `Push for ${formatNumber(Math.max(score, bestScore) + 1)} points`)}</p>
             )}
             <details className="resultDetails">
               <summary>Round details <span aria-hidden="true">+</span></summary>

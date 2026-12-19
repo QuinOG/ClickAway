@@ -1,3 +1,4 @@
+import { formatRoundTime } from "../../../utils/roundTime.js"
 import { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
 import ClickAwayBrand from "../../../components/ClickAwayBrand.jsx"
@@ -34,7 +35,7 @@ export function GuestIntro({ onStart, recentRounds, playerBestScore, skin }) {
 }
 
 export function GuestResults({
-  score, accuracy, avgReactionMs, hits, bestStreak, bestScore, onStartCasual,
+  roundTiming, score, accuracy, avgReactionMs, hits, bestStreak, bestScore, onStartCasual,
   roundSaveStatus, roundSaveError, roundCoinsEarned, roundXpEarned,
 }) {
   const title = useRef(null)
@@ -44,12 +45,12 @@ export function GuestResults({
   return (
     <section className="guestRound" aria-labelledby="guest-result-title">
       <div className="guestContent guestResults">
-        <p className="guestKicker">Guest play · Casual</p>
+        <p className="guestKicker">Guest play · Casual{roundTiming ? " / " + formatRoundTime(roundTiming) : ""}</p>
         <h1 id="guest-result-title" ref={title} tabIndex={-1}>
-          {score > bestScore && bestScore > 0 ? "New best!" : "Round complete"}
+          {saved && score > bestScore ? (bestScore > 0 ? "New best!" : "First score") : "Round complete"}
         </h1>
         <strong className="guestScore">{score.toLocaleString()}</strong>
-        <span className="guestKicker">Score</span>
+        <span className="guestKicker">{saved && score <= bestScore && bestScore > 0 ? (bestScore - score + 1) + " more to beat your best" : "Score"}</span>
         <dl>
           <div><dt>Accuracy</dt><dd>{accuracy}</dd></div>
           <div><dt>Avg reaction</dt><dd>{hits && avgReactionMs != null ? Math.round(avgReactionMs) + " ms" : "—"}</dd></div>
@@ -60,7 +61,7 @@ export function GuestResults({
             : roundSaveError || "We couldn't confirm this round."}</p>
         <button className="guestPrimary" type="button" disabled={pending} onClick={onStartCasual}>Play again</button>
         {!pending && <Link className="guestSave" to="/signup">{saved ? "Create account to save progress" : "Create account"}</Link>}
-        <small>Guest progress lasts up to 7 days in this browser.</small>
+        <small>{saved && "Keep your scores, coins and XP when you sign up. "}Guest progress lasts up to 7 days in this browser.</small>
       </div>
     </section>
   )

@@ -94,8 +94,9 @@ function getGoalLabel(mode = {}) {
 
 function getCardRule(mode) {
   if (mode.isTimedRound === false) return "Untimed · Drills"
+  const allowance = mode.maxBonusSeconds ? " (+" + mode.maxBonusSeconds + "s max)" : ""
   const penalty = mode.missPenalty > 0 ? `−${mode.missPenalty} pt / miss` : "No miss cost"
-  return `${mode.durationSeconds} sec · ${penalty}`
+  return `${mode.durationSeconds} sec${allowance} · ${penalty}`
 }
 
 function toLobbyMode(mode) {
@@ -104,7 +105,7 @@ function toLobbyMode(mode) {
   return {
     ...mode,
     tone: getModeTone(mode),
-    roundLabel: mode.isTimedRound === false ? "No limit" : `${mode.durationSeconds}s`,
+    roundLabel: mode.maxBonusSeconds ? mode.durationSeconds + "s base, up to " + mode.maxBonusSeconds + "s extra" : mode.isTimedRound === false ? "No limit" : `${mode.durationSeconds}s`,
     missLabel: mode.missPenalty > 0 ? `-${mode.missPenalty} score` : "No penalty",
     shrinkLabel: getShrinkPaceLabel(mode.shrinkFactor),
     rewardLabel: getRewardLabel(mode),

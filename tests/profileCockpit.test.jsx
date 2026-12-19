@@ -84,7 +84,7 @@ describe("Player identity cockpit", () => {
 
     expect(screen.getByRole("heading", { name: "Achievement constellation" })).not.toBeNull()
     expect(screen.getByRole("tablist", { name: "Achievement categories" })).not.toBeNull()
-    expect(screen.getByRole("heading", { name: "First Click" })).not.toBeNull()
+    expect(screen.getByRole("heading", { name: "First Round" })).not.toBeNull()
     expect(screen.queryByRole("link", { name: "View milestones" })).toBeNull()
   })
 })

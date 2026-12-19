@@ -54,6 +54,12 @@ afterEach(() => {
 })
 
 describe("B3 outcome and reward continuity", () => {
+  test.each([0, 56, 125])("the same run earns the same grade with previous best %i", (bestScore) => {
+    renderOutcome({ score: 56, bestScore, bestStreak: 8, accuracy: "94%", avgReactionMs: 921, bestReactionMs: 808 })
+    expect(document.querySelector(".hsrGrade dd").textContent).toBe("D")
+    if (!bestScore) expect(screen.getByText("First score")).toBeTruthy()
+  })
+
   test.each(["saving", "failed"])("keeps promotion reveal gated while %s", (roundSaveStatus) => {
     renderOutcome({
       allowsRankProgression: true,

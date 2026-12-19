@@ -284,6 +284,10 @@ export function useGameScreenController({
   ))
   const modeBests = lifetimeStats?.modeBests
   const playerBestScore = modeBests ? modeBests[selectedModeId] ?? 0 : fallbackBestScore
+  const [roundStartAchievements, setRoundStartAchievements] = useState([])
+  const [roundTiming, setRoundTiming] = useState(null)
+  const [bonusMs, setBonusMs] = useState(0)
+  const lastSprintHit = useRef(null)
   const [roundStartBestScore, setRoundStartBestScore] = useState(playerBestScore)
   const [drillBest, setDrillBest] = useState(null)
   const [guidedPractice, setGuidedPractice] = useState(false)
@@ -609,7 +613,8 @@ export function useGameScreenController({
   const startRoundWithCountdown = useCallback((
     nextModeId = selectedModeId,
     nextLoadoutId = activeLoadoutId,
-    nextDrillId = selectedDrillId
+    nextDrillId = selectedDrillId,
+    immediateRetry = false
   ) => {
     if (finishedDuelRef.current) {
       // Detach the completed duel before navigation: clearing its URL must not
@@ -676,6 +681,10 @@ export function useGameScreenController({
     ) && !isValidGhostReplay(activeGhostReplay)
 
     const beginCountdown = () => {
+      setRoundStartAchievements(unlockedAchievementIds)
+      setRoundTiming(null)
+      setBonusMs(0)
+      lastSprintHit.current = null
       setRoundStartBestScore(baseMode.drillId ? 0 : modeBests?.[nextModeId] ?? playerBestScore)
       setDrillBest(lifetimeStats?.drillStats?.[baseMode.drillId]?.bestMetric ?? null)
       setGuidedPractice(buildWalkthroughStatus === BUILD_WALKTHROUGH_STATUS.PRACTICE_PENDING && nextModeId === DIFFICULTY_IDS.EASY)
@@ -690,8 +699,9 @@ export function useGameScreenController({
       setRoundStartLoadoutStatsTotalRounds(
         selectLoadoutStatsEntry(loadoutStats, nextResolvedLoadout?.id)?.totalRounds ?? 0
       )
-      setCountdownValue(READY_COUNTDOWN_START)
-      countdownEndsAtRef.current = Date.now() + (READY_COUNTDOWN_START * TIMER_TICK_MS)
+      const count = immediateRetry && nextModeId === DIFFICULTY_IDS.NORMAL ? 1 : READY_COUNTDOWN_START
+      setCountdownValue(count)
+      countdownEndsAtRef.current = Date.now() + count * TIMER_TICK_MS
       setRoundStartStatus("countdown")
       setPhase(ROUND_PHASE.COUNTDOWN)
     }
@@ -796,6 +806,7 @@ export function useGameScreenController({
     playerHasRankedHistory,
     playerBestScore,
     modeBests,
+    unlockedAchievementIds,
     lifetimeStats,
     buildWalkthroughStatus,
     playerLevel,
@@ -888,6 +899,10 @@ export function useGameScreenController({
   const endCurrentRound = useCallback(() => {
     if (phase !== ROUND_PHASE.PLAYING || endingRef.current) return
     endingRef.current = true
+    const clock = clockRef.current
+    if (clock && roundMode.isTimedRound) {
+      setRoundTiming({ durationMs: Math.min(clock.elapsedMs(), clock.deadlineMs()), bonusMs: clock.bonusMs() })
+    }
 
     clearRoundEndTimeout()
     setIsRoundEnding(true)
@@ -896,16 +911,15 @@ export function useGameScreenController({
       setIsRoundEnding(false)
       roundEndTimeoutRef.current = null
     }, ROUND_END_SETTLE_MS)
-  }, [clearRoundEndTimeout, phase])
+  }, [clearRoundEndTimeout, phase, roundMode.isTimedRound])
 
   // Visual/geometry side effects of a powerup. Score-relevant semantics
   // (charge consumption, combo surge, guard) live in the shared engine.
   const applyPowerupPresentation = useCallback((powerup, eventTimeMs = 0) => {
     mirrorGeometry(geometryRef.current?.applyPowerup(powerup.id, eventTimeMs))
     if (powerup.effectType === "time_boost") {
-      const remainingBefore = clockRef.current?.remainingMs() ?? 0
-      clockRef.current?.boost()
-      const secondsAdded = Math.max(0, Math.round(((clockRef.current?.remainingMs() ?? 0) - remainingBefore) / 10) / 100)
+      const secondsAdded = clockRef.current.boost(eventTimeMs) / 1000
+      setBonusMs(clockRef.current.bonusMs())
       setTimeLeft(clockRef.current?.secondsLeft() ?? 0)
       addCenterFeedback(`+${secondsAdded}s`, "power power-time_boost")
       return
@@ -963,12 +977,13 @@ export function useGameScreenController({
     if (!powerup || !isPlaying || !simulationRef.current) return
 
     if (endingRef.current) return
-    if (roundMode.isTimedRound && clockRef.current?.remainingMs() <= 0) {
+    const eventTimeMs = getElapsedMs()
+    if (roundMode.isTimedRound && eventTimeMs >= clockRef.current?.deadlineMs()) {
       setTimeLeft(0)
       endCurrentRound()
       return
     }
-    const eventTimeMs = getElapsedMs()
+    if (powerup.effectType === "time_boost" && clockRef.current?.atBonusLimit()) return
     const outcome = simulationRef.current.applyPowerup(powerup.id, eventTimeMs)
 
     if (!outcome.applied) {
@@ -1036,13 +1051,13 @@ export function useGameScreenController({
     if (!isPlaying || !simulationRef.current || isKeyboardActivation(event)) return
 
     if (endingRef.current) return
-    if (roundMode.isTimedRound && clockRef.current?.remainingMs() <= 0) {
+    const eventTimeMs = getElapsedMs()
+    if (roundMode.isTimedRound && eventTimeMs >= clockRef.current?.deadlineMs()) {
       setTimeLeft(0)
       endCurrentRound()
       return
     }
-    const eventTimeMs = getElapsedMs()
-    const hitReactionMs = buttonSpawnedAtRef.current > 0
+    let hitReactionMs = buttonSpawnedAtRef.current > 0
       ? Math.max(0, Math.round(performance.now() - buttonSpawnedAtRef.current))
       : null
 
@@ -1062,6 +1077,10 @@ export function useGameScreenController({
     }
     buttonSpawnedAtRef.current = 0
 
+    if (roundMode.drillId === "reaction_sprint") {
+      hitReactionMs = lastSprintHit.current === null ? null : eventTimeMs - lastSprintHit.current
+      lastSprintHit.current = eventTimeMs
+    }
     if (hitReactionMs !== null) {
       reactionTotalMsRef.current += hitReactionMs
       reactionSampleCountRef.current += 1
@@ -1115,7 +1134,7 @@ export function useGameScreenController({
       addCenterFeedback("Ahead of best", "milestone personalBest")
     }
     result.grantedPowerups.forEach((powerup) => {
-      if (!roundMode.isTimedRound && powerup.effectType === "time_boost") return
+      if (powerup.effectType === "time_boost" && (!roundMode.isTimedRound || clockRef.current?.atBonusLimit())) return
       addCenterFeedback(`Key ${powerup.slotKey} charged`, "positive chargeGain")
       emitFeedback?.(FEEDBACK_EVENTS.POWER_READY, {
         eventId: `${feedbackEventId}-power-${powerup.id}`,
@@ -1145,12 +1164,12 @@ export function useGameScreenController({
     if (!isPlaying || !simulationRef.current || isKeyboardActivation(event)) return
 
     if (endingRef.current) return
-    if (roundMode.isTimedRound && clockRef.current?.remainingMs() <= 0) {
+    const eventTimeMs = getElapsedMs()
+    if (roundMode.isTimedRound && eventTimeMs >= clockRef.current?.deadlineMs()) {
       setTimeLeft(0)
       endCurrentRound()
       return
     }
-    const eventTimeMs = getElapsedMs()
     const arenaElement = arenaRef.current
     const clickCoordinates = mapPlayfieldClick(event, arenaElement, arenaDimensionsRef.current, PLAYFIELD_BOTTOM_RESERVE_PX)
 
@@ -1236,7 +1255,7 @@ export function useGameScreenController({
 
     const activateRound = () => {
       roundStartTimeRef.current = Date.now()
-      clockRef.current = createRoundClock(roundMode.durationSeconds, roundMode.maxTimeBufferSeconds)
+      clockRef.current = createRoundClock(roundMode.durationSeconds, roundMode.maxTimeBufferSeconds, Date.now, roundMode.maxBonusSeconds)
       countdownEndsAtRef.current = 0
 
       const arenaElement = arenaRef.current
@@ -1539,6 +1558,8 @@ export function useGameScreenController({
   const powerupSlots = useMemo(() => (
     displayMode.equippedPowerups.map((powerup) => ({
       ...powerup,
+      timeLimitReached: powerup.effectType === "time_boost" && phase !== ROUND_PHASE.READY
+        && bonusMs >= (roundMode.maxBonusSeconds ?? Infinity) * 1000,
       charges: phase === ROUND_PHASE.READY
         ? (previewPowerupCharges[powerup.id] ?? 0)
         : (powerupCharges[powerup.id] ?? 0),
@@ -1549,6 +1570,8 @@ export function useGameScreenController({
   ), [
     comboSurgeHitsRemaining,
     displayMode.equippedPowerups,
+    bonusMs,
+    roundMode.maxBonusSeconds,
     isGuardActive,
     isSecondWindActive,
     phase,
@@ -1586,7 +1609,7 @@ export function useGameScreenController({
       progressLabel = `${bestStreak} / ${activeDrill.goalValue} streak`
       isComplete = bestStreak >= activeDrill.goalValue
     } else if (activeDrill.goalType === "reaction" && metric === null) {
-      progressLabel = "No timed hits"
+      progressLabel = hits ? String(hits - 1) + " / " + activeDrill.minAttempts + " timed hits for a best" : "First hit is a warmup"
     } else if (activeDrill.goalType === "reaction") {
       progressLabel = personalBest
         ? `Avg ${metric}ms · Best ${personalBest}ms`
@@ -1613,8 +1636,8 @@ export function useGameScreenController({
   ])
 
   const warmupSuggestion = useMemo(
-    () => getWarmupSuggestion(lifetimeStats, selectedModeId),
-    [lifetimeStats, selectedModeId]
+    () => getWarmupSuggestion(lifetimeStats, selectedModeId, playerRecentRounds),
+    [lifetimeStats, selectedModeId, playerRecentRounds]
   )
 
   const rankedPreflight = useMemo(
@@ -1786,13 +1809,16 @@ export function useGameScreenController({
       onCancel: cancelPendingRoundStart,
     } : null,
     gameOverOverlayProps: {
+      roundTiming,
+      newAchievementIds: unlockedAchievementIds.filter(id => !roundStartAchievements.includes(id)),
+      suggestedDrill: warmupSuggestion?.label,
       drillGoal,
       isDuel: Boolean(challengeId),
       verified: roundSave.outcome?.verified,
       completedChallenge: roundSave.outcome?.completedChallenge,
       atInputLimit: hits + misses >= getMaxClickEvents(roundMode.id),
       guidedPractice: guidedPractice && roundSave.status === "saved",
-      onStartCasual: () => startRoundWithCountdown(DIFFICULTY_IDS.NORMAL, activeLoadoutId, null),
+      onStartCasual: () => startRoundWithCountdown(DIFFICULTY_IDS.NORMAL, activeLoadoutId, null, roundMode.id === DIFFICULTY_IDS.NORMAL),
       rankedWarmup,
       bullseyes: roundSave.outcome?.bullseyes ?? bullseyes,
       goldHits: roundSave.outcome?.goldHits ?? goldHits,
@@ -1837,7 +1863,8 @@ export function useGameScreenController({
       onRematch: () => startRoundWithCountdown(
         roundMode.id,
         activeLoadoutId,
-        activeDrillIdRef.current
+        activeDrillIdRef.current,
+        !challengeId
       ),
       onPlayAgain: returnToReadyOverlay,
       onChooseMode: returnToReadyOverlay,

@@ -1,3 +1,4 @@
+import { createRoundClock } from "../src/game/engine/roundClock.js"
 import { buildDrillMode, isValidDrillId } from "../src/constants/drillConfig.js"
 import {
   buildRoundRules,
@@ -80,14 +81,12 @@ function validateEventStream(events, mode) {
 // to the time remaining, capped at maxTimeBufferSeconds remaining. Replaying that
 // rule gives the latest legal moment for every event, so a round cannot run past
 // its timer, and legitimately boosted rounds are not rejected.
-const TIME_BOOST_MS = 2000
 const ROUND_DEADLINE_GRACE_MS = 1000
 
 function validateRoundDeadline(roundRules, mode, events) {
   if (!mode.isTimedRound) return { valid: true, roundEndMs: null }
 
-  const bufferMs = (Number(roundRules.maxTimeBufferSeconds ?? mode.maxTimeBufferSeconds) || 0) * 1000
-  let deadlineMs = (Number(roundRules.durationSeconds ?? mode.durationSeconds) || 0) * 1000
+  const clock = createRoundClock(roundRules.durationSeconds, roundRules.maxTimeBufferSeconds, Date.now, mode.maxBonusSeconds)
   const timeBoostIds = new Set(
     (Array.isArray(roundRules.equippedPowerups) ? roundRules.equippedPowerups : [])
       .filter((powerup) => powerup?.effectType === "time_boost")
@@ -95,18 +94,21 @@ function validateRoundDeadline(roundRules, mode, events) {
   )
 
   for (const event of events) {
-    if (event.t > deadlineMs + ROUND_DEADLINE_GRACE_MS) {
+    if (event.t > clock.deadlineMs() + (mode.maxBonusSeconds != null ? 0 : ROUND_DEADLINE_GRACE_MS)) {
       return { valid: false, reason: "Round events continue past the timer." }
     }
     if (event.type === ROUND_EVENT_TYPES.POWERUP && timeBoostIds.has(event.powerupId)) {
-      const remainingMs = Math.max(0, deadlineMs - event.t)
-      deadlineMs = event.t + Math.min(bufferMs, remainingMs + TIME_BOOST_MS)
+      if (clock.atBonusLimit() || event.t >= clock.deadlineMs()) {
+        return { valid: false, reason: "Time boost exceeds the round limit." }
+      }
+      clock.boost(event.t)
     }
   }
 
   // When the timer actually ran out, counting every Time Boost used.
   const atLimit = events.filter(isClickEvent).length === getMaxClickEvents(mode.id)
-  return { valid: true, roundEndMs: atLimit ? Math.min(deadlineMs, Math.max(...events.map((event) => event.t))) : deadlineMs }
+  const deadlineMs = clock.deadlineMs()
+  return { valid: true, bonusMs: Math.round(clock.bonusMs()), roundEndMs: Math.round(atLimit ? Math.min(deadlineMs, events.at(-1).t) : deadlineMs) }
 }
 
 /**
@@ -134,6 +136,7 @@ export function isRaceableReplay(replay) {
   if (!arena || !Number.isInteger(replay.seed) || !replay.events.every((event) => event && Number.isFinite(event.t))) return false
   const result = replayRoundEvents(buildRoundRulesFromReplay(replay), replay.events, { seed: replay.seed, ...arena })
   return result.valid && result.score === replay.score
+    && validateRoundDeadline(buildRoundRulesFromReplay(replay), getDifficultyById(replay.modeId), replay.events).valid
 }
 
 export function getTokenlessGeometrySeed(seed, arenaWidth, arenaHeight) {
@@ -198,6 +201,7 @@ export function simulateRound(events, modeId, {
     bestStreak: replay.bestStreak,
     loadoutSnapshot: normalizedSnapshot,
     roundEndMs: deadlineCheck.roundEndMs,
+    bonusMs: deadlineCheck.bonusMs ?? null,
   }
 }
 

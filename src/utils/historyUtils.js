@@ -104,6 +104,8 @@ export function normalizeHistoryEntry(entry = {}, index = 0) {
     accuracyPercent: normalizePercentValue(
       entry.accuracyPercent ?? calculateAccuracyPercent(hits, misses)
     ),
+    durationMs: normalizeReactionMetric(entry.durationMs),
+    bonusMs: normalizeReactionMetric(entry.bonusMs),
     avgReactionMs: hits > 0 ? normalizeReactionMetric(entry.avgReactionMs) : null,
     bestReactionMs: hits > 0 ? normalizeReactionMetric(entry.bestReactionMs) : null,
     coinsEarned: normalizeNonNegativeNumber(entry.coinsEarned),

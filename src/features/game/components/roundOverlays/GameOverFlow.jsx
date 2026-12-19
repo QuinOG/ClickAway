@@ -27,6 +27,9 @@ function getFlowVariants(prefersReducedMotion) {
 }
 
 export function GameOverFlow({
+  roundTiming,
+  newAchievementIds,
+  suggestedDrill,
   recordingDuel = false,
   isDuel = false,
   verified,
@@ -108,6 +111,9 @@ export function GameOverFlow({
   const advanceTo = (phase) => () => setActivePhase(phase)
 
   const summaryProps = {
+    roundTiming,
+    newAchievementIds,
+    suggestedDrill,
     recordingDuel,
     isDuel,
     verified,

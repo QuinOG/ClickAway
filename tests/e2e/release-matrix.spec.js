@@ -218,6 +218,15 @@ test("history pagination and Ladder filtering remain recoverable", async ({ page
 
   await page.goto("/leaderboard")
   const bestScoreTab = page.getByRole("tab", { name: "Best score" })
+  const ratingTab = page.getByRole("tab", { name: "Rating", exact: true })
+  for (const width of [1024, 1280, 1919]) {
+    await page.setViewportSize({ width, height: 768 })
+    for (const tab of [bestScoreTab, ratingTab]) {
+      const box = await tab.boundingBox()
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+      await expect(tab).toHaveAttribute("aria-selected", "true")
+    }
+  }
   await bestScoreTab.click()
   await expect(bestScoreTab).toHaveAttribute("aria-selected", "true")
   await page.getByRole("button", { name: "Around Me" }).click()

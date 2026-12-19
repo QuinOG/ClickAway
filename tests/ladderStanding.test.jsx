@@ -31,7 +31,7 @@ test("placed players without a reaction measurement get reaction guidance", asyn
   const user = userEvent.setup()
   show()
   await screen.findByRole("list", { name: /Ladder sorted/ })
-  await user.click(screen.getByRole("tab", { name: "Reaction" }))
+  await user.click(screen.getByRole("tab", { name: "Fastest hit" }))
   await screen.findByText("No reaction time recorded")
   const standing = screen.getByRole("region", { name: "Your leaderboard standing" })
   expect(within(standing).queryByText("UNRANKED")).toBeNull()
@@ -86,7 +86,7 @@ test("Ladder shows a recorded zero reaction time and keeps missing values empty"
   await screen.findByRole("list", { name: /Ladder sorted/ })
   const rows = document.querySelectorAll(".ladderPlate")
   const reaction = row => Array.from(row.querySelectorAll(".ladderPlateStat"))
-    .find(stat => stat.querySelector("dt").textContent === "Reaction").querySelector("dd").textContent
+    .find(stat => stat.querySelector("dt").textContent === "Fastest hit").querySelector("dd").textContent
   expect(reaction(rows[0])).toBe("0 ms")
   expect(reaction(rows[1])).toBe("\u2014")
 })
@@ -104,7 +104,7 @@ test("failed pagination and logout clear stale page controls", async () => {
     .mockRejectedValueOnce(new Error("offline"))
   const view = show()
   await screen.findByRole("button", { name: /Next/i })
-  await userEvent.click(screen.getByRole("tab", { name: "Reaction" }))
+  await userEvent.click(screen.getByRole("tab", { name: "Fastest hit" }))
   await screen.findByText("Ladder unavailable")
   expect(screen.queryByRole("button", { name: /Next/i })).toBeNull()
   fetchLeaderboard.mockResolvedValue({ ...result, totalPages: 3, totalCount: 60 })

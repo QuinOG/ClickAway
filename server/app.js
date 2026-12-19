@@ -898,8 +898,15 @@ app.post("/api/round/complete", requireAuth, roundRateLimiter, async (request, r
     }
 
     const { hits, misses, score, bestStreak, bullseyes, goldHits } = simulation
-    const avgReactionMs = hits > 0 ? sanitizeReactionMs(request.body?.avgReactionMs) : null
-    const bestReactionMs = hits > 0 ? sanitizeReactionMs(request.body?.bestReactionMs) : null
+    let avgReactionMs = hits > 0 ? sanitizeReactionMs(request.body?.avgReactionMs) : null
+    let bestReactionMs = hits > 0 ? sanitizeReactionMs(request.body?.bestReactionMs) : null
+    // Only intervals after the centered warmup qualify for a Sprint record.
+    if (normalizedDrillId === "reaction_sprint") {
+      const times = events.filter(event => event.type === "hit").map(event => event.t)
+      const intervals = times.slice(1).map((time, i) => time - times[i])
+      avgReactionMs = intervals.length ? Math.round((times.at(-1) - times[0]) / intervals.length) : null
+      bestReactionMs = intervals.length ? Math.round(Math.min(...intervals)) : null
+    }
 
     const calculatedRewards = calculateRoundRewards({
       modeId,
@@ -925,6 +932,8 @@ app.post("/api/round/complete", requireAuth, roundRateLimiter, async (request, r
 
 
     const historyEntry = {
+      durationMs: simulation.roundEndMs,
+      bonusMs: simulation.bonusMs,
       score,
       hits,
       misses,
@@ -990,7 +999,7 @@ app.post("/api/round/complete", requireAuth, roundRateLimiter, async (request, r
           seed: roundSeed,
           events: submittedEvents,
           // Retain replay geometry in the existing JSON snapshot, without a schema change.
-          loadoutSnapshot: { ...simulation.loadoutSnapshot, arenaWidth, arenaHeight, drillId: normalizedDrillId, rulesVersion: 2 },
+          loadoutSnapshot: { ...simulation.loadoutSnapshot, arenaWidth, arenaHeight, drillId: normalizedDrillId, durationMs: simulation.roundEndMs, bonusMs: simulation.bonusMs, rulesVersion: 2 },
           score,
           hits,
           misses,

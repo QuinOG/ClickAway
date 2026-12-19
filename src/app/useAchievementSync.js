@@ -14,6 +14,7 @@ export function useAchievementSync({
   unlockedAchievementIds,
   setUnlockedAchievementIds,
   unlockedAchievementIdsFromStats,
+  inlineResults = false,
   sessionKey = "",
 }) {
   const { emitFeedback } = useFeedbackPreferences()
@@ -41,18 +42,17 @@ export function useAchievementSync({
     // Unlocks usually arrive from the server already in the list, so announce
     // anything not seen this session before deciding whether the list changed.
     if (!isSessionHydration) {
-      mergedIds.forEach((id) => {
-        if (!reconciledIdsRef.current.has(id)) {
-          const achievementTitle = ACHIEVEMENT_TITLE_BY_ID[id]
-          if (achievementTitle) {
-            toast.success(`Achievement unlocked: ${achievementTitle}`, { duration: 4000 })
-            emitFeedback(FEEDBACK_EVENTS.ACHIEVEMENT, {
-              eventId: `achievement-${id}`,
-              scope: "progression",
-            })
-          }
+      const fresh = mergedIds.filter(id => !reconciledIdsRef.current.has(id) && ACHIEVEMENT_TITLE_BY_ID[id])
+      if (fresh.length) {
+        if (!inlineResults) {
+          const message = fresh.length === 1 ? "Achievement unlocked: " + ACHIEVEMENT_TITLE_BY_ID[fresh[0]] : fresh.length + " achievements unlocked"
+          toast.success(message, { duration: 4000 })
         }
-      })
+        emitFeedback(FEEDBACK_EVENTS.ACHIEVEMENT, {
+          eventId: "achievement-" + fresh.join("-"),
+          scope: "progression",
+        })
+      }
       reconciledIdsRef.current = new Set([
         ...reconciledIdsRef.current,
         ...mergedIds,
@@ -67,6 +67,7 @@ export function useAchievementSync({
     unlockedAchievementIds,
     unlockedAchievementIdsFromStats,
     emitFeedback,
+    inlineResults,
     sessionKey,
   ])
 }

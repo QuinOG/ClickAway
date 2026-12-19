@@ -10,6 +10,7 @@ import EmbeddedPostgres from "embedded-postgres"
 import jwt from "jsonwebtoken"
 
 import { AUTH_COOKIE_NAME, signAuthToken } from "../../../server/auth.js"
+import { buildDrillMode } from "../../../src/constants/drillConfig.js"
 import { getDifficultyById } from "../../../src/constants/gameModesConfig.js"
 import { createGeometrySimulation, deriveGoldSeed } from "../../../src/game/engine/roundGeometry.js"
 import { createSeededRng } from "../../../src/game/engine/seededRng.js"
@@ -131,8 +132,8 @@ export function backdateRoundToken(roundToken, seconds) {
 }
 
 // Builds hits that land on the seeded target, the way a real client would.
-export function buildHitEvents({ modeId, seed, hits, spacingMs = 300 }) {
-  const rules = getDifficultyById(modeId)
+export function buildHitEvents({ modeId, seed, hits, drillId, spacingMs = 300 }) {
+  const rules = buildDrillMode(drillId, getDifficultyById(modeId))
   const geometry = createGeometrySimulation({
     roundRules: rules,
     ...ARENA,

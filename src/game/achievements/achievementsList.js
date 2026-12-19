@@ -106,8 +106,8 @@ const CORE_CATEGORY_ACHIEVEMENT_DEFINITIONS = {
   rounds: [
     {
       id: "easy-rounds-1",
-      title: "First Click",
-      description: "Play 1 total round.",
+      title: "First Round",
+      description: "Finish your first round.",
       iconKey: "rounds",
       metricKey: "totalRounds",
       targetValue: 1,

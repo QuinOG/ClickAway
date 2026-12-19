@@ -549,3 +549,21 @@ html[data-flashes="reduced"] .hotStreakResults .hsrResultFlash { display: none; 
   .hotStreakResults .hsrRewards { padding: 6px 10px; gap: 5px 10px; }
   .hotStreakResults .hsrButton { min-width: 100px; }
 }
+
+.hotStreakResults .hsrAchievements {
+  max-width: 100%;
+  color: var(--hs-cream);
+  font: 16px/1.4 var(--hs-bold);
+}
+.hotStreakResults .hsrAchievements summary { cursor: pointer; padding: 8px 12px; color: var(--hs-lime); }
+.hotStreakResults .hsrAchievements ul { margin: 0; padding-left: 24px; }
+
+/* Reserve the top of the result for score and replay before rewards arrive. */
+@container hsr (max-width: 640px) {
+  .hotStreakResults .hsrTag { order: -3; text-align: center; }
+  .hotStreakResults .hsrRace { order: -2; }
+  .hotStreakResults .hsrActions { display: contents; }
+  .hotStreakResults .hsrButtons { order: -1; }
+  .hotStreakResults .hsrMeta { order: 2; }
+  .hotStreakResults .hsrPanel { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+}

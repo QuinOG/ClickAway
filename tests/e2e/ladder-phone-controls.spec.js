@@ -31,7 +31,7 @@ for (const width of [320, 390]) {
     // A player can reach their own spot and change the board without scrolling sideways.
     await page.getByRole("button", { name: "Around Me" }).click()
     await expect(page.getByRole("button", { name: "Around Me" })).toHaveAttribute("aria-pressed", "true")
-    await page.getByRole("tab", { name: "Reaction" }).click()
-    await expect(page.getByRole("tab", { name: "Reaction" })).toHaveAttribute("aria-selected", "true")
+    await page.getByRole("tab", { name: "Fastest hit" }).click()
+    await expect(page.getByRole("tab", { name: "Fastest hit" })).toHaveAttribute("aria-selected", "true")
   })
 }

@@ -227,7 +227,9 @@ test.describe("Real browser-to-Express journey", () => {
       expect(completeRoundBody.earnedXp).toBeGreaterThan(0)
       if (!dropResponse) expect(completeRoundBody.followUpError ?? null).toBeNull()
 
-      await expect(page.getByRole("heading", { name: "Round Complete" })).toBeVisible()
+      expect(latestSavedRound.durationMs).toBe(30000)
+      expect(latestSavedRound.bonusMs).toBe(0)
+      await expect(page.getByRole("heading", { name: "First score" })).toBeVisible()
       await expect(page.locator(".appShell")).not.toHaveClass(/isLiveRound/)
 
       // 5. Navigate to History, reload the page, and verify session + persisted round survive reload.
@@ -244,6 +246,7 @@ test.describe("Real browser-to-Express journey", () => {
       await expect(page.locator(".historyHub-score")).toHaveText(hudScore.toLocaleString())
       await expect(page.locator(".historyHub-modeName")).toHaveText("Casual")
       await expect(page.locator(".historyHub-range")).toContainText("1 of 1")
+      await expect(page.getByText("Time played 30s")).toBeVisible()
 
       // 6. Confirm the isolated temporary Postgres database holds the persisted progression, round, and replay.
       const [savedUser] = await ctx.sql(

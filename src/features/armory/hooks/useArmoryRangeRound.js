@@ -63,6 +63,7 @@ export function useArmoryRangeRound({
   roundRules,
   isActive,
   runToken,
+  trialSeed,
   emitFeedback,
 }) {
   const arenaRef = useRef(null)
@@ -95,6 +96,8 @@ export function useArmoryRangeRound({
   const [streak, setStreak] = useState(0)
   const [bestStreak, setBestStreak] = useState(0)
   const [bullseyes, setBullseyes] = useState(0)
+  const [goldPoints, setGoldPoints] = useState(0)
+  const [bonusMs, setBonusMs] = useState(0)
   const [goldHits, setGoldHits] = useState(0)
   const [goldSpawn, setGoldSpawn] = useState(null)
   const [hits, setHits] = useState(0)
@@ -215,7 +218,7 @@ export function useArmoryRangeRound({
       window.clearTimeout(endTimeoutRef.current)
       endTimeoutRef.current = null
     }
-    const seed = createRandomSeed()
+    const seed = trialSeed ?? createRandomSeed()
     rngRef.current = createSeededRng(seed)
     goldRngRef.current = createSeededRng(deriveGoldSeed(seed))
     roundStartTimeRef.current = 0
@@ -231,6 +234,8 @@ export function useArmoryRangeRound({
     setBestStreak(0)
     setBullseyes(0)
     setGoldHits(0)
+    setGoldPoints(0)
+    setBonusMs(0)
     setGoldSpawn(null)
     setHits(0)
     setMisses(0)
@@ -266,7 +271,7 @@ export function useArmoryRangeRound({
       const remainingMs = countdownEndsAtRef.current - Date.now()
       if (remainingMs <= 0) {
         roundStartTimeRef.current = Date.now()
-        clockRef.current = createRoundClock(RANGE_DURATION_SECONDS, roundRules.maxTimeBufferSeconds ?? RANGE_DURATION_SECONDS + 2)
+        clockRef.current = createRoundClock(RANGE_DURATION_SECONDS, roundRules.maxTimeBufferSeconds ?? RANGE_DURATION_SECONDS + 2, Date.now, roundRules.maxBonusSeconds)
         setCountdownValue(0)
         emitFeedback?.(FEEDBACK_EVENTS.COUNTDOWN_GO)
         setPhase(RANGE_PHASE.PLAYING)
@@ -281,7 +286,7 @@ export function useArmoryRangeRound({
 
     timeoutId = window.setTimeout(tick, TIMER_TICK_MS)
     return () => window.clearTimeout(timeoutId)
-  }, [isActive, phase, initializeGeometry, roundRules.maxTimeBufferSeconds, emitFeedback])
+  }, [isActive, phase, initializeGeometry, roundRules.maxTimeBufferSeconds, roundRules.maxBonusSeconds, emitFeedback])
 
   // Closing the range abandons the sample: stop its clock and any pending
   // finish so a hidden run can't complete and become the comparison baseline.
@@ -331,12 +336,12 @@ export function useArmoryRangeRound({
     event.stopPropagation()
     if (!isPlaying || isEndingRef.current || !simulationRef.current || isKeyboardActivation(event)) return
 
-    if (clockRef.current?.remainingMs() <= 0) {
+    const eventTimeMs = getElapsedMs()
+    if (eventTimeMs >= clockRef.current?.deadlineMs()) {
       setTimeLeft(0)
       endRound()
       return
     }
-    const eventTimeMs = getElapsedMs()
     if (isTooSoonAfter(lastClickMsRef.current, eventTimeMs)) return
     lastClickMsRef.current = eventTimeMs
     const clickCoordinates = mapPlayfieldClick(event, arenaRef.current, dimensionsRef.current)
@@ -354,6 +359,7 @@ export function useArmoryRangeRound({
     setBestStreak(result.bestStreak)
     setBullseyes(result.bullseyes)
     setGoldHits(result.goldHits)
+    setGoldPoints(points => points + result.goldBonus)
     setHits(result.hits)
     setPowerupCharges(result.powerupCharges)
     setComboSurgeHitsRemaining(result.comboSurgeHitsRemaining)
@@ -367,7 +373,10 @@ export function useArmoryRangeRound({
     )
     if (result.grantedPowerups.length > 0) {
       setChargesEarned((count) => count + result.grantedPowerups.length)
-      result.grantedPowerups.forEach((powerup) => addCenterFeedback(`Key ${powerup.slotKey} charged`, "positive chargeGain"))
+      result.grantedPowerups.forEach((powerup) => {
+        if (powerup.effectType === "time_boost" && clockRef.current?.atBonusLimit()) return
+        addCenterFeedback(`Key ${powerup.slotKey} charged`, "positive chargeGain")
+      })
     }
 
     const geometry = geometryRef.current
@@ -380,12 +389,12 @@ export function useArmoryRangeRound({
   const handleArenaClick = useCallback((event) => {
     if (!isPlaying || isEndingRef.current || !simulationRef.current || isKeyboardActivation(event)) return
 
-    if (clockRef.current?.remainingMs() <= 0) {
+    const eventTimeMs = getElapsedMs()
+    if (eventTimeMs >= clockRef.current?.deadlineMs()) {
       setTimeLeft(0)
       endRound()
       return
     }
-    const eventTimeMs = getElapsedMs()
     if (isTooSoonAfter(lastClickMsRef.current, eventTimeMs)) return
     lastClickMsRef.current = eventTimeMs
     const scoreBeforeMiss = simulationRef.current.getState().score
@@ -414,9 +423,8 @@ export function useArmoryRangeRound({
   const applyPowerupPresentation = useCallback((powerup, eventTimeMs) => {
     mirrorGeometry(geometryRef.current?.applyPowerup(powerup.id, eventTimeMs))
     if (powerup.effectType === "time_boost") {
-      const remainingBefore = clockRef.current?.remainingMs() ?? 0
-      clockRef.current?.boost()
-      const secondsAdded = Math.max(0, Math.round(((clockRef.current?.remainingMs() ?? 0) - remainingBefore) / 10) / 100)
+      const secondsAdded = clockRef.current.boost(eventTimeMs) / 1000
+      setBonusMs(clockRef.current.bonusMs())
       setTimeLeft(clockRef.current?.secondsLeft() ?? 0)
       addCenterFeedback(`+${secondsAdded}s`, "power power-time_boost")
     } else if (powerup.effectType === "size_boost") {
@@ -445,12 +453,13 @@ export function useArmoryRangeRound({
     const powerup = roundRules.equippedPowerups.find((item) => item.id === powerupId)
     if (!powerup) return
 
-    if (clockRef.current?.remainingMs() <= 0) {
+    const eventTimeMs = getElapsedMs()
+    if (eventTimeMs >= clockRef.current?.deadlineMs()) {
       setTimeLeft(0)
       endRound()
       return
     }
-    const eventTimeMs = getElapsedMs()
+    if (powerup.effectType === "time_boost" && clockRef.current.atBonusLimit()) return
     const outcome = simulationRef.current.applyPowerup(powerup.id, eventTimeMs)
     if (!outcome.applied) {
       if (outcome.reason === "untimed_round") addCenterFeedback("No Timer", "negative")
@@ -530,12 +539,13 @@ export function useArmoryRangeRound({
   const powerupSlots = useMemo(() => (
     roundRules.equippedPowerups.map((powerup) => ({
       ...powerup,
+      timeLimitReached: powerup.effectType === "time_boost" && bonusMs >= (roundRules.maxBonusSeconds ?? Infinity) * 1000,
       charges: powerupCharges[powerup.id] ?? 0,
       comboSurgeHitsRemaining,
       isGuardActive,
       isSecondWindActive,
     }))
-  ), [comboSurgeHitsRemaining, isGuardActive, isSecondWindActive, powerupCharges, roundRules.equippedPowerups])
+  ), [bonusMs, roundRules.maxBonusSeconds, comboSurgeHitsRemaining, isGuardActive, isSecondWindActive, powerupCharges, roundRules.equippedPowerups])
 
   return {
     phase,
@@ -549,7 +559,7 @@ export function useArmoryRangeRound({
     misses,
     chargesEarned,
     comboMultiplier,
-    results: { score, hits, misses, bullseyes, goldHits, bestStreak, chargesEarned },
+    results: { durationSeconds: RANGE_DURATION_SECONDS + bonusMs / 1000, goldPoints, score, hits, misses, bullseyes, goldHits, bestStreak, chargesEarned },
     completedRunToken,
     endRound,
     arenaProps: {

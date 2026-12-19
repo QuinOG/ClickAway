@@ -41,6 +41,7 @@ project-scoped Supabase MCP connection on `2026-07-13`. The environment classifi
 | Verified 2026-12-18 | `013` through `015` | Required columns and username index present |
 | Applied 2026-12-18 | `016_add_pilot_portrait_profile_images.sql` | Five pilot rows verified |
 | Applied 2026-12-18 | `017_round_receipts_and_records.sql` | Verified with the application role |
+| Applied 2026-12-18 | `018_round_timing.sql` | Verified with the application role |
 
 ## Notes
 
@@ -104,3 +105,9 @@ Apply `017_round_receipts_and_records.sql` before deploying with DB_AUTO_MIGRATE
 The nullable columns identify verified rounds and drills and store the original payout
 on each consumed token. Old XP earning rounds count toward timed records. Earlier
 Practice results stay in History because they cannot be separated from drills.
+
+## Migration 018. Round timing
+
+Apply `018_round_timing.sql` before deploying with DB_AUTO_MIGRATE=false.
+Timed rounds store elapsed milliseconds and the time that boosts actually added.
+Both columns stay null for untimed rounds and rounds saved before this migration.

@@ -3,6 +3,7 @@
 import { after, before, test } from "node:test"
 import assert from "node:assert/strict"
 
+import { simulateRound } from "../../server/roundRewards.js"
 import { ARENA, backdateRoundToken, buildHitEvents, startTestServer } from "./helpers/testServer.js"
 
 let ctx
@@ -26,6 +27,24 @@ async function progressOf(player) {
   const [{ rounds }] = await ctx.sql("SELECT count(*) AS rounds FROM round_history WHERE user_id = ?", [player.id])
   return { coins: Number(row.coins), xp: Number(row.xp), rounds: Number(rounds) }
 }
+
+test("Ranked stops after four earned seconds and Casual keeps accepting earned boosts", () => {
+  const events = buildHitEvents({ modeId: "hard", seed: 5, hits: 15 })
+  const opts = { ...ARENA, roundSeed: 5, loadoutSnapshot: { powerupIds: ["time_boost"] } }
+  for (const t of [4600, 4700]) events.push({ type: "powerup", powerupId: "time_boost", t })
+  const ranked = simulateRound(events, "hard", opts)
+  assert.equal(ranked.valid, true, ranked.reason)
+  assert.equal(ranked.bonusMs, 4000)
+  assert.equal(ranked.roundEndMs, 19000)
+  assert.equal(simulateRound([...events, { type: "miss", x: 0, y: 0, t: 19001 }], "hard", opts).valid, false)
+  events.push({ type: "powerup", powerupId: "time_boost", t: 4800 })
+  assert.equal(simulateRound(events, "hard", opts).valid, false)
+  const casual = buildHitEvents({ modeId: "normal", seed: 5, hits: 15 })
+  const result = simulateRound([...casual, ...events.slice(15)], "normal", opts)
+  // Only 800 ms of the third boost fit under the remaining-time limit.
+  assert.equal(result.bonusMs, 4800)
+  assert.equal(result.roundEndMs, 34800)
+})
 
 test("guest cleanup keeps unexpired sessions", async () => {
   const expired = await ctx.db.createGuest(Date.now() - 5000)
@@ -116,17 +135,24 @@ test("only the token owner can recover a committed payout without paying it twic
   assert.deepEqual(await progressOf(player), paid)
 })
 
-test("a blank sprint does not prevent a later record or create a Practice or duel score", async () => {
+test("Sprint counts ten intervals after warmup and keeps unqualified runs out of records", async () => {
   const player = await ctx.createPlayer()
-  for (const hits of [0, 1]) {
+  for (const [hits, age] of [[0, 140], [1, 105], [10, 70], [11, 35]]) {
     const start = await startRound(player, "easy")
-    const body = roundBody({ ...start, roundToken: backdateRoundToken(start.roundToken, hits ? 35 : 70) }, { modeId: "easy", hits })
+    const modeId = "easy"
+    const events = buildHitEvents({ modeId, seed: start.seed, hits, drillId: "reaction_sprint" })
+    const body = { ...ARENA, modeId, events, seed: start.seed, roundToken: backdateRoundToken(start.roundToken, age) }
     const result = await ctx.request("POST", "/api/round/complete", {
       cookie: player.cookie, body: { ...body, drillId: "reaction_sprint", avgReactionMs: 350 },
     })
     assert.equal(result.status, 200, JSON.stringify(result.body))
     const { lifetimeStats, roundHistory } = result.body.progress
-    assert.equal(lifetimeStats.drillStats.reaction_sprint.bestMetric, hits ? 350 : null)
+    const expected = hits === 11 ? 300 : null
+    assert.equal(lifetimeStats.drillStats.reaction_sprint.bestMetric, expected)
+    const state = await ctx.request("GET", "/api/player/state", { cookie: player.cookie })
+    assert.equal(state.body.progress.lifetimeStats.drillStats.reaction_sprint.bestMetric, expected)
+    assert.equal(roundHistory[0].durationMs, 30000)
+    assert.equal(roundHistory[0].avgReactionMs, hits >= 2 ? 300 : null)
     assert.equal(lifetimeStats.modeBests.easy, 0)
     assert.equal(roundHistory[0].drillId, "reaction_sprint")
   }

@@ -179,6 +179,7 @@ export default function App() {
   ])
 
   useAchievementSync({
+    inlineResults: gamePhase === ROUND_PHASE.GAME_OVER,
     unlockedAchievementIds,
     setUnlockedAchievementIds,
     unlockedAchievementIdsFromStats,

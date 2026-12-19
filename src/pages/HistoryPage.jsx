@@ -1,4 +1,5 @@
-﻿import { RECENT_HISTORY_LIMIT } from "../utils/lifetimeStatsUtils.js"
+import { formatRoundTime } from "../utils/roundTime.js"
+import { RECENT_HISTORY_LIMIT } from "../utils/lifetimeStatsUtils.js"
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
@@ -419,6 +420,7 @@ export default function HistoryPage({
           <div className="historyHub-detailItem">
             <span className="historyHub-detailLabel">Avg reaction</span>
             <strong className="historyHub-detailValue">{formatReactionTime(selectedRound.avgReactionMs)}</strong>
+            {selectedRound.durationMs != null && <small>Time played {formatRoundTime(selectedRound)}</small>}
           </div>
           <div className="historyHub-detailItem historyHub-detailLoadout">
             <span className="historyHub-detailLabel">Loadout</span>

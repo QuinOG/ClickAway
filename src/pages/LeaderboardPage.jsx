@@ -47,7 +47,7 @@ const BOARD_OPTIONS = [
   { key: "bestScore", label: "Best score" },
   { key: "bestStreak", label: "Best streak" },
   { key: "accuracy", label: "Accuracy" },
-  { key: "reaction", label: "Reaction" },
+  { key: "reaction", label: "Fastest hit" },
 ]
 
 const SORTABLE_COLUMNS = [
@@ -55,7 +55,7 @@ const SORTABLE_COLUMNS = [
   { key: "bestScore", label: "Best score" },
   { key: "bestStreak", label: "Best streak" },
   { key: "accuracyPercent", label: "Accuracy" },
-  { key: "bestReactionMs", label: "Reaction" },
+  { key: "bestReactionMs", label: "Fastest hit" },
 ]
 
 const DEFAULT_SORT = { key: "mmr", direction: "desc" }
