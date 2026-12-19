@@ -33,3 +33,34 @@
 .arenaReadout :is(.miss, .streakBreak) { color: #ff98a8; }
 .arenaReadout .milestone { color: #ceff12; }
 .arenaReadout :is(.guarded, .power) { color: #9aefff; }
+
+/* Four small cuts behind the target. Leave the center clear during Freeze. */
+.arenaImpact { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-flashes="on"] .arena > .arenaImpact {
+    display: block;
+    position: absolute;
+    pointer-events: none;
+    width: 48px;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    color: #ceff12;
+    animation: arenaImpactPop 145ms ease-out both;
+  }
+  html[data-flashes="on"] .arena > .arenaImpact:is(.bullseye, .gold) {
+    width: 62px;
+    color: #ffdc62;
+  }
+  html[data-motion-reduced="false"] .arenaReadout .hit {
+    animation: arenaScorePop 165ms ease-out;
+  }
+}
+@keyframes arenaImpactPop {
+  from { transform: scale(.5); }
+  35% { opacity: 1; }
+  to { transform: scale(1.35); opacity: 0; }
+}
+@keyframes arenaScorePop {
+  from { transform: scale(1.32) rotate(-4deg); }
+  to { transform: scale(1); }
+}

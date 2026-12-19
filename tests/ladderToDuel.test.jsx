@@ -60,6 +60,20 @@ beforeEach(() => {
 })
 
 describe("Challenge a Ladder player", () => {
+  test("equipped portraits follow a rival from the podium and list into comparison", async () => {
+    fetchLeaderboard.mockResolvedValueOnce({ rows: [
+      { ...ladderRow(1, 9, "Rival", 900), equippedProfileImageId: "profile_cat" },
+      { ...ladderRow(2, 8, "Pilot", 800), equippedProfileImageId: "profile_pilot_hood" },
+    ], page: 1, totalPages: 1, totalCount: 2 })
+    const { container } = renderApp("/leaderboard")
+    const ladder = await screen.findByRole("list", { name: /Ladder sorted by/ })
+    expect(container.querySelector(".ladderMixPodiumPortrait").src).toContain("/art/portraits/hood.png")
+    const rival = within(ladder).getByRole("button", { name: "Compare with Rival" })
+    expect(rival.querySelector("img").src).toContain("/skins/rewards/cat.webp")
+    await userEvent.click(rival)
+    expect(container.querySelector(".ladderMixPairSide.isRival img").src).toContain("/skins/rewards/cat.webp")
+  })
+
   test("other players' rows have a named challenge control; your own row does not", async () => {
     renderApp("/leaderboard")
     const ladder = await screen.findByRole("list", { name: /Ladder sorted by/ })

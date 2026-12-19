@@ -10,7 +10,7 @@ export default function LadderPodium({
   rows = [],
   board = "mmr",
   isCurrentUser,
-  currentPilotPortrait,
+  currentProfileImage,
   pickedUserId = null,
   onPick,
   onShowMyRank,
@@ -30,7 +30,7 @@ export default function LadderPodium({
           <>
             <PlayerPortrait
               name={player.username}
-              portrait={isSelf ? currentPilotPortrait : undefined}
+              profileImage={isSelf && currentProfileImage ? currentProfileImage : player.profileImage}
               size={160}
               className="ladderMixPodiumPortrait"
             />

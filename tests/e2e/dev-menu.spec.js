@@ -47,6 +47,7 @@ for (const width of [1440, 320]) {
       if (scene === "Arena") {
         await stage.locator(".bigCircleButton").click()
         await expect(stage.locator(".arenaReadout")).toContainText("Perfect")
+        await expect(stage.locator(".arenaImpact.bullseye")).toHaveCount(1)
       }
       if (scene === "Armory") await stage.getByRole("button", { name: "Next part" }).click()
     }

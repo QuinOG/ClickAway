@@ -4,6 +4,7 @@ import "../styles/supporting/supporting-pages.css"
 import { Link, useNavigate } from "react-router-dom"
 import { MagnifyingGlass, Sword } from "@phosphor-icons/react"
 
+import { getEquippedShopItem } from "../app/appAccountStateHelpers.js"
 import PlayerPortrait from "../components/art/PlayerPortrait.jsx"
 import "../styles/social-menus-art.css"
 import "../features/ladder/ladderMix.css"
@@ -111,6 +112,7 @@ function normalizeLeaderboardRow(row = {}, rowIndex = 0) {
     rowIndex,
     userId: String(row.userId ?? ""),
     username: String(row.username || "Player"),
+    profileImage: getEquippedShopItem(row.equippedProfileImageId, "profile_default"),
     mmr,
     coins: Math.max(0, Number(row.coins) || 0),
     level,
@@ -193,7 +195,7 @@ export default function LeaderboardPage({
   currentUserId = "",
   currentUsername = "",
   currentRankProgress = null,
-  currentPilotPortrait = "",
+  currentProfileImage = null,
   roundHistory = [],
 }) {
   useEffect(() => {
@@ -539,7 +541,7 @@ export default function LeaderboardPage({
               self={selfCompareStats}
               rival={compareTarget}
               selfName={currentUsername || "You"}
-              selfPortrait={currentPilotPortrait}
+              selfImage={currentProfileImage}
               onClose={closeCompare}
             />
           ) : null}
@@ -551,7 +553,7 @@ export default function LeaderboardPage({
               rows={leaderboardRows}
               board={board}
               isCurrentUser={isCurrentUser}
-              currentPilotPortrait={currentPilotPortrait}
+              currentProfileImage={currentProfileImage}
               pickedUserId={compareTarget?.userId ?? null}
               onPick={openCompare}
               onShowMyRank={showMyRank}
@@ -690,14 +692,14 @@ export default function LeaderboardPage({
                           aria-label={isSelf ? "Show my rank" : `Compare with ${player.username}`}
                           onClick={isSelf ? showMyRank : (event) => openCompare(player, event.currentTarget)}
                         >
-                          <PlayerPortrait name={player.username} portrait={isSelf ? currentPilotPortrait : undefined} size={64} className="leaderboardPlayerPortrait" />
+                          <PlayerPortrait name={player.username} profileImage={isSelf && currentProfileImage ? currentProfileImage : player.profileImage} size={64} className="leaderboardPlayerPortrait" />
                           <span className="ladderPlayerLabel">{player.username}</span>
                           {isSelf ? <span className="leaderboardYouBadge">YOU</span> : null}
                         </button>
                         <div className="leaderboardEntryHoverCard">
                           <PlayerHoverCard
                             username={player.username}
-                            profileImage={isSelf ? { pilotPortrait: currentPilotPortrait } : null}
+                            profileImage={isSelf && currentProfileImage ? currentProfileImage : player.profileImage}
                             className="ladderPlayerHoverCard"
                             ladder
                             rankProgress={player.rankProgress}

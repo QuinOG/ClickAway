@@ -41,9 +41,13 @@ test("Casual gameplay shows its clock, score, and power buttons", async ({ page 
 })
 
 test("Ranked uses the round clock and updates the score on a hit", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
   await startMode(page, "Ranked")
   await expect(page.locator(".clubhouseMode")).toHaveText("Ranked")
   await page.locator(".arena .bigCircleButton").first().click()
+  const impact = page.locator(".arena > .arenaImpact")
+  await expect(impact).toHaveCSS("animation-name", "arenaImpactPop")
+  await expect(impact).toHaveCSS("pointer-events", "none")
   await expect(page.locator(".scoreNumber")).not.toHaveText("0")
   await expect(page.locator(".hudStreakValue")).toHaveText("1")
 })

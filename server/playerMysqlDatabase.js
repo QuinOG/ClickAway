@@ -1731,6 +1731,7 @@ function mapLeaderboardRow(row = {}) {
     rank: Math.max(1, Number(row.rank) || 0),
     userId: Number(row.userId),
     username: String(row.username || ""),
+    equippedProfileImageId: getFrontendItemIdByDbItemId("profile_theme", row.currentProfileThemeId) || DEFAULT_PROGRESS.equippedProfileImageId,
     mmr: toNonNegativeNumber(row.mmr, 0),
     coins: toNonNegativeNumber(row.coins, 0),
     levelXp: toNonNegativeNumber(row.levelXp, 0),
@@ -1795,6 +1796,7 @@ async function readRankedLeaderboardRows(connection, {
       SELECT
         u.id AS userId,
         u.username AS username,
+        u.current_profile_theme_id AS currentProfileThemeId,
         u.mmr AS mmr,
         u.coins AS coins,
         u.xp AS levelXp,

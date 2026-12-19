@@ -64,13 +64,13 @@ const EVENT_RECIPES = Object.freeze({
   },
   [FEEDBACK_EVENTS.HIT]: {
     notes: [523],
-    duration: 0.044,
-    gain: 0.092,
-    type: "sine",
+    duration: 0.068,
+    gain: 0.14,
+    type: "triangle",
     vibration: 7,
   },
   [FEEDBACK_EVENTS.PERFECT]: {
-    notes: [523, 784], duration: 0.062, gain: 0.13, type: "sine", vibration: 8,
+    notes: [523, 784], duration: 0.085, gain: 0.18, type: "sine", vibration: 8,
   },
   [FEEDBACK_EVENTS.MISS]: {
     notes: [147],
@@ -341,14 +341,15 @@ export class FeedbackService {
       const noteEnd = noteStart + recipe.duration
 
       oscillator.type = recipe.type
-      oscillator.frequency.setValueAtTime(
-        Math.max(60, frequency * Math.max(0.72, Math.min(1.5, pitch))),
-        noteStart
-      )
+      const tone = Math.max(60, frequency * Math.max(0.72, Math.min(1.5, pitch)))
+      // A short downward pitch sweep gives the first note a tactile attack.
+      const impact = confirmation && noteIndex === 0
+      oscillator.frequency.setValueAtTime(impact ? tone * 1.65 : tone, noteStart)
+      if (impact) oscillator.frequency.exponentialRampToValueAtTime(tone * 0.68, noteStart + 0.032)
       gainNode.gain.setValueAtTime(0.0001, noteStart)
       gainNode.gain.exponentialRampToValueAtTime(
         Math.max(0.0001, outputGain / Math.max(1, recipe.notes.length * 0.72)),
-        noteStart + 0.008
+        noteStart + (impact ? 0.002 : 0.008)
       )
       gainNode.gain.exponentialRampToValueAtTime(0.0001, noteEnd)
 

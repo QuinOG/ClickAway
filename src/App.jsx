@@ -427,7 +427,7 @@ export default function App() {
                 currentUserId={playerUserId}
                 currentUsername={playerUsername}
                 currentRankProgress={rankProgress}
-                currentPilotPortrait={equippedProfileImage?.pilotPortrait}
+                currentProfileImage={equippedProfileImage}
                 roundHistory={roundHistory}
               />
             </ProtectedRoute>

@@ -12,12 +12,13 @@ test.each(Object.values(LEADERBOARD_BOARDS))('board %s uses one snapshot for eve
       liveRank++ // Concurrent writes cannot change this transaction's snapshot.
       if (sql.includes('SELECT COUNT(*)')) return [[{ totalCount: 1 }]]
       if (sql.includes('SELECT rank\n')) return [missingSelf ? [] : [{ rank: snapshot }]]
-      return [[{ userId: 1, username: 'Player', rank: snapshot }]]
+      expect(sql).toContain('u.current_profile_theme_id AS currentProfileThemeId')
+      return [[{ userId: 1, username: 'Player', rank: snapshot, currentProfileThemeId: 5 }]]
     }), commit: async () => committed++, rollback: vi.fn(), release: () => released++ }
     pool.getConnection.mockResolvedValue(connection)
     const result = await findLeaderboardPage({ board, view, userId: 1, search: 'player', reverse: true })
     expect(result.selfRank).toBe(missingSelf ? null : 1)
-    if (result.rows.length) expect(result.rows[0].rank).toBe(1)
+    if (result.rows.length) expect(result.rows[0]).toMatchObject({ rank: 1, equippedProfileImageId: 'profile_ghost' })
     expect(committed).toBe(1); expect(released).toBe(1)
     expect(pool.query).not.toHaveBeenCalled()
   }

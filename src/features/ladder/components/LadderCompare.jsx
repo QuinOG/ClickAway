@@ -22,7 +22,7 @@ const LadderCompare = forwardRef(function LadderCompare({
   self,
   rival,
   selfName = "You",
-  selfPortrait,
+  selfImage,
   onClose,
 }, ref) {
   const navigate = useNavigate()
@@ -30,11 +30,11 @@ const LadderCompare = forwardRef(function LadderCompare({
     <section ref={ref} className="ladderMixCompare" aria-label={`You compared with ${rival.username}`} tabIndex={-1}>
       <div className="ladderMixPair">
         <div className="ladderMixArt ladderMixPairSide isSelf">
-          <PlayerPortrait name={selfName} portrait={selfPortrait} size={200} />
+          <PlayerPortrait name={selfName} profileImage={selfImage} size={200} />
           <h2>{selfName}</h2>
         </div>
         <div className="ladderMixArt ladderMixPairSide isRival">
-          <PlayerPortrait name={rival.username} size={200} />
+          <PlayerPortrait name={rival.username} profileImage={rival.profileImage} size={200} />
           <h2>{rival.username}</h2>
         </div>
         <span className="ladderMixVs" aria-hidden="true">VS</span>

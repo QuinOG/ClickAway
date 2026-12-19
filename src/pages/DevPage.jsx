@@ -7,7 +7,7 @@ import { FeedbackPreferencesContext } from "../app/feedbackPreferencesContextVal
 import ClickAwayBrand from "../components/ClickAwayBrand.jsx"
 import AchievementTile from "../components/achievements/AchievementTile.jsx"
 import RankCrest from "../components/art/RankCrest.jsx"
-import { FEEDBACK_EVENTS } from "../constants/feedbackEvents.js"
+import { FEEDBACK_EVENTS, playHitFeedback } from "../constants/feedbackEvents.js"
 import { DIFFICULTIES } from "../constants/gameModesConfig.js"
 import { SHOP_ITEMS } from "../constants/shopCatalog.js"
 import { evaluateAchievements } from "../game/achievements/evaluateAchievements.js"
@@ -70,12 +70,15 @@ function Arena({ config }) {
     lastAccepted.current = now
     const box = event.target.closest("button")?.getBoundingClientRect()
     const perfect = hit && Math.hypot(event.clientX - box.x - box.width / 2, event.clientY - box.y - box.height / 2) <= size / 6
-    emitFeedback(!hit ? FEEDBACK_EVENTS.MISS : perfect ? FEEDBACK_EVENTS.PERFECT : FEEDBACK_EVENTS.HIT)
+    const arena = event.target.closest(".arena").getBoundingClientRect()
+    if (hit) playHitFeedback(emitFeedback, config.streak, perfect, "preview-" + now)
+    else emitFeedback(FEEDBACK_EVENTS.MISS)
     const delta = hit ? getComboMultiplier(config.streak) * (gold ? 3 : 1) * (perfect ? 2 : 1) : -Math.min(2, press.score)
-    setPress({ count: press.count + 1, position: press.position + Number(hit), hit, perfect, score: press.score + delta, delta })
+    setPress({ x: event.clientX - arena.left, y: event.clientY - arena.top, count: press.count + 1, position: press.position + Number(hit), hit, perfect, score: press.score + delta, delta })
   }
   const factor = getComboMultiplier(streak)
   const feedback = !press.hit ? { type: "miss", value: press.delta || "Miss" } : {
+    id: press.count, x: press.x, y: press.y,
     type: "hit" + (gold ? " gold" : press.perfect ? " bullseye" : ""),
     value: "+" + press.delta, detail: press.perfect ? "Perfect!" : gold ? "Gold" : "",
   }
