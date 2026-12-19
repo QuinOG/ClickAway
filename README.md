@@ -2,21 +2,35 @@
 
 # ClickAway
 
-**Full-stack competitive browser reaction game with Practice, Casual, and Ranked modes, Armory loadouts, duels, cosmetics, and Supabase Postgres persistence.**
+**How many targets can you hit before the clock runs out?**
 
-![React 19](https://img.shields.io/badge/React-19.2-149ECA?style=flat-square&logo=react&logoColor=white)
-![Vite 7](https://img.shields.io/badge/Vite-7.3-646CFF?style=flat-square&logo=vite&logoColor=white)
-![Express 5](https://img.shields.io/badge/Express-5.1-000000?style=flat-square&logo=express&logoColor=white)
-![Supabase Postgres](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
-![Railway](https://img.shields.io/badge/Deploy-Railway-0B0D0E?style=flat-square&logo=railway&logoColor=white)
+[Play ClickAway](https://click-away.vercel.app/login) ? [Game modes](#game-modes) ? [Local setup](#local-setup) ? [Testing](#testing)
 
-[Game modes](#game-modes) · [Architecture](#architecture) · [Local setup](#local-setup) · [Scripts](#scripts) · [Testing](#testing)
+[![ClickAway lobby with the Neon Ring equipped and Casual selected](docs/screenshots/lobby.webp)](https://click-away.vercel.app/login)
 
 </div>
 
----
+Warm up in Practice, chase a high score in Casual or play Ranked to climb the ladder. Keep your streak going to earn a higher multiplier.
 
-ClickAway tests reaction speed, click accuracy, and combo maintenance inside a React 19 arena backed by an Express 5 API and Supabase Postgres. Player accounts persist coins, XP, MMR, unlocked cosmetics, Armory loadouts, duel results, round history, and achievements.
+## Inside the arena
+
+![A Casual round with 24 seconds left, a 14-hit streak and a triple multiplier](docs/screenshots/round.webp)
+
+A streak of 14 hits has pushed the multiplier to 3?. The three abilities at the bottom give you a choice. Add two seconds, enlarge the target or hold it still for one second.
+
+| Send a duel | Climb the ladder |
+| :--- | :--- |
+| ![Nova challenges a player to beat 920 points](docs/screenshots/duels.webp) | ![Vector in fourth place behind Nova, Orbit and Kestrel](docs/screenshots/ladder.webp) |
+| Set a score for a friend to beat. They can take their turn when they have time. | Compare your rating with other players or switch to accuracy, best streak or fastest hit. |
+
+<details>
+<summary><strong>Getting started</strong> ? See the sign-in screen</summary>
+
+[Play as a guest](https://click-away.vercel.app/guest) to try the game. Sign in to keep your progress across sessions.
+
+![ClickAway arena pass with sign-in, account creation and guest play](docs/screenshots/login.webp)
+
+</details>
 
 ## Game modes
 
@@ -35,6 +49,12 @@ ClickAway tests reaction speed, click accuracy, and combo maintenance inside a R
 - **Progression and analytics.** The app tracks profile stats, round history with reaction metrics, achievements, and a backend-driven global leaderboard at `/profile`, `/history`, and `/leaderboard`.
 
 ## Architecture
+
+![React 19](https://img.shields.io/badge/React-19.2-149ECA?style=flat-square&logo=react&logoColor=white)
+![Vite 7](https://img.shields.io/badge/Vite-7.3-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Express 5](https://img.shields.io/badge/Express-5.1-000000?style=flat-square&logo=express&logoColor=white)
+![Supabase Postgres](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
+![Railway](https://img.shields.io/badge/Deploy-Railway-0B0D0E?style=flat-square&logo=railway&logoColor=white)
 
 ```mermaid
 flowchart LR
