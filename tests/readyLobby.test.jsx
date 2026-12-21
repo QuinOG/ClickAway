@@ -109,7 +109,7 @@ describe("Arena lobby", () => {
     expect(props.onStart).toHaveBeenCalledWith("hard")
   })
 
-  test("keeps drills in the Practice drawer and preserves drill selection", async () => {
+  test("shows the drills in the Practice panel and preserves drill selection", async () => {
     const user = userEvent.setup()
     const onSelectDrill = vi.fn()
     renderLobby({
@@ -119,8 +119,6 @@ describe("Arena lobby", () => {
       onSelectDrill,
     })
 
-    expect(screen.queryByRole("button", { name: /Accuracy Shooter/i })).toBeNull()
-    await user.click(screen.getByRole("button", { name: /Free Practice selected/i }))
     await user.click(screen.getByRole("button", { name: /Accuracy Shooter/i }))
 
     expect(onSelectDrill).toHaveBeenCalledWith("accuracy_shooter")

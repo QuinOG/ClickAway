@@ -1,7 +1,7 @@
 /*
- * Play ready lobby, A2 showcase (docs/mockups/play-A2-showcase.html).
- * Desktop sizes use --u, one hundredth of the lobby width, capped by its height
- * so the field and footer always fit. Phones switch to a stacked px layout.
+ * Play lobby (docs/mockups/lobby-final). The scene is drawn on a 1440 x 750
+ * stage. --u is one stage pixel, scaled so the whole stage always fits.
+ * Phones and tall tablets switch to a stacked px layout at the end of the file.
  * Fonts: "Shop Marker" and "Shop Bold", declared in src/styles/arcade-shell.css.
  */
 
@@ -13,273 +13,135 @@
   justify-content: stretch;
 }
 
+/* The scene runs to the edges of the page. */
+.gameScreen .gameOverlayStage:has(> .a2Backdrop) { padding: 0; }
+
 .gameScreen .a2Lobby,
 .a2Lobby {
   --lime: #ccff16;
   --cream: #fff8de;
-  --glow: #ff9a36;
-  --x: 70%;
-  --y: 39%;
+  --muted: #cdb9e4;
+  --gold: #ffda63;
+  --ink: #12061d;
   --marker: "Shop Marker", var(--ca-font-display, sans-serif);
   --bold: "Shop Bold", var(--ca-font-ui, sans-serif);
   position: relative;
   isolation: isolate;
   container-type: size;
-  display: flex;
-  flex-direction: column;
   width: 100%;
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background: #180d2d;
+  background: #1c0b34;
   color: var(--cream);
   font: 400 16px/1 var(--bold);
   text-align: left;
 }
 
-.a2Lobby * { --u: min(1cqw, 1.8cqh); box-sizing: border-box; }
-.a2Lobby[data-mode="hard"] { --glow: #e143ff; }
-.a2Lobby[data-mode="easy"] { --glow: #34edff; }
+.a2Lobby * { --u: min(100cqw / 1440, 100cqh / 750); box-sizing: border-box; }
 .a2Lobby:focus { outline: none; }
+.a2Lobby :is(i, em) { font-style: normal; }
+.a2Lobby :is(button, summary, a):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-.a2Lobby :is(button, summary, a):focus-visible {
-  outline: calc(var(--u) * .3) solid #fff;
-  outline-offset: calc(var(--u) * .25);
-}
+/* Mode colours. The selected mode sets the scene; each card keeps its own. */
+.a2Lobby[data-mode="normal"], .a2Pick-casual { --m: #ff9a36; --wash: #6a26b8; --dark: #1c0b34; --pan: #8fe6f2; }
+.a2Lobby[data-mode="hard"], .a2Pick-ranked { --m: #ff4a6d; --wash: #b3184f; --dark: #2a0820; --pan: #ffcf4a; }
+.a2Lobby[data-mode="easy"], .a2Pick-practice { --m: #34edff; --wash: #128a8c; --dark: #07272f; --pan: #c8f06c; }
 
-/* ---- Field ------------------------------------------------------------- */
-.a2Field {
-  position: relative;
-  isolation: isolate;
-  flex: 1 1 auto;
-  min-height: 0;
-  background:
-    linear-gradient(104deg, #150820 2%, #270c39e0 40%, #72218a99 40.1%, #48145d88 40.7%, transparent 40.8%),
-    var(--cs-dots),
-    url("/art/arena/stadium.webp") center / cover;
-}
-
-.a2Field::before {
-  content: "";
+.a2Scene {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(ellipse 26% 55% at var(--x) var(--y), color-mix(in srgb, var(--glow) 36%, transparent), transparent),
-    linear-gradient(115deg, #6f24c333, transparent 60%);
-  transition: background .3s;
-}
-
-.a2Field::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(0deg, #100723 0%, transparent 38%);
-  pointer-events: none;
-}
-
-/* Reserve the same space for the heading as the mode cards change height. */
-.a2Field .a2LobbyTitle {
-  position: absolute;
-  left: calc(var(--u) * 5);
-  bottom: calc(50% + var(--u) * 17.7);
-  margin: 0;
-  font: 400 calc(var(--u) * 3.3)/1.1 var(--marker);
-  text-transform: uppercase;
-  transform: rotate(-2deg);
-  color: var(--cream);
-  text-shadow: 3px 4px #100519;
-}
-
-.a2LobbyTitle::after {
-  content: "";
-  position: absolute;
-  inset: auto -2% -18% 45%;
-  height: 23%;
-  background: var(--lime);
-  clip-path: polygon(0 65%,100% 0,65% 54%,84% 53%,16% 100%,36% 61%);
-}
-
-/* ---- Mode rail --------------------------------------------------------- */
-.a2Rail {
-  position: absolute;
-  z-index: 2;
-  top: calc(50% - var(--u) * 16);
-  left: calc(var(--u) * 4.8);
-  width: calc(var(--u) * 37);
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 1.3);
-  transform: skew(-5deg);
-}
-
-.a2Pick {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  height: calc(var(--u) * 8.5);
-  padding: 0;
   overflow: hidden;
-  border: calc(var(--u) * .2) solid #b3a0dd8c;
-  border-radius: calc(var(--u) * 1.1);
-  background: #221136;
-  box-shadow: 0 calc(var(--u) * .5) #0a0616, inset 0 calc(var(--u) * .18) #ffffff25;
-  color: var(--cream);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: filter .18s, translate .18s;
+  background:
+    radial-gradient(circle, rgb(239 187 255 / 13%) 1px, transparent 1.4px) 0 0 / 6px 6px,
+    radial-gradient(circle at 28% 46%, color-mix(in srgb, var(--m) 62%, #4b1a86), #4b1a86 36%, #1c0b34 80%);
 }
-
-.a2Pick::before {
+.a2Scene::before,
+.a2HeroRays {
   content: "";
   position: absolute;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(#fff 0 4deg, transparent 4deg 12deg);
+  mask: radial-gradient(circle, #000 4%, transparent 68%);
+}
+.a2Scene::before { width: 125%; left: 28%; top: 46%; translate: -50% -50%; opacity: .1; }
+
+.a2Stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(1440 * var(--u));
+  height: calc(750 * var(--u));
+  translate: -50% -50%;
+}
+
+/* ---- Hero -------------------------------------------------------------- */
+.a2Showcase { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.a2Hero {
+  position: absolute;
   inset: 0;
-  z-index: -1;
-  background: linear-gradient(100deg, transparent 26%, #211238 50%, #150d25 99%);
+  transform: translate(calc(-8 * var(--u)), calc(10 * var(--u))) scale(1.1);
+  transform-origin: calc(560 * var(--u)) 0;
 }
-
-.a2PickArt {
+.a2HeroCard, .a2HeroFade {
   position: absolute;
-  z-index: -2;
-  left: 0;
-  top: -12%;
-  width: 54%;
-  height: 160%;
-  object-fit: cover;
-  object-position: 12% 35%;
-  filter: saturate(.78) brightness(.88);
+  left: calc(196 * var(--u));
+  top: calc(44 * var(--u));
+  width: calc(400 * var(--u));
+  height: calc(566 * var(--u));
+  border-radius: calc(22 * var(--u));
+  rotate: 3deg;
 }
-
-.a2PickSymbol {
+.a2HeroCard {
+  overflow: hidden;
+  border: calc(5 * var(--u)) solid var(--ink);
+  background: linear-gradient(160deg, var(--m), var(--wash) 36%, var(--dark) 82%);
+  box-shadow: 0 calc(18 * var(--u)) calc(34 * var(--u)) #000a, inset 0 0 0 calc(3 * var(--u)) #ffffff4a;
+}
+.a2HeroRays { left: 50%; top: 34%; width: 180%; translate: -50% -50%; opacity: .32; }
+.a2HeroFade { border: calc(8 * var(--u)) solid transparent; background: linear-gradient(transparent, var(--dark) 62%) bottom / 100% calc(200 * var(--u)) no-repeat padding-box; }
+.a2HeroClip {
   position: absolute;
-  z-index: 1;
-  left: calc(var(--u) * 1);
-  bottom: calc(var(--u) * 1);
-  width: calc(var(--u) * 3.1);
-  height: calc(var(--u) * 3.1);
-  object-fit: contain;
-  filter: drop-shadow(0 calc(var(--u) * .2) calc(var(--u) * .2) #140620);
-  display: none;
+  inset: 0;
+  clip-path: polygon(
+    calc(222 * var(--u)) calc(-80 * var(--u)), calc(1440 * var(--u)) calc(-80 * var(--u)),
+    calc(1440 * var(--u)) calc(506 * var(--u)), calc(574 * var(--u)) calc(506 * var(--u)),
+    calc(570 * var(--u)) calc(580 * var(--u)), calc(190 * var(--u)) calc(580 * var(--u)),
+    calc(206 * var(--u)) calc(280 * var(--u))
+  );
 }
-
-.a2PickCopy { display: block; margin-left: 50%; }
-
-.a2PickName {
-  display: block;
-  font-size: calc(var(--u) * 3);
-  letter-spacing: calc(var(--u) * -.07);
-  text-transform: uppercase;
-  transform: skew(-9deg);
-  text-shadow: 0 calc(var(--u) * .42) #120724;
-}
-
-.a2PickRule {
-  display: block;
-  margin-top: calc(var(--u) * .48);
-  color: #dbceed;
-  font-size: calc(var(--u) * 1.72);
-}
-
-.a2PickInfo { display: none; }
-
-.a2Pick.isOn {
-  height: calc(var(--u) * 18);
-  border: calc(var(--u) * .35) solid var(--lime);
-  box-shadow: 0 calc(var(--u) * .48) #749704, 0 calc(var(--u) * .84) #100d20, 0 0 calc(var(--u) * 2) #baff161f;
-}
-
-.a2Pick.isOn::before {
-  background:
-    linear-gradient(105deg, transparent 26%, #210c38 61%),
-    linear-gradient(0deg, #170821, transparent 50%);
-}
-
-.a2Pick.isOn::after {
-  content: "✓";
+.a2HeroArt {
   position: absolute;
-  top: 0;
-  right: 0;
-  padding: calc(var(--u) * .2) calc(var(--u) * .75) calc(var(--u) * .45);
-  border-radius: 0 0 0 calc(var(--u) * .65);
-  background: var(--lime);
-  color: #171226;
-  font: 700 calc(var(--u) * 1.65) Arial, sans-serif;
+  left: calc(122 * var(--u));
+  top: calc(10 * var(--u));
+  width: calc(700 * var(--u));
+  aspect-ratio: 1448 / 1086;
 }
-
-.a2Pick.isOn .a2PickArt {
-  top: 0;
-  width: 67%;
-  height: 100%;
-  object-position: left center;
-  filter: none;
-}
-
-.a2Pick.isOn .a2PickSymbol { display: block; }
-.a2Pick.isOn .a2PickCopy { margin-left: 49%; padding-right: calc(var(--u) * .8); }
-.a2Pick.isOn .a2PickName { font-size: calc(var(--u) * 4.3); color: var(--lime); }
-
-.a2Pick.isOn .a2PickInfo {
-  display: block;
-  max-width: calc(var(--u) * 15);
-  margin-top: calc(var(--u) * 1.2);
-  color: #fff7dd;
-  font: calc(var(--u) * 1.57) / 1.2 var(--bold);
-  text-wrap: balance;
-}
-
-.a2Pick:hover:not(:disabled) { filter: brightness(1.16); translate: 0 calc(var(--u) * -.22); }
-.a2Pick:not(.isOn):hover:not(:disabled) { filter: brightness(1.25); }
-.a2Pick:active:not(:disabled) { translate: 0 calc(var(--u) * .2); }
-.a2Pick:disabled { cursor: default; opacity: .5; }
-
-/* ---- Showcase podium ---------------------------------------------------- */
-.a2Showcase { --size: calc(var(--u) * 22); position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-
-.a2Rig {
+.a2Lobby[data-mode="hard"] .a2HeroArt { top: calc(24 * var(--u)); }
+.a2HeroCharacter {
   position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: var(--size);
-  height: var(--size);
-  transform: translate(-50%, -50%);
-}
-
-.a2RigShadow {
-  position: absolute;
-  left: -40%;
-  top: 104%;
-  width: 180%;
-  height: 31%;
-  border-radius: 100%;
-  background: radial-gradient(ellipse, #00cfff88, transparent 65%);
-}
-
-.a2Dish {
-  position: absolute;
-  left: -11%;
-  bottom: -28%;
-  width: 123%;
-  filter: drop-shadow(0 calc(var(--u) * .8) calc(var(--u) * .5) #100824);
-}
-
-.a2Ball {
-  position: absolute;
-  left: 0;
-  bottom: 2%;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 0 calc(var(--u) * 1.4) #ff8a367d);
+  mask: linear-gradient(90deg, transparent 0, #000 9%);
+  filter: drop-shadow(0 0 calc(12 * var(--u)) #12061dcc);
 }
+.a2Held, .a2HeldLink { position: absolute; aspect-ratio: 1; border-radius: 50%; }
+.a2Held::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(circle, var(--m) 0 30%, transparent 70%);
+  opacity: .6;
+}
+.a2HeldLink { pointer-events: auto; }
+.a2Ball { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; rotate: -8deg; }
 
 /* Skins without art fall back to the in-game target face. */
 .gameScreen .a2Lobby .a2BallFace {
   position: absolute;
-  inset: auto 0 2% 0;
+  inset: 0;
   width: 100%;
   height: 100%;
   min-width: 0;
@@ -288,132 +150,262 @@
   animation: none;
 }
 
-.a2Spark {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(var(--u) * .23);
-  height: calc(var(--u) * .6);
-  transform: rotate(32deg);
-  background: #fff3aa;
-  box-shadow:
-    calc(var(--u) * 10) 0 #ffba43, calc(var(--u) * -12) calc(var(--u) * 3) #ffba43,
-    calc(var(--u) * 8) calc(var(--u) * -9) #ffaf45, calc(var(--u) * -8) calc(var(--u) * -9) #ff872a,
-    calc(var(--u) * 6) calc(var(--u) * 6) #ff9c31, calc(var(--u) * -6) calc(var(--u) * 10) #ffdb63,
-    calc(var(--u) * -11) calc(var(--u) * -1) #fff7b0, calc(var(--u) * 11) calc(var(--u) * 3) #ffb542,
-    calc(var(--u) * 3) calc(var(--u) * -12) #ffdc68;
-}
+/* ---- Mode cards -------------------------------------------------------- */
+.a2Pick { position: absolute; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.a2Pick:disabled { cursor: default; opacity: .5; }
 
-.a2SkinName {
-  position: absolute;
-  left: var(--x);
-  bottom: calc(var(--u) * 4.6);
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  padding: calc(var(--u) * .65) calc(var(--u) * 1.2);
-  background: #10051e;
-  color: var(--cream);
-  text-decoration: none;
-  box-shadow: 0 3px var(--glow);
-  border-radius: 5px;
-  margin: 0;
-  transform: translateX(-50%) rotate(-2deg);
-  font: calc(var(--u) * 2.6) / 1 var(--marker);
-  white-space: nowrap;
-  text-shadow: 0 calc(var(--u) * .25) #0b041c;
+.a2Pick:not(.isOn), .a2Goal > summary {
+  width: calc(260 * var(--u));
+  height: calc(164 * var(--u));
+  border: calc(5 * var(--u)) solid var(--ink);
+  border-radius: calc(22 * var(--u));
+  background: linear-gradient(160deg, var(--m), var(--wash) 36%, var(--dark) 82%);
+  box-shadow: 0 calc(18 * var(--u)) calc(34 * var(--u)) #000a, inset 0 0 0 calc(3 * var(--u)) #ffffff4a;
 }
-
-.a2SkinName:hover { background: #431957; }
-.a2SkinName i {
-  margin-left: calc(var(--u) * 1);
-  color: var(--lime);
-  font: normal calc(var(--u) * 1.55) var(--bold);
-  text-transform: uppercase;
-}
-
-.a2Boost {
+.a2Pick:not(.isOn) { z-index: 2; left: calc(22 * var(--u)); }
+.a2Pick.isSide1 { top: calc(90 * var(--u)); rotate: -6deg; }
+.a2Pick.isSide2 { top: calc(306 * var(--u)); rotate: -4deg; }
+.a2PickHead {
   position: absolute;
-  left: var(--x);
-  bottom: calc(var(--u) * 1.6);
-  transform: translateX(-50%);
-  color: #ffda63;
-  font-size: calc(var(--u) * 1.67);
-  white-space: nowrap;
+  left: calc(14 * var(--u));
+  bottom: calc(30 * var(--u));
+  width: calc(158 * var(--u));
+  filter: drop-shadow(0 calc(6 * var(--u)) calc(5 * var(--u)) #0007);
+  transform-origin: 50% 100%;
 }
-
-/* ---- Mode intel: coach, Casual record, Ranked preflight, Practice drills -- */
-.a2IntelStack {
+.a2Pick:not(.isOn) .a2PickCopy {
   position: absolute;
-  z-index: 4;
-  top: calc(var(--u) * 2.4);
-  right: calc(var(--u) * 2.4);
-  width: calc(var(--u) * 21);
+  inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: calc(var(--u) * .8);
+  justify-content: flex-end;
+  gap: calc(4 * var(--u));
+  padding: 0 calc(12 * var(--u)) calc(9 * var(--u));
+  border-radius: calc(17 * var(--u));
+  background: linear-gradient(transparent 46%, var(--dark) 96%);
+}
+.a2Pick:not(.isOn) .a2PickName {
+  font: calc(34 * var(--u)) / 1 var(--bold);
+  text-transform: uppercase;
+  text-shadow: calc(3 * var(--u)) calc(3 * var(--u)) var(--ink), 0 0 calc(6 * var(--u)) var(--ink);
+}
+.a2PickRule { font: max(11px, calc(16 * var(--u))) / 1.1 var(--bold); white-space: nowrap; }
+.a2Pick:not(.isOn) .a2PickRule { font-size: max(11px, calc(15 * var(--u))); }
+.a2Pick:not(.isOn) .a2PickInfo { display: none; }
+.a2Pick:not(.isOn):is(:hover, :focus-visible):not(:disabled) { box-shadow: 0 calc(18 * var(--u)) calc(34 * var(--u)) #000a, inset 0 0 0 calc(4 * var(--u)) var(--lime); }
+.a2Pick:not(:disabled):is(:hover, :focus-visible) .a2PickHead { transform: translateY(calc(-14 * var(--u))) scale(1.12) rotate(-3deg); }
+
+/* The selected mode is the hero's big lettering and its rule. */
+.a2Pick.isOn { z-index: 3; left: calc(276 * var(--u)); top: calc(478 * var(--u)); width: calc(460 * var(--u)); height: calc(212 * var(--u)); cursor: default; }
+.a2Pick.isOn .a2PickCopy { display: block; }
+.a2Pick.isOn .a2PickName {
+  position: relative;
+  display: block;
+  height: calc(112 * var(--u));
+  rotate: -5deg;
+  color: var(--lime);
+  font: calc(var(--name, 112) * var(--u)) / .95 var(--marker);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.a2Pick-practice.isOn { --name: 92; }
+.a2PickInk, .a2PickFill { position: absolute; left: calc(12 * var(--u)); bottom: 0; }
+.a2PickName i { display: inline-block; }
+.a2PickName i[data-letter]::before { content: attr(data-letter); }
+.a2PickInk { color: var(--ink); -webkit-text-stroke: calc(16 * var(--u)) var(--ink); }
+.a2Pick.isOn .a2PickRule, .a2Cap {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(5 * var(--u));
+  border: max(2px, calc(3 * var(--u))) solid #160a22;
+  background: #ffe27a;
+  color: #160a22;
+  font: max(12px, calc(20 * var(--u))) / 1.1 var(--bold);
+  box-shadow: calc(3 * var(--u)) calc(3 * var(--u)) #160a22;
+}
+.a2Pick.isOn .a2PickRule { margin: calc(8 * var(--u)) 0 0 calc(40 * var(--u)); rotate: -1deg; }
+.a2Pick.isOn .a2PickInfo {
+  display: block;
+  margin: calc(8 * var(--u)) 0 0 calc(42 * var(--u));
+  font: max(12px, calc(18 * var(--u))) / 1.1 var(--bold);
+  text-shadow: 0 0 calc(6 * var(--u)) var(--ink), 0 calc(2 * var(--u)) var(--ink);
 }
 
-.a2Intel { position: relative; margin: 0; padding: 0; border: 0; background: none; color: var(--cream); }
-.a2IntelDetails { position: relative; }
+/* ---- Daily goal -------------------------------------------------------- */
+.a2Goal { --m: #ffc94a; --wash: #a8690f; --dark: #3a1d06; position: absolute; z-index: 4; left: calc(22 * var(--u)); top: calc(522 * var(--u)); }
+.a2Goal > summary { position: relative; display: block; rotate: -5deg; list-style: none; cursor: pointer; }
+.a2Goal > summary::-webkit-details-marker { display: none; }
+.a2Goal > summary:hover { box-shadow: 0 calc(18 * var(--u)) calc(34 * var(--u)) #000a, inset 0 0 0 calc(4 * var(--u)) var(--lime); }
+.a2GoalCoin { position: absolute; right: calc(8 * var(--u)); top: calc(-46 * var(--u)); width: calc(96 * var(--u)); rotate: 10deg; filter: drop-shadow(0 calc(6 * var(--u)) calc(5 * var(--u)) #0007); }
+.a2GoalSummary { position: absolute; inset: calc(24 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); display: flex; flex-direction: column; justify-content: space-between; color: #fff; }
+.a2GoalSummary small { padding-right: calc(80 * var(--u)); color: #fff3c4; font: max(11px, calc(17 * var(--u))) / 1.1 var(--bold); text-shadow: 0 1px 3px #3a1d06; }
+.a2GoalSummary b { font: calc(25 * var(--u)) / 1 var(--bold); text-shadow: calc(2 * var(--u)) calc(2 * var(--u)) var(--ink); text-wrap: balance; }
+.a2GoalBar { display: flex; gap: calc(3 * var(--u)); padding-inline: calc(3 * var(--u)); }
+.a2GoalBar i { flex: 1; height: calc(14 * var(--u)); transform: skewX(-14deg); background: #0d0518; }
+.a2GoalBar .isFull { background: linear-gradient(#ffeaa0, #ffb92e); }
+.a2GoalFoot { display: flex; justify-content: space-between; font: max(11px, calc(18 * var(--u))) / 1 var(--bold); }
+.a2GoalFoot em { color: var(--gold); }
 
-.a2IntelChip {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 1);
+.a2GoalPanel { position: absolute; bottom: 0; left: calc(276 * var(--u)); width: max(340px, calc(440 * var(--u))); }
+.gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoals {
   width: 100%;
-  padding: calc(var(--u) * .9) calc(var(--u) * 1.2);
-  border: 0;
-  border-left: calc(var(--u) * .32) solid #62defc;
-  border-radius: calc(var(--u) * .55);
-  background: var(--cs-dots), linear-gradient(110deg, #32154a, #160820);
-  box-shadow: 0 calc(var(--u) * .4) calc(var(--u) * 1) #10042066;
+  padding: 18px 20px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #1d0d35;
+  box-shadow: inset 0 0 0 2px #ffc94a, 0 14px 30px #000b;
+  backdrop-filter: none;
   color: var(--cream);
-  font: inherit;
+  font-size: 15px;
+}
+.gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoalsHeader span { color: var(--cream); font: 22px var(--marker); }
+.gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoals li { border-top-color: #ffffff1f; font-size: 15px; }
+.gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoalProgress { color: #57eaff; }
+.gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoalsNote { font-size: 14px; }
+.gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoalsNote.isBonus { color: var(--gold); }
+
+.a2DuelDraft {
+  position: absolute;
+  z-index: 4;
+  left: calc(22 * var(--u));
+  top: calc(548 * var(--u));
+  display: grid;
+  gap: calc(8 * var(--u));
+  width: calc(250 * var(--u));
+  padding: calc(16 * var(--u));
+  border: calc(4 * var(--u)) solid var(--ink);
+  border-radius: calc(16 * var(--u));
+  background: var(--cream);
+  color: var(--ink);
+  rotate: -4deg;
+  text-decoration: none;
+}
+.a2DuelDraft small { font: max(11px, calc(16 * var(--u))) / 1.15 var(--bold); }
+.a2DuelDraft b { font: calc(24 * var(--u)) / 1 var(--bold); }
+.a2DuelDraft:hover { background: #fff; }
+
+/* ---- Comic panel ------------------------------------------------------- */
+.a2IntelStack { position: absolute; z-index: 5; left: calc(776 * var(--u)); top: calc(32 * var(--u)); width: calc(628 * var(--u)); height: calc(246 * var(--u)); }
+.a2Intel { position: relative; height: 100%; margin: 0; padding: 0; border: 0; background: none; color: #160a22; }
+.a2Panel { position: relative; height: 100%; }
+.a2Panel > * { position: absolute; }
+.a2PanelBack { inset: 0; background: var(--ink); clip-path: polygon(4.5% 0, 100% 0, 95.5% 100%, 0 100%); }
+.a2PanelBack::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #160a2234 1.6px, transparent 2px) 0 0 / 8px 8px, var(--pan);
+  clip-path: polygon(5.4% 2.4%, 98.7% 2.4%, 94.6% 97.6%, 1.3% 97.6%);
+}
+.a2PanelRays {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 0deg at 78% 50%, #fff 0 4deg, transparent 4deg 12deg);
+  mask: radial-gradient(circle at 78% 50%, #000 4%, transparent 60%);
+  clip-path: polygon(5.4% 2.4%, 98.7% 2.4%, 94.6% 97.6%, 1.3% 97.6%);
+  opacity: .5;
+}
+.a2PanelCap { left: calc(44 * var(--u)); top: calc(-12 * var(--u)); rotate: -1deg; z-index: 2; }
+.a2PanelTitle {
+  left: calc(34 * var(--u));
+  top: calc(40 * var(--u));
+  font: min(calc(72 * var(--u)), calc(590 * var(--u) / var(--chars, 7))) / 1 var(--marker);
+  rotate: -3deg;
+  white-space: nowrap;
+}
+.a2PanelLine { left: calc(36 * var(--u)); top: calc(122 * var(--u)); font: max(12px, calc(22 * var(--u))) / 1.1 var(--bold); }
+.a2PanelCrest { right: calc(4 * var(--u)); top: calc(-46 * var(--u)); width: calc(250 * var(--u)); height: calc(250 * var(--u)); rotate: 4deg; --crest-size: calc(250 * var(--u)); filter: drop-shadow(0 calc(8 * var(--u)) 0 #12061d55); }
+.a2PanelCrest img { width: 100%; height: 100%; object-fit: contain; }
+.a2RankBar, .a2PlacementPips { left: calc(34 * var(--u)); top: calc(158 * var(--u)); width: calc(328 * var(--u)); height: calc(24 * var(--u)); }
+.a2RankBar { overflow: hidden; border: max(2px, calc(4 * var(--u))) solid #160a22; border-radius: calc(5 * var(--u)); background: #160a22; }
+.a2RankBar i { display: block; height: 100%; background: #fff; }
+.a2PlacementPips { display: flex; gap: calc(8 * var(--u)); }
+.a2PlacementPips i { flex: 1; border: max(2px, calc(4 * var(--u))) solid #160a22; border-radius: calc(5 * var(--u)); background: #160a2238; }
+.a2PlacementPips .isComplete { background: #fff; }
+.a2RankLabels { left: calc(34 * var(--u)); top: calc(194 * var(--u)); width: calc(328 * var(--u)); display: flex; justify-content: space-between; gap: 8px; font: max(12px, calc(19 * var(--u))) / 1.1 var(--bold); white-space: nowrap; }
+
+.a2Rival { inset: calc(-60 * var(--u)) calc(-36 * var(--u)) 0 0; clip-path: polygon(0 0, 100% 0, 100% 20%, 93.5% 21%, 89.6% 98%, 0 98%); }
+.a2Rival img {
+  position: absolute;
+  left: calc(226 * var(--u));
+  top: calc(30 * var(--u));
+  width: calc(450 * var(--u));
+  transform: scaleX(-1);
+  filter: grayscale(1) brightness(1.05) sepia(1) hue-rotate(145deg) saturate(3.2) opacity(.92);
+}
+.a2Chase { left: calc(34 * var(--u)); top: calc(166 * var(--u)); width: calc(296 * var(--u)); height: calc(16 * var(--u)); border: max(2px, calc(3 * var(--u))) solid #160a22; border-radius: calc(8 * var(--u)); background: #160a22; }
+.a2Chase i { display: block; height: 100%; border-radius: inherit; background: #fff; }
+.a2Chase img { position: absolute; bottom: calc(-10 * var(--u)); width: calc(48 * var(--u)); }
+.a2PanelFoot { left: calc(30 * var(--u)); top: calc(204 * var(--u)); font: max(12px, calc(18 * var(--u))) / 1.1 var(--bold); }
+
+.a2DrillList { inset: calc(38 * var(--u)) calc(38 * var(--u)) calc(20 * var(--u)) calc(30 * var(--u)); display: grid; grid-template-columns: 1fr 1fr; gap: calc(12 * var(--u)); }
+.a2Drill {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(6 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  border: max(2px, calc(3 * var(--u))) solid #160a22;
+  border-radius: calc(8 * var(--u));
+  background: #fffbe6;
+  color: #160a22;
+  transform: skewX(-7deg);
   text-align: left;
   cursor: pointer;
-  list-style: none;
 }
+.a2Drill > * { transform: skewX(7deg); }
+.a2Drill strong { font: calc(23 * var(--u)) / 1 var(--bold); }
+.a2Drill em { margin-left: .5em; padding: .1em .4em; border-radius: 4px; background: var(--ink); color: var(--lime); font-size: .6em; vertical-align: .2em; }
+.a2Drill small { overflow: hidden; font: max(11px, calc(16 * var(--u))) / 1.15 var(--bold); text-overflow: ellipsis; white-space: nowrap; }
+.a2Drill:hover { background: #fff; }
+.a2Drill.isOn { background: #160a22; color: var(--lime); box-shadow: calc(4 * var(--u)) calc(4 * var(--u)) #fff; }
+.a2Drill.isOn em { background: var(--lime); color: var(--ink); }
 
-.a2IntelChip.a2DuelDraft { border-left-color: var(--cs-accent); text-decoration: none; }
-.a2DuelDraft .a2IntelChipText small { color: var(--cs-accent); }
-.a2IntelChip::-webkit-details-marker { display: none; }
-.a2IntelChip:hover { filter: brightness(1.16); }
-.a2Ranked .a2IntelChip { border-left-color: #ffd757; }
-
-.a2IntelChipText { display: grid; gap: calc(var(--u) * .35); min-width: 0; flex: 1; }
-.a2IntelChipText small { color: #75ebff; font-size: calc(var(--u) * 1.3); text-transform: uppercase; letter-spacing: calc(var(--u) * .06); }
-.a2Ranked .a2IntelChipText small { color: #ffdc69; }
-.a2IntelChipText b { font-weight: 400; font-size: calc(var(--u) * 1.6); line-height: 1.15; }
-.a2IntelChipText em { font-style: normal; }
-.a2IntelChipText .isUp { color: #a0f0c1; }
-.a2IntelChipText .isDown { color: #ffb2a5; }
-.a2IntelChipSub { color: #dbceed; font-size: calc(var(--u) * 1.3); }
-.a2IntelCaret { color: #64eaff; font-style: normal; font-size: calc(var(--u) * 2.2); transition: rotate .18s; }
-.a2IntelDetails[open] .a2IntelCaret { rotate: 90deg; }
-
-.a2RankCrest { flex: none; width: calc(var(--u) * 3.6); height: calc(var(--u) * 3.6); display: grid; place-items: center; }
-.a2RankCrest img { width: 100%; height: 100%; object-fit: contain; }
+/* The caption chip that opens the longer readout. */
+.a2PanelMore {
+  position: absolute;
+  z-index: 2;
+  right: calc(26 * var(--u));
+  bottom: calc(-12 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  min-height: 28px;
+  padding: calc(5 * var(--u)) calc(14 * var(--u));
+  border: max(2px, calc(3 * var(--u))) solid #160a22;
+  background: #fffbe6;
+  color: #160a22;
+  font: max(12px, calc(18 * var(--u))) / 1.1 var(--bold);
+  list-style: none;
+  cursor: pointer;
+}
+.a2PanelMore::-webkit-details-marker { display: none; }
+.a2PanelMore:hover { background: #fff; }
+.a2PanelMore i { font-size: 1.3em; line-height: .8; }
+.a2IntelDetails[open] .a2PanelMore i { rotate: 90deg; }
 
 .a2IntelPanel {
   position: absolute;
-  top: calc(100% + var(--u) * .6);
-  right: 0;
-  width: calc(var(--u) * 30);
-  max-height: calc(var(--u) * 34);
+  z-index: 6;
+  top: calc(100% + 26 * var(--u));
+  right: calc(26 * var(--u));
+  width: max(340px, calc(440 * var(--u)));
+  max-height: calc(430 * var(--u));
   overflow: auto;
   display: grid;
-  gap: calc(var(--u) * 1.1);
-  padding: calc(var(--u) * 1.5);
-  border: calc(var(--u) * .15) solid #786592;
-  border-radius: calc(var(--u) * .9);
-  background: #140a24f7;
-  box-shadow: 0 calc(var(--u) * 1.2) calc(var(--u) * 3) #05010cb0;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #1d0d35;
+  box-shadow: inset 0 0 0 2px var(--pan), 0 14px 30px #000b;
   color: #e0d9ef;
-  font: 500 calc(var(--u) * 1.35) / 1.4 Arial, sans-serif;
+  font: 500 15px/1.4 Arial, sans-serif;
 }
-
+.a2IntelPanel p { margin: 0; }
+.a2IntelNote { color: var(--muted); }
 .a2HistoryLink {
   display: flex;
   align-items: center;
@@ -423,396 +415,325 @@
   border-radius: 6px;
   color: var(--cs-accent-ink);
   background: var(--cs-selected);
-  font: 400 max(17px, calc(var(--u) * 1.55))/1.1 var(--bold);
+  font: 400 17px/1.1 var(--bold);
   text-decoration: none;
 }
 .a2HistoryLink:hover { filter: brightness(1.12); }
-.a2IntelPanel p { margin: 0; }
-.a2IntelNote { color: #c1acd9; }
+.a2RankReadouts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+.a2RankReadouts dt { color: var(--muted); font: 14px var(--bold); }
+.a2RankReadouts dd { margin: 4px 0 0; color: var(--cream); font: 17px/1.2 var(--bold); }
+.a2RankReadouts dd small { display: block; color: var(--muted); font-size: .8em; }
+.a2RankReadouts .is-positive { color: #a0f0c1; }
+.a2RankReadouts .is-negative { color: #ffb2a5; }
+.a2WarmupAction { display: grid; gap: 10px; }
+.a2GhostButton { justify-self: start; min-height: 40px; padding: 8px 16px; border: 2px solid var(--pan); border-radius: 8px; background: none; color: var(--cream); font: 17px var(--bold); cursor: pointer; }
+.a2GhostButton:hover { background: #ffffff1a; }
 
-.a2Track {
-  display: block;
-  height: calc(var(--u) * .7);
-  overflow: hidden;
-  border-radius: calc(var(--u) * 1);
-  background: #090514;
-}
-
-.a2Track > span { display: block; height: 100%; background: #57eaff; }
-.a2RankProgress { display: grid; gap: calc(var(--u) * .7); }
-.a2RankProgressText { color: var(--cream); font: calc(var(--u) * 1.5) var(--bold); }
-.a2PlacementPips { display: flex; gap: calc(var(--u) * .4); }
-.a2PlacementPips span { flex: 1; height: calc(var(--u) * .7); border-radius: calc(var(--u) * .3); background: #090514; }
-.a2PlacementPips .isComplete { background: #ffd757; }
-.a2RankReadouts { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1); margin: 0; }
-.a2RankReadouts dt { color: #c1acd9; font: calc(var(--u) * 1.2) var(--bold); text-transform: uppercase; }
-.a2RankReadouts dd { margin: calc(var(--u) * .3) 0 0; color: var(--cream); font: calc(var(--u) * 1.5) / 1.2 var(--bold); }
-.a2RankReadouts dd small { display: block; color: #c1acd9; font-size: .8em; }
-.a2RankReadouts .is-up { color: #a0f0c1; }
-.a2RankReadouts .is-down { color: #ffb2a5; }
-.a2WarmupAction { display: grid; gap: calc(var(--u) * .8); }
-
-.a2GhostButton,
-.a2Drill {
-  border: calc(var(--u) * .15) solid #8059a9;
-  border-radius: calc(var(--u) * .6);
-  background: #221136;
-  color: var(--cream);
-  font: calc(var(--u) * 1.45) var(--bold);
-  cursor: pointer;
-}
-
-.a2GhostButton { justify-self: start; padding: calc(var(--u) * .8) calc(var(--u) * 1.4); }
-.a2GhostButton:hover, .a2Drill:hover { filter: brightness(1.2); }
-.a2DrillList { display: grid; gap: calc(var(--u) * .6); }
-.a2Drill { display: grid; gap: calc(var(--u) * .3); padding: calc(var(--u) * .9) calc(var(--u) * 1.1); text-align: left; }
-.a2Drill span { color: #dbceed; font: 500 calc(var(--u) * 1.25) / 1.3 Arial, sans-serif; }
-.a2Drill small { color: #ffda63; font-size: calc(var(--u) * 1.2); }
-.a2Drill.isOn { border-color: var(--lime); box-shadow: inset 0 0 0 calc(var(--u) * .1) var(--lime); }
-
-.gameScreen .a2Lobby .a2Record .lobbyModeRecordTiles { display: grid; grid-template-columns: 1fr 1fr .8fr; gap: calc(var(--u) * 1); }
-.gameScreen .a2Lobby .a2Record .lobbyModeRecordTiles > span { display: grid; gap: calc(var(--u) * .2); }
-.gameScreen .a2Lobby .a2Record .lobbyModeRecordTiles small { color: #c1acd9; font: calc(var(--u) * 1.2) var(--bold); text-transform: uppercase; }
-.gameScreen .a2Lobby .a2Record .lobbyModeRecordTiles b { color: var(--cream); font: calc(var(--u) * 2.4) / 1.1 var(--marker); }
-.gameScreen .a2Lobby .a2Record .lobbyModeRecordTiles .isBest b { color: #ffda63; }
-.gameScreen .a2Lobby .a2Record .lobbyModeRecordChart { height: calc(var(--u) * 4.5); border-bottom-color: #786592; }
+.gameScreen .a2Lobby .a2Record .lobbyModeRecordTiles { display: grid; grid-template-columns: 1fr 1fr .8fr; gap: 12px; }
+.gameScreen .a2Lobby .a2Record .lobbyModeRecordTiles > span { display: grid; gap: 3px; }
+.gameScreen .a2Lobby .a2Record .lobbyModeRecordTiles small { color: var(--muted); font: 14px var(--bold); }
+.gameScreen .a2Lobby .a2Record .lobbyModeRecordTiles b { color: var(--cream); font: 28px/1.1 var(--marker); }
+.gameScreen .a2Lobby .a2Record .lobbyModeRecordTiles .isBest b { color: var(--gold); }
+.gameScreen .a2Lobby .a2Record .lobbyModeRecordChart { height: 56px; border-bottom-color: #786592; }
 .gameScreen .a2Lobby .a2Record .lobbyModeRecordChart b { background: #57eaff47; }
 .gameScreen .a2Lobby .a2Record .lobbyModeRecordChart b.isLatest { background: #57eaff; }
-.gameScreen .a2Lobby .a2Record .lobbyModeRecordChart b.isBest { background: #ffda63; }
+.gameScreen .a2Lobby .a2Record .lobbyModeRecordChart b.isBest { background: var(--gold); }
 .gameScreen .a2Lobby .a2Record .lobbyModeRecordChart b.isEmpty { background: #3a2a52; }
 
-.a2Coach {
-  display: grid;
-  gap: calc(var(--u) * .6);
-  padding: calc(var(--u) * 1.2) calc(var(--u) * 1.4);
-  border-left: calc(var(--u) * .32) solid var(--lime);
-  border-radius: calc(var(--u) * .55);
-  background: linear-gradient(100deg, #180d2ff5, #24113ad9);
-}
+.a2Coach { display: flex; flex-direction: column; justify-content: center; gap: calc(12 * var(--u)); padding: calc(20 * var(--u)) calc(56 * var(--u)) calc(20 * var(--u)) calc(44 * var(--u)); background: var(--cream); border: calc(5 * var(--u)) solid var(--ink); }
+.a2Coach h2 { margin: 0; color: #160a22; font: calc(40 * var(--u)) / 1 var(--marker); }
+.a2Coach p { margin: 0; color: #3a2450; font: 600 max(13px, calc(19 * var(--u))) / 1.35 Arial, sans-serif; }
 
-.a2Coach small { color: var(--lime); font-size: calc(var(--u) * 1.3); text-transform: uppercase; }
-.a2Coach h2 { margin: 0; font: 400 calc(var(--u) * 2.6) / 1 var(--marker); transform: skew(-9deg); }
-.a2Coach p { margin: 0; color: #e0d9ef; font: 500 calc(var(--u) * 1.4) / 1.4 Arial, sans-serif; }
-
-/* ---- Footer ------------------------------------------------------------ */
-.a2Footer {
-  position: relative;
-  z-index: 3;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 1.7);
-  height: calc(var(--u) * 10.5);
-  padding: 0 calc(var(--u) * 3.6);
-  border-top: calc(var(--u) * .18) solid #735492;
-  background: var(--cs-dots), linear-gradient(#301944, #130c20);
-}
-
-.a2Gear {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 1.7);
-  color: var(--cream);
-  font-size: calc(var(--u) * 1.85);
-  text-decoration: none;
-  transition: filter .18s, translate .18s;
-}
-
-.a2Gear:hover { filter: brightness(1.16); translate: 0 calc(var(--u) * -.22); }
-.a2GearName { display: block; white-space: nowrap; }
-.a2GearName small {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * .6);
-  margin-bottom: calc(var(--u) * .48);
-  color: #c1acd9;
-  font-size: calc(var(--u) * 1.42);
-  letter-spacing: calc(var(--u) * .09);
-  text-transform: uppercase;
-}
-
-.a2GearName > i { margin-left: calc(var(--u) * 1.6); color: #64eaff; font-style: normal; }
-.a2NewBadge { padding: calc(var(--u) * .15) calc(var(--u) * .5); border-radius: calc(var(--u) * .4); background: var(--lime); color: #171226; font-weight: 400; letter-spacing: 0; }
-.a2GearIcons { display: flex; gap: calc(var(--u) * .5); }
-
-.a2GearIcons > * {
-  width: calc(var(--u) * 3.8);
-  height: calc(var(--u) * 3.8);
-  padding: calc(var(--u) * .3);
-  object-fit: contain;
-  border: calc(var(--u) * .16) solid #8059a9;
-  border-radius: calc(var(--u) * .8);
-  background: linear-gradient(#41235c, #120c22);
-}
-
-.a2Goal { position: relative; margin: auto; }
-.a2GoalSpacer { margin: auto; }
-
-.a2Goal > summary {
-  display: block;
-  list-style: none;
-  cursor: pointer;
-  border-radius: calc(var(--u) * .6);
-  transition: filter .18s;
-}
-
-.a2Goal > summary::-webkit-details-marker { display: none; }
-.a2Goal > summary:hover { filter: brightness(1.16); }
-
-.a2GoalSummary { display: flex; align-items: center; gap: calc(var(--u) * 1.4); color: var(--cream); font-size: calc(var(--u) * 1.85); }
-.a2GoalText { display: block; white-space: nowrap; }
-.a2GoalText small { display: block; margin-bottom: calc(var(--u) * .48); color: #c1acd9; font-size: calc(var(--u) * 1.42); letter-spacing: calc(var(--u) * .09); text-transform: uppercase; }
-.a2GoalText b { font-weight: 400; }
-.a2GoalSummary .a2Track { width: calc(var(--u) * 10); flex: none; }
-.a2GoalCount { white-space: nowrap; font-variant-numeric: tabular-nums; }
-
-.a2GoalPanel {
+/* ---- Powers and loadouts ----------------------------------------------- */
+.a2Powers { position: absolute; z-index: 2; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.a2Power {
+  --c: #ffda63;
   position: absolute;
-  bottom: calc(100% + var(--u) * 2.2);
-  left: 50%;
-  width: calc(var(--u) * 36);
-  transform: translateX(-50%);
+  left: calc(790 * var(--u));
+  top: calc(388 * var(--u));
+  width: calc(150 * var(--u));
+  height: calc(200 * var(--u));
+  padding: calc(94 * var(--u)) calc(6 * var(--u)) 0;
+  border: calc(4 * var(--u)) solid var(--ink);
+  border-radius: calc(15 * var(--u));
+  background: linear-gradient(#3e2167, #1d0d35);
+  box-shadow: 0 calc(12 * var(--u)) calc(20 * var(--u)) #0009, inset 0 0 0 calc(2 * var(--u)) var(--c);
+  rotate: -5deg;
+  text-align: center;
 }
-
-.gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoals {
-  width: 100%;
-  padding: calc(var(--u) * 1.6) calc(var(--u) * 1.8);
-  border: calc(var(--u) * .15) solid #786592;
-  border-radius: calc(var(--u) * .9);
-  background: #140a24f7;
-  box-shadow: 0 calc(var(--u) * 1.2) calc(var(--u) * 3) #05010cb0;
-  backdrop-filter: none;
-  color: var(--cream);
-  font-size: calc(var(--u) * 1.4);
+.a2Power:nth-child(2) { left: calc(952 * var(--u)); top: calc(376 * var(--u)); rotate: 0deg; }
+.a2Power:nth-child(3) { left: calc(1114 * var(--u)); rotate: 5deg; }
+.a2Power[data-power="time"] { --c: #7dff9a; }
+.a2Power[data-power="grow"] { --c: #ffb84a; }
+.a2Power[data-power="freeze"] { --c: #6fe6ff; }
+.a2Power[data-power="magnet"] { --c: #ff8be0; }
+.a2Power[data-power="guard"] { --c: #a9b8ff; }
+.a2Power[data-power="second-wind"] { --c: #9dffe0; }
+.a2Power[data-power="steady"] { --c: #c9a6ff; }
+.a2Power[data-power="overclock"] { --c: #ff7a5c; }
+.a2Power[data-power="empty"] { --c: #7a639b; }
+.a2Power img { position: absolute; left: calc(-1 * var(--u)); top: calc(-54 * var(--u)); width: calc(144 * var(--u)); height: auto; }
+.a2Power kbd {
+  position: absolute;
+  left: calc(-15 * var(--u));
+  top: calc(-15 * var(--u));
+  display: grid;
+  place-items: center;
+  width: calc(42 * var(--u));
+  height: calc(42 * var(--u));
+  border: calc(4 * var(--u)) solid var(--ink);
+  border-radius: calc(10 * var(--u));
+  background: var(--c);
+  color: var(--ink);
+  font: calc(22 * var(--u)) / 1 var(--bold);
 }
+.a2Power > :is(b, span, small) { display: block; margin-top: calc(6 * var(--u)); }
+.a2Power b { font: calc(27 * var(--u)) / 1 var(--bold); }
+.a2Power > span { color: var(--c); font: max(11px, calc(17 * var(--u))) / 1.05 var(--bold); }
+.a2Power small { color: var(--muted); font: max(11px, calc(16 * var(--u))) / 1.05 var(--bold); }
 
-.gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoalsHeader span { color: var(--cream); font: calc(var(--u) * 1.9) var(--marker); }
-.gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoals li { border-top-color: #ffffff1f; font-size: calc(var(--u) * 1.35); }
-.gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoalProgress { color: #57eaff; }
-.gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoalsNote { font-size: calc(var(--u) * 1.3); }
-.gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoalsNote.isBonus { color: #ffda63; }
-
-.a2Start {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  flex: none;
+.a2Loadouts { position: absolute; z-index: 2; left: calc(1284 * var(--u)); top: calc(328 * var(--u)); width: calc(128 * var(--u)); }
+.a2LoadoutList { display: grid; gap: calc(10 * var(--u)); }
+.a2Loadout {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: calc(var(--u) * 1.3);
-  width: calc(var(--u) * 29);
-  height: calc(var(--u) * 6.5);
-  padding: 0;
-  border: 0;
-  border-radius: calc(var(--u) * 1);
-  background: linear-gradient(#e0ff48, #bcf800);
-  box-shadow: inset 0 calc(var(--u) * .35) #f5ffa7, 0 calc(var(--u) * .56) #78a300, 0 calc(var(--u) * .95) #0c0618;
-  color: #171120;
-  font: 400 calc(var(--u) * 3.1) / 1 var(--bold);
-  text-transform: uppercase;
-  text-shadow: 0 calc(var(--u) * .13) #f6ff91;
-  transform: skew(-7deg);
+  gap: calc(4 * var(--u));
+  width: 100%;
+  height: calc(76 * var(--u));
+  padding: calc(4 * var(--u));
+  border: max(2px, calc(3 * var(--u))) solid #ffffff30;
+  border-radius: calc(12 * var(--u));
+  background: #12061dc4;
+  color: var(--cream);
+  font: max(11px, calc(17 * var(--u))) / 1 var(--bold);
   cursor: pointer;
-  transition: filter .18s, translate .18s, box-shadow .18s;
 }
+.a2Loadout > span:first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15; }
+.a2Loadout:hover { border-color: #ffffff80; }
+.a2Loadout.isOn { border-color: var(--lime); color: var(--lime); }
+.a2LoadoutIcons { display: flex; }
+.a2LoadoutIcons img { width: calc(36 * var(--u)); height: calc(36 * var(--u)); }
+.a2Gear { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: calc(36 * var(--u)); color: var(--cream); font: max(11px, calc(16 * var(--u))) / 1.1 var(--bold); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.a2Gear:hover { color: #fff; }
+.a2NewBadge { padding: 2px 5px; border-radius: 4px; background: var(--lime); color: var(--ink); font-size: .8em; font-weight: 400; }
 
-.a2Start::before {
-  content: "";
-  border-left: calc(var(--u) * 1.65) solid;
-  border-block: calc(var(--u) * 1.1) solid transparent;
+/* ---- Start ------------------------------------------------------------- */
+.a2Footer { position: absolute; z-index: 3; left: calc(784 * var(--u)); top: calc(638 * var(--u)); width: calc(614 * var(--u)); }
+.a2Start {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: calc(84 * var(--u));
+  padding: 0 calc(20 * var(--u));
+  border: 0;
+  border-radius: calc(12 * var(--u));
+  background: linear-gradient(#e0ff48, #bcf800);
+  box-shadow: inset 0 calc(3 * var(--u)) #f5ffa7, 0 calc(8 * var(--u)) #78a300, 0 calc(16 * var(--u)) calc(22 * var(--u)) #0009;
+  color: #170a26;
+  transform: skewX(-7deg);
+  font: calc(42 * var(--u)) / 1 var(--bold);
+  text-transform: uppercase;
+  cursor: pointer;
 }
-
-.a2Start::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(115deg, transparent 68%, #ffffff42 68% 72%, transparent 72% 74%, #ffffff28 74% 85%, transparent 85%),
-    linear-gradient(#fff4, transparent 50%);
-}
-
-.a2Start:hover:not(:disabled) { filter: brightness(1.16); translate: 0 calc(var(--u) * -.22); }
-.a2Start:active:not(:disabled) { translate: 0 calc(var(--u) * .2); }
+.a2Start > span { display: flex; align-items: center; gap: .45em; transform: skewX(7deg); }
+.a2Start > span::before { content: ""; width: .62em; height: .74em; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.a2Start:hover:not(:disabled) { filter: brightness(1.08); }
+.a2Start:active:not(:disabled) { translate: 0 calc(7 * var(--u)); box-shadow: inset 0 calc(3 * var(--u)) #f5ffa7, 0 1px #78a300; }
 .a2Start:disabled { cursor: default; filter: grayscale(.6) brightness(.8); }
-
-@media (prefers-reduced-motion: no-preference) {
-  .a2PickArt { transition: scale .25s; }
-  .a2Pick:hover .a2PickArt { scale: 1.07; }
-  .a2Pick { transition: height .26s, translate .22s, filter .22s; }
-  .a2Start:hover:not(:disabled) { box-shadow: inset 0 calc(var(--u) * .35) #f5ffa7, 0 calc(var(--u) * .5) #72970d, 0 0 calc(var(--u) * 2) #cbff1460; }
-  .a2Ball { animation: a2Float 4s ease-in-out infinite; }
+.a2Boost {
+  position: absolute;
+  z-index: 1;
+  right: calc(-14 * var(--u));
+  top: calc(-20 * var(--u));
+  padding: calc(6 * var(--u)) calc(14 * var(--u));
+  border-radius: calc(6 * var(--u));
+  background: linear-gradient(#ffe88a, #ffbe2f);
+  box-shadow: 0 calc(3 * var(--u)) #a85f00, 0 calc(6 * var(--u)) calc(12 * var(--u)) #0009;
+  color: #3a1600;
+  font: max(12px, calc(18 * var(--u))) / 1.1 var(--bold);
+  pointer-events: none;
+  transform: rotate(-3deg) skewX(-7deg);
 }
 
-@keyframes a2Float { 50% { translate: 0 -3%; } }
+/* ---- One short entrance per mode or loadout change ---------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .a2PickHead { transition: transform .18s ease-out; }
+  .a2HeroArt { animation: a2HeroIn .34s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+  .a2PickInk i, .a2PickFill i { animation: a2LetterIn .26s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+  .a2PickName i:nth-child(2) { animation-delay: .03s; }
+  .a2PickName i:nth-child(3) { animation-delay: .06s; }
+  .a2PickName i:nth-child(4) { animation-delay: .09s; }
+  .a2PickName i:nth-child(5) { animation-delay: .12s; }
+  .a2PickName i:nth-child(n + 6) { animation-delay: .15s; }
+  .a2Panel { animation: a2PanelIn .3s cubic-bezier(.22, 1, .36, 1) backwards; }
+  .a2Power { animation: a2PowerIn .28s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+  .a2Power:nth-child(2) { animation-delay: .06s; }
+  .a2Power:nth-child(3) { animation-delay: .12s; }
+}
+@keyframes a2HeroIn { from { opacity: 0; transform: translateY(8%) scale(.94); } }
+@keyframes a2LetterIn { from { opacity: 0; transform: translateY(-40%) scale(1.5); } }
+@keyframes a2PanelIn { from { opacity: 0; transform: translateX(10%); } }
+@keyframes a2PowerIn { from { opacity: 0; transform: translateY(30%); } }
 
-/* ---- Phones and narrow portrait screens: stacked layout ------------------ */
+/* ---- Phones and tall tablets: one column -------------------------------- */
 @media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) {
   .gameScreen .a2Lobby,
   .a2Lobby {
-    container-type: normal;
+    container-type: inline-size;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     scroll-padding-bottom: 145px;
   }
-
-  .a2Lobby * { --u: 8px; }
-  .a2Field .a2LobbyTitle {
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    inset: 0 auto auto 0;
-  }
-
-  .a2Field {
-    flex: 1 0 auto;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-evenly;
-    gap: 14px;
-    padding: 12px 16px 16px;
-  }
-
-  .a2Field::before {
-    background:
-      radial-gradient(ellipse 60% 22% at 50% 120px, color-mix(in srgb, var(--glow) 36%, transparent), transparent),
-      linear-gradient(115deg, #6f24c333, transparent 60%);
-  }
-
-  .a2Showcase {
+  /* Inside the panel, powers and hero one unit still scales with the width. */
+  .a2Lobby * { --u: min(100cqw / 660, 1.2px); }
+  .a2Scene { position: fixed; }
+  .a2Stage {
+    --heroH: 230px;
+    --sideH: 84px;
     position: relative;
     inset: auto;
-    order: -1;
-    height: clamp(258px, 100dvh - 690px, 290px);
-    --x: 50%;
-    --y: calc(50% - 35px);
-    --size: 128px;
+    translate: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 12px;
+    width: 100%;
+    max-width: 760px;
+    height: auto;
+    min-height: 100%;
+    margin-inline: auto;
+    padding: 12px 16px 0;
+    grid-template-rows: var(--heroH) auto auto auto auto 1fr;
   }
+  .a2Rail { display: contents; }
+  .a2Showcase { position: relative; inset: auto; grid-area: 1 / 1 / 2 / 3; }
+  .a2Hero { transform: none; }
+  .a2HeroCard, .a2HeroFade { left: 0; top: 34px; width: 100%; height: calc(100% - 34px); rotate: -1deg; border-radius: 16px; }
+  .a2HeroCard { border-width: 4px; }
+  .a2HeroFade { border-width: 5px; background-size: 100% 46%; }
+  .a2HeroClip { inset: -12px -16px 0 0; clip-path: inset(0 0 16px 0); }
+  .a2HeroArt, .a2Lobby[data-mode="hard"] .a2HeroArt { left: auto; right: 4px; top: 0; width: auto; height: calc(100% + 12px); }
 
-  .a2SkinName { bottom: 34px; font-size: 20px; }
-  .a2SkinName i { font-size: 13px; }
-  .a2Boost { bottom: 8px; font-size: 14px; }
+  .a2Pick:not(.isOn) { position: relative; left: auto; top: auto; grid-row: 2; width: 100%; height: var(--sideH); margin-top: 12px; border-width: 4px; border-radius: 14px; }
+  .a2Pick.isSide1 { grid-column: 1; top: auto; rotate: -1.5deg; }
+  .a2Pick.isSide2 { grid-column: 2; top: auto; rotate: 1.5deg; }
+  .a2PickHead { left: auto; right: 2px; bottom: 8px; width: auto; height: calc(var(--sideH) + 6px); }
+  .a2Pick:not(.isOn) .a2PickCopy { padding: 0 9px 7px; gap: 3px; border-radius: 10px; }
+  .a2Pick:not(.isOn) .a2PickName { font-size: 22px; text-shadow: 2px 2px var(--ink), 0 0 5px var(--ink); }
+  .a2Pick:not(.isOn) .a2PickRule { font-size: 12px; white-space: normal; text-shadow: 0 0 4px var(--ink), 0 1px var(--ink); }
 
-  .a2Rail {
-    position: static;
-    width: auto;
-    gap: 10px;
-    transform: skew(-3deg);
-  }
+  .a2Pick.isOn { position: relative; left: auto; top: auto; grid-area: 1 / 1 / 2 / 3; align-self: end; width: 100%; height: auto; min-height: 112px; padding: 0 10px 12px; }
+  .a2Pick.isOn .a2PickName { height: 54px; font-size: 54px; rotate: -4deg; }
+  .a2Pick-practice.isOn .a2PickName { font-size: 46px; }
+  .a2PickInk, .a2PickFill { left: 4px; }
+  .a2PickInk { -webkit-text-stroke-width: 9px; }
+  .a2Pick.isOn .a2PickRule { margin: 8px 0 0; padding: 3px 8px; font-size: 14px; box-shadow: 2px 2px #160a22; }
+  .a2Pick.isOn .a2PickInfo { margin: 7px 0 0; font-size: 14px; }
 
-  .a2Pick { height: 64px; }
-  .a2Pick.isOn { height: 112px; }
-  .a2PickName { font-size: 24px; }
-  .a2Pick.isOn .a2PickName { font-size: 30px; }
-  .a2PickRule { font-size: 13px; }
-  .a2Pick.isOn .a2PickInfo { max-width: none; font-size: 13px; }
-  .a2PickSymbol { width: 26px; height: 26px; }
-  .a2Pick.isOn::after { font-size: 14px; }
+  .a2IntelStack { position: relative; left: auto; top: auto; grid-column: 1 / 3; grid-row: 3; width: 100%; height: auto; margin-top: 6px; }
+  .a2Intel { height: auto; }
+  .a2Panel { height: 150px; }
+  .a2PanelCap { left: max(24px, 5.5%); top: -10px; font-size: 14px; }
+  .a2PanelTitle { left: max(22px, 5.5%); top: 20px; font-size: 46px; }
+  .a2Ranked .a2PanelTitle { top: 24px; font-size: min(46px, calc((100cqw - 215px) / (var(--chars, 7) * .6))); }
+  .a2PanelLine { left: max(24px, 5.5%); top: 70px; font-size: 14px; }
+  .a2PanelCrest { right: 6px; top: -22px; width: 150px; height: 150px; --crest-size: 150px; }
+  .a2RankBar, .a2PlacementPips { left: max(20px, 5%); top: 92px; width: calc(100% - 180px); height: 18px; }
+  .a2PlacementPips { gap: 5px; }
+  .a2RankLabels { left: max(20px, 5%); top: 114px; width: calc(100% - 180px); flex-direction: column; gap: 3px; font-size: 12px; }
+  .a2Rival { inset: -30px 0 0; clip-path: polygon(0 0, 100% 0, 100% 16%, 95.5% 98%, 0 98%); }
+  .a2Rival img { left: auto; right: -46px; top: 6px; width: auto; height: 180px; }
+  .a2Chase { left: max(20px, 5%); top: 98px; width: 46%; height: 13px; }
+  .a2Chase img { width: 32px; bottom: -6px; }
+  .a2PanelFoot { display: none; }
+  .a2DrillList { inset: 18px max(22px, 5%) 12px max(18px, 4%); gap: 7px; }
+  .a2Drill { padding: 0 10px; gap: 4px; }
+  .a2Drill strong { font-size: 15px; }
+  .a2Drill small { font-size: 12px; white-space: normal; }
+  .a2Drill em { display: none; }
+  .a2PanelMore { right: 16px; bottom: auto; top: 126px; min-height: 32px; padding: 4px 10px; font-size: 13px; }
+  .a2IntelPanel { position: static; width: auto; max-height: none; margin-top: 18px; }
+  .a2Coach { padding: 14px 18px; gap: 8px; border-width: 4px; }
+  .a2Coach h2 { font-size: 24px; }
 
-  .a2IntelStack { position: static; width: auto; }
-  .a2IntelChipText small, .a2IntelChipSub { font-size: 12px; }
-  .a2IntelChipText b { font-size: 15px; }
-  .a2IntelCaret { font-size: 20px; }
-  .a2RankCrest { width: 34px; height: 34px; }
+  .a2Powers { position: static; grid-column: 1 / 3; grid-row: 4; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 34px; }
+  .a2Power, .a2Power:nth-child(n) { position: relative; left: auto; top: auto; width: auto; height: auto; min-height: 122px; padding: 52px 4px 8px; border-width: 3px; border-radius: 12px; }
+  .a2Power:nth-child(1) { rotate: -2deg; }
+  .a2Power:nth-child(3) { rotate: 2deg; }
+  .a2Power img { left: 50%; top: -34px; width: 86px; translate: -50%; }
+  .a2Power kbd { display: none; }
+  .a2Power > :is(b, span, small) { margin-top: 4px; }
+  .a2Power b { font-size: 18px; }
+  .a2Power > span, .a2Power small { font-size: 12px; }
 
-  .a2IntelPanel {
-    position: static;
-    width: auto;
-    max-height: none;
-    margin-top: 6px;
-    font-size: 13px;
-  }
+  .a2Loadouts { position: static; grid-column: 1 / 3; grid-row: 5; width: auto; }
+  .a2LoadoutList { grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .a2Loadout { height: 58px; gap: 3px; border-radius: 10px; font-size: 13px; }
+  .a2LoadoutIcons img { width: 26px; height: 26px; }
+  .a2Gear { min-height: 40px; font-size: 14px; }
 
-  .a2RankProgressText, .a2RankReadouts dd { font-size: 14px; }
-  .a2RankReadouts dt, .a2Drill small { font-size: 11px; }
-  .a2GhostButton, .a2Drill { font-size: 14px; }
-  .a2Drill span { font-size: 12px; }
-  .gameScreen .a2Lobby .a2Record .lobbyModeRecordTiles small { font-size: 11px; }
-  .gameScreen .a2Lobby .a2Record .lobbyModeRecordTiles b { font-size: 20px; }
-  .a2Coach small { font-size: 12px; }
-  .a2Coach h2 { font-size: 22px; }
-  .a2Coach p { font-size: 13px; }
+  .a2Goal { position: relative; left: auto; top: auto; grid-column: 1 / 3; grid-row: 6; align-self: start; margin-top: 10px; }
+  .a2Goal > summary { width: 100%; height: 112px; border-width: 4px; border-radius: 14px; rotate: -1deg; }
+  .a2GoalCoin { right: 14px; top: -20px; width: 62px; }
+  .a2GoalSummary { inset: 12px 14px 10px; }
+  .a2GoalSummary small { padding-right: 70px; font-size: 14px; }
+  .a2GoalSummary b { padding-right: 70px; font-size: 20px; }
+  .a2GoalBar i { height: 12px; }
+  .a2GoalFoot { font-size: 14px; }
+  .a2GoalPanel { position: static; width: auto; margin-top: 12px; }
+  .a2DuelDraft { position: static; grid-column: 1 / 3; grid-row: 6; width: auto; padding: 12px 14px; gap: 5px; border-width: 3px; border-radius: 12px; rotate: 0deg; }
+  .a2DuelDraft small { font-size: 13px; }
+  .a2DuelDraft b { font-size: 19px; }
 
   .a2Footer {
     position: sticky;
+    inset: auto;
     bottom: 0;
-    height: auto;
-    margin-top: auto;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    padding: 8px 16px calc(10px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .a2Gear { flex: 1 1 auto; gap: 12px; font-size: 15px; }
-  .a2GearName small, .a2GoalText small { font-size: 11px; }
-  .a2GearName > i { margin-left: 8px; }
-  .a2GearIcons > * { width: 34px; height: 34px; }
-  .a2Goal { order: -1; flex: 1 1 100%; margin: 0; }
-  .a2GoalSpacer { display: none; }
-  .a2GoalSummary { font-size: 14px; gap: 10px; }
-  .a2GoalSummary .a2Track { flex: 1; width: auto; min-width: 48px; }
-  .a2GoalText { min-width: 0; white-space: normal; }
-
-  .a2GoalPanel {
-    position: static;
+    z-index: 7;
+    grid-column: 1 / 3;
+    grid-row: 7;
+    align-self: end;
     width: auto;
-    margin-top: 10px;
-    transform: none;
+    margin-inline: -16px;
+    padding: 16px 16px max(14px, env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, #12061dd9 34%);
   }
-
-  .gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoals { padding: 14px 16px; font-size: 13px; }
-  .gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoalsHeader span { font-size: 17px; }
-  .gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoals li { font-size: 13px; }
-  .gameScreen .a2Lobby .a2GoalPanel .lobbyDailyGoalsNote { font-size: 12px; }
-
-  .a2Start {
-    flex: 1 1 100%;
-    width: 100%;
-    height: 56px;
-    font-size: 24px;
-    transform: skew(-5deg);
-  }
+  .a2Start { height: 54px; border-radius: 10px; font-size: 26px; transform: none; box-shadow: inset 0 3px #f5ffa7, 0 6px #78a300; }
+  .a2Start > span { transform: none; }
+  .a2Boost { right: 10px; top: 4px; padding: 4px 9px; font-size: 13px; }
 }
 
+/* Tall tablets have room for a larger hero. */
 @media (min-width: 600px) and (max-width: 1100px) and (orientation: portrait) and (min-height: 960px) {
-  .a2Rail { gap: 14px; }
-  .a2Pick { height: clamp(72px, 100dvh - 970px, 102px); }
-  .a2Pick.isOn { height: clamp(138px, 100dvh - 920px, 192px); }
-  .a2PickArt, .a2Pick.isOn .a2PickArt { object-position: 12% 24%; }
-  .a2PickName { font-size: 32px; }
-  .a2Pick.isOn .a2PickName { font-size: 42px; }
-  .a2PickRule, .a2Pick.isOn .a2PickInfo { font-size: 18px; }
+  .a2Stage { --heroH: 400px; --sideH: 120px; }
+  .a2Pick.isOn .a2PickName { height: 100px; font-size: 100px; }
+  .a2Pick-practice.isOn .a2PickName { font-size: 90px; }
+  .a2PickInk { -webkit-text-stroke-width: 14px; }
+  .a2HeroClip { clip-path: inset(0 0 26px 0); }
+  .a2Drill strong { font-size: 19px; }
+  .a2Drill small { font-size: 14px; }
 }
 
-@media (max-width: 760px) and (max-height: 950px) {
-  .a2Field { gap: 8px; padding-block: 6px 8px; }
-  .a2Showcase {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 6px;
-    padding-left: 39%;
-    height: clamp(76px, 100dvh - 620px, 170px);
-    --size: clamp(54px, 100dvh - 645px, 96px);
-    --x: 18%;
-    --y: 43%;
-  }
-  .a2Spark { display: none; }
-  .a2SkinName, .a2Boost { position: static; transform: none; white-space: normal; }
-  .a2SkinName { font-size: 18px; display: block; align-self: flex-start; }
-  .a2SkinName i { display: block; margin: 3px 0 0; font-size: 11px; }
-  .a2Boost { line-height: 1.1; font-size: 13px; }
-  .a2Rail { gap: 8px; }
-  .a2Pick { height: clamp(44px, 100dvh - 695px, 64px); }
-  .a2Pick.isOn { height: clamp(90px, 100dvh - 655px, 116px); }
-  .a2PickName { font-size: 20px; }
-  .a2Pick.isOn .a2PickName { font-size: 25px; }
-  .a2Pick.isOn .a2PickInfo { margin-top: 4px; line-height: 1.05; }
-  .a2PickRule { margin-top: 2px; }
-  .a2IntelChip { padding: 5px 9px; }
-  .a2Footer { gap: 6px; }
-  .a2GearIcons > * { width: 28px; height: 28px; }
+/* Short phones keep the panel clear of Start without scrolling. */
+@media (max-width: 760px) and (max-height: 720px) {
+  .a2Stage { --heroH: 168px; --sideH: 58px; gap: 8px 10px; padding-top: 6px; }
+  .a2HeroCard, .a2HeroFade { top: 20px; height: calc(100% - 20px); }
+  .a2Pick:not(.isOn) { margin-top: 8px; }
+  .a2Pick:not(.isOn) .a2PickName { font-size: 20px; }
+  .a2Pick:not(.isOn) .a2PickRule { display: none; }
+  .a2Pick.isOn { min-height: 90px; padding-bottom: 9px; }
+  .a2Pick.isOn .a2PickName { height: 42px; font-size: 42px; }
+  .a2Pick-practice.isOn .a2PickName { font-size: 38px; }
+  .a2Pick.isOn .a2PickInfo { margin-top: 5px; font-size: 12px; }
+  .a2Pick.isOn .a2PickRule { margin-top: 5px; font-size: 13px; }
+  .a2Footer { padding: 10px 16px; }
   .a2Start { height: 46px; font-size: 22px; }
+  .a2Boost { top: -6px; }
+  .a2Drill strong { font-size: 13px; }
+  .a2Drill small { font-size: 11px; }
+  .a2PanelCrest { width: 128px; height: 128px; --crest-size: 128px; top: -12px; }
+  .a2Ranked .a2PanelTitle { font-size: min(46px, calc((100cqw - 195px) / (var(--chars, 7) * .6))); }
 }

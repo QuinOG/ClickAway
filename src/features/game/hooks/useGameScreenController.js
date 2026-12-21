@@ -1723,6 +1723,9 @@ export function useGameScreenController({
       playerBestScore,
       recentRounds: playerRecentRounds,
       activeLoadoutPresentation: previewLoadoutPresentation,
+      loadouts: savedLoadouts,
+      activeLoadoutId,
+      onSelectLoadout: (loadoutId) => onLoadoutStateChange?.({ savedLoadouts, activeLoadoutId: loadoutId }),
       // Nothing pulls a brand-new player away from their first round.
       showArmoryWalkthroughBadge: !isNewPlayer && (
         shouldShowArmoryOnboardingBadge(buildWalkthroughStatus)

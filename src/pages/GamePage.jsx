@@ -1,4 +1,4 @@
-﻿import { AnimatePresence, motion } from "motion/react"
+﻿import { AnimatePresence, useIsPresent, motion } from "motion/react"
 import { useEffect, useLayoutEffect, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 
@@ -20,6 +20,24 @@ const MotionDiv = motion.div
 const stageVariants = {
   hidden: { opacity: 0, transition: { duration: 0.12, ease: [0.4, 0, 1, 1] } },
   visible: { opacity: 1, transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1] } },
+}
+
+// A leaving overlay fades over the arena, so it stops taking clicks at once.
+// Otherwise an early click at the target could follow a lobby link.
+function OverlayStage({ children }) {
+  const isPresent = useIsPresent()
+  return (
+    <MotionDiv
+      className="gameOverlay gameOverlayStage"
+      variants={stageVariants}
+      initial="hidden"
+      animate="visible"
+      exit="hidden"
+      inert={!isPresent}
+    >
+      {children}
+    </MotionDiv>
+  )
 }
 
 export default function GamePage({ onPhaseChange, ...props }) {
@@ -158,18 +176,11 @@ export default function GamePage({ onPhaseChange, ...props }) {
 
       <AnimatePresence initial={false}>
         {activeOverlay ? (
-          <MotionDiv
-            key="overlay-stage"
-            className="gameOverlay gameOverlayStage"
-            variants={stageVariants}
-            initial="hidden"
-            animate="visible"
-            exit="hidden"
-          >
+          <OverlayStage key="overlay-stage">
             <AnimatePresence mode="wait">
               {activeOverlay}
             </AnimatePresence>
-          </MotionDiv>
+          </OverlayStage>
         ) : null}
       </AnimatePresence>
     </div>

@@ -40,7 +40,7 @@ test("A2 ready lobby starts in Casual, switches modes, and starts a Casual round
   await expect(casual).toHaveAttribute("aria-pressed", "true")
   await expectExpanded(casual, practice)
   await expect(page.locator(".a2Ball")).toHaveAttribute("src", "/skins/fireball.png")
-  await expect(page.locator(".a2Dish")).toBeVisible()
+  await expect(page.locator(".a2HeroCharacter")).toBeVisible()
   await expect(page.getByRole("button", { name: "Start Casual" })).toBeVisible()
 
   await practice.click()

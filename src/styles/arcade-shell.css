@@ -171,12 +171,3 @@
   .armoryActions > * { flex: 1; justify-content: center; }
   .appShell .duelPoster .arcadeHeader .duelCta { font-size: 16px; }
 }
-@media (min-width: 761px) and (orientation: landscape), (min-width: 1101px) {
-  .appShell.isAuthenticated .gameScreen .a2Lobby {
-    max-width: calc(var(--page-width) + 2 * var(--page-gutter));
-    margin-inline: auto;
-  }
-  .appShell .a2Lobby .a2Rail { left: calc(var(--page-gutter) + 1.8 * var(--u)); }
-  .appShell .a2Field .a2LobbyTitle { left: var(--page-gutter); }
-  .appShell .a2Footer { padding-inline: var(--page-gutter); }
-}
