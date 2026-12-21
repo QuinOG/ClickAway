@@ -14,6 +14,7 @@ vi.mock("../src/app/useFeedbackPreferences.js", () => ({
 vi.mock("motion/react", () => ({
   AnimatePresence: ({ children }) => children,
   motion: { div: ({ children }) => <div>{children}</div> },
+  useIsPresent: () => true,
 }))
 vi.mock("../src/features/game/components/gameRoundOverlayExports.jsx", () => ({
   ReadyOverlay: ({ onStart }) => <button onClick={() => onStart()}>Start</button>,

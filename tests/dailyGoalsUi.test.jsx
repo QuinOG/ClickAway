@@ -53,12 +53,12 @@ describe("Daily goals in the lobby", () => {
     expect(within(rows[1]).getByText(", 14 of 20")).toBeTruthy()
   })
 
-  test("keeps the reset time with the double-XP note, and the bonus under the showcase", () => {
+  test("keeps the reset time with the double-XP note, and the bonus on Start", () => {
     renderLobby({ dailyBonusAvailable: true })
     const goals = screen.getByRole("region", { name: "Daily goals" })
     expect(within(goals).getByText("New goals in 5h")).toBeTruthy()
     expect(within(goals).getByText("Your first Casual or Ranked round today earns 2× XP.")).toBeTruthy()
-    expect(screen.getByText("2× XP on your first Casual or Ranked round")).toBeTruthy()
+    expect(screen.getByText("2× XP first round")).toBeTruthy()
   })
 
   test("says Practice doesn't count while Practice is selected", async () => {
@@ -70,9 +70,9 @@ describe("Daily goals in the lobby", () => {
     expect(within(goals).getByText("New goals in 5h")).toBeTruthy()
   })
 
-  test("the footer summary names the next unfinished goal", () => {
+  test("the goal card names the next unfinished goal", () => {
     const { container } = renderLobby()
-    expect(container.querySelector(".a2GoalSummary").textContent).toBe("Daily goals 1/3Hit a 20 streak14 / 20")
+    expect(container.querySelector(".a2GoalSummary").textContent).toBe("Daily goal 2 of 3Hit a 20 streak14 / 20+60 coins")
   })
 
   test("an open lobby moves its countdown and drops goals once their day ends", () => {
@@ -89,7 +89,7 @@ describe("Daily goals in the lobby", () => {
   test("without goals from the server the lobby is unchanged", () => {
     renderLobby({ dailyGoals: null, dailyBonusAvailable: true })
     expect(screen.queryByRole("region", { name: "Daily goals" })).toBeNull()
-    expect(screen.getByText("2× XP on your first Casual or Ranked round")).toBeTruthy()
+    expect(screen.getByText("2× XP first round")).toBeTruthy()
   })
 })
 

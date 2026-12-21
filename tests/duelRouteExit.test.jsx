@@ -8,6 +8,7 @@ import { requestRoundStart } from "../src/services/clickAwayHttpApiClient.js"
 vi.mock("motion/react", () => ({
   AnimatePresence: ({ children }) => children,
   motion: { div: ({ children }) => <div>{children}</div> },
+  useIsPresent: () => true,
 }))
 
 vi.mock("../src/services/clickAwayHttpApiClient.js", () => ({

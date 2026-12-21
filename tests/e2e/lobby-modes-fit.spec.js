@@ -1,6 +1,8 @@
 // Every mode's lobby fits phones and tablets: its extra panel (Casual record,
-// Ranked status, Practice lab) sits in the content column at full width, and
-// the panel, daily goals line, double-XP note and Start don't overlap.
+// Ranked status, Practice drills) sits in the content column at full width. Start
+// stays pinned above the dock, so once scrolled to the end the panel, power-ups,
+// loadouts, daily goal and Start don't overlap. The double-XP tag hangs on
+// Start's top edge without covering its label.
 // Ranked's panel used to be squeezed into the empty stage column and Practice's
 // drawer to a 2px-tall row, hiding the drills.
 import { expect, test } from "@playwright/test"
@@ -18,6 +20,9 @@ for (const [width, height] of [[390, 844], [360, 640], [820, 1180]]) {
       await page.locator(".a2Pick", { hasText: mode }).first().click()
       await expect(page.locator(PANEL_BY_MODE[mode])).toBeVisible()
 
+      await page.locator(".a2Goal").evaluate((element) => {
+        for (let node = element.parentElement; node; node = node.parentElement) node.scrollTop = node.scrollHeight
+      })
       const layout = await page.evaluate((panelSelector) => {
         const box = (selector) => {
           const element = document.querySelector(selector)
@@ -29,12 +34,16 @@ for (const [width, height] of [[390, 844], [360, 640], [820, 1180]]) {
         return {
           panel: box(panelSelector),
           start: box(".a2Start"),
-          stack: [box(".a2Boost"), box(panelSelector), box(".a2Goal"), box(".a2Start")].filter(Boolean),
+          stack: [box(panelSelector), box(".a2Powers"), box(".a2Loadouts"), box(".a2Goal"), box(".a2Start")],
+          boost: box(".a2Boost"),
+          startLabel: box(".a2Start span"),
           pageWidth: document.documentElement.scrollWidth,
         }
       }, PANEL_BY_MODE[mode])
 
       expect(layout.pageWidth).toBeLessThanOrEqual(width)
+      expect(layout.stack.every(Boolean)).toBe(true)
+      if (mode !== "Practice") expect(layout.boost.bottom).toBeLessThanOrEqual(layout.startLabel.top + 1)
       const panel = layout.panel
       expect(panel.width).toBeGreaterThanOrEqual(layout.start.width - 4)
       expect(Math.abs(panel.left - layout.start.left)).toBeLessThanOrEqual(4)
