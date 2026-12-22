@@ -34,6 +34,7 @@
 /* Shared shell: top rail, mobile dock, More sheet, player card, settings. */
 @import "./console-shell.css";
 @import "./arcade-shell.css";
+@import "./stadium.css";
 
 /*
  * Fontsource variable packages expose `* Variable` family names. These aliases

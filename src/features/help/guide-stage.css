@@ -35,7 +35,7 @@
   background: radial-gradient(circle, #0009 2.2px, transparent 2.8px) 0 0 / 11px 11px;
   mask: linear-gradient(to top left, #000, transparent 55%);
 }
-.guideHead { position: relative; z-index: 3; padding: var(--page-gutter) max(var(--page-gutter), (100% - 1560px) / 2) 0; pointer-events: none; }
+.guideHead { position: relative; z-index: 3; padding: var(--page-gutter) max(var(--page-gutter), (100% - var(--page-width)) / 2) 0; pointer-events: none; }
 .guideHead .arcadeHeader { padding-bottom: 0; }
 
 /* ---- Coach and target ---- */

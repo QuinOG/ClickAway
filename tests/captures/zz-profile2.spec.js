@@ -57,7 +57,7 @@ for (const width of [1440,390,320]) {
    await gotoRoute(page,{path:'/profile',heading:'Vector'})
    await shot(page,`${width}-new-player`)
    await expect(page.getByRole('heading',{name:'Attributes'})).toBeVisible()
-   for (const [name,selector] of [['attributes','.profileAttributes'],['form','.profileFormPanel'],['achievements','.profileAchievementsSection']]) {
+   for (const [name,selector] of [['attributes','.profilePennants'],['form','.profileBoard'],['achievements','.profileAchievementsSection']]) {
      await page.locator(selector).scrollIntoViewIfNeeded()
      await shot(page,`${width}-new-player-${name}`)
    }

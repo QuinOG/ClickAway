@@ -137,7 +137,8 @@ describe("Shop poster actions", () => {
     const user = userEvent.setup()
     const fireball = { ...baseItem, id: "skin_fireball", name: "Fireball", imageSrc: "/skins/fireball.png" }
     const { container } = renderHero({ selectedItem: fireball })
-    expect(container.querySelector(".stickerScene.isPoster img").getAttribute("src")).toBe("/art/shop/fireball-poster.webp")
+    expect(container.querySelector(".stickerScene.isPoster .rackBody").getAttribute("src")).toBe("/art/shop/hero/fireball.webp")
+    expect(container.querySelector(".rackHit img").getAttribute("src")).toBe("/art/shop/hero/flame.webp")
     expect(screen.queryByRole("button", { name: "Hit preview target" })).toBeNull()
 
     await user.click(screen.getByRole("button", { name: "Try it" }))

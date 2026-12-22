@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   height: max(690px, 100dvh - 65px);
-  padding: var(--page-gutter) max(var(--page-gutter), (100% - 1560px) / 2) 0;
+  padding: var(--page-gutter) max(var(--page-gutter), (100% - var(--page-width)) / 2) 0;
   overflow: clip;
   font: 400 16px/1.1 var(--bold);
 }

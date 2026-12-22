@@ -7,6 +7,7 @@ const ladder = AUTHENTICATED_ROUTES.find((route) => route.id === "ladder")
 for (const width of [320, 390]) {
   test(`Ladder controls fit and work at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
+    await page.emulateMedia({ reducedMotion: "reduce" }) // measure cards at rest, not mid pop-in
     await installApiMocks(page)
     await gotoRoute(page, ladder)
 

@@ -23,21 +23,40 @@ const FILTERS = [
 ]
 const DUEL_DRAFT_STORAGE_KEY = "clickaway.duel-composer-draft"
 
-// Challenges carry only usernames, so a rival's art follows the same name rule
-// as their pilot portrait. Each pilot gets the Shop poster that matches it.
-const PILOT_POSTERS = {
-  helmet: "/art/shop/earth-poster.webp",
-  goggles: "/art/shop/melon-poster.webp",
-  hood: "/art/shop/neon-poster.webp",
-  headset: "/art/shop/cd-poster.webp",
-}
-const GENERIC_RIVAL_POSTER = "/art/shop/button-poster.webp"
-const RACCOON_ART = { portraitSrc: "/skins/racoon.png", posterSrc: "/art/duels/rook.webp" }
+// Challenges only include a username. Keep demo pilots consistent with the
+// Ladder and give other rivals stable illustrations across filters and reloads.
+const PILOT_ART = { helmet: "earth", goggles: "melon", hood: "neon", headset: "cd", knight: "button" }
+const RIVAL_ART = ["disco", "bubble", "melon", "neon", "donut", "cd", "earth", "coin", "poolball"]
 
 function getRivalArt(name) {
-  if (/rook|rac+oon/i.test(String(name))) return RACCOON_ART
+  if (/rook|rac+oon/i.test(name)) return { portraitSrc: "/skins/racoon.png", posterSrc: "/art/duels/rook.webp" }
   const key = getDefaultPilotPortraitKey(name)
-  return { portraitSrc: getPilotPortraitSrc(key), posterSrc: PILOT_POSTERS[key] ?? GENERIC_RIVAL_POSTER }
+  const hash = Array.from(name.toLowerCase()).reduce((value, char) => (value * 31 + char.codePointAt(0)) >>> 0, 0)
+  const hero = key === "knight" && name.toLowerCase() !== "prism" ? RIVAL_ART[hash % RIVAL_ART.length] : PILOT_ART[key]
+  return { hero, portraitSrc: getPilotPortraitSrc(key), posterSrc: `/art/shop/${hero}-poster.webp` }
+}
+
+function Rooftop() {
+  return (
+    <div className="duelSky" aria-hidden="true">
+      {[0, 1].map(layer => (
+        <div className="duelSkyline" key={layer}>
+          {Array.from({ length: 19 }, (_, index) => (
+            <i key={index} style={{ height: `${25 + ((index + 3) * (layer ? 83 : 123)) % 27}%` }} />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function DuelActor({ hero }) {
+  return (
+    <div className="duelActor" aria-hidden="true">
+      <img src={`/art/shop/hero/${hero}.webp`} alt="" draggable="false" />
+      <img src={`/skins/${hero === "neon" ? "neoncircle" : hero}.png`} alt="" draggable="false" />
+    </div>
+  )
 }
 
 function isSameUserId(a, b) {
@@ -96,7 +115,7 @@ function describeDuel(challenge, currentUserId) {
   }
   if (status === "pending") {
     return isIncoming
-      ? { ...base, state: "Incoming", isLive: true, note: [challenge.message ? `“${challenge.message}”` : `${rival} wants you to beat this run.`, challenge.modeId === "hard" ? "Racing affects placements or RR. You win ties." : ""].filter(Boolean).join(" ") }
+      ? { ...base, state: "Incoming", isLive: true, note: [challenge.message ? "" : `${rival} wants you to beat this run.`, challenge.modeId === "hard" ? "Racing affects placements or RR. You win ties." : ""].filter(Boolean).join(" ") }
       : { ...base, state: "Sent", note: `Waiting for ${rival} to race your run.` }
   }
   if (status === "accepted") {
@@ -111,32 +130,47 @@ function describeDuel(challenge, currentUserId) {
 }
 
 function DuelHero({ challenge, duel, hasDuplicateRival = false, isResponding, respondError, onRespond, onRaceGhost, onChallengeAgain, heroState }) {
-  const art = duel ? getRivalArt(duel.rival) : { posterSrc: GENERIC_RIVAL_POSTER }
+  const art = duel ? getRivalArt(duel.rival) : null
   const canRespond = duel?.isIncoming && challenge.status === "pending"
   const canRace = duel?.isIncoming && challenge.status === "accepted"
 
   return (
     <section className="duelHero" id="duel-hero" aria-labelledby="duel-hero-title" aria-live="polite">
-      <div className="duelHeroPaint" style={{ "--art": `url("${art.posterSrc}")` }} aria-hidden="true" />
-      {duel ? (
-        <span className="duelHeroFlag">
-          {duel.state} / {duel.mode}{hasDuplicateRival ? ` / #${challenge.id}` : ""}
-        </span>
-      ) : null}
+      <div className="duelPair" key={challenge?.id} data-result={duel?.state}>
+        <div className="duelPrint">
+          {art ? (
+            <div className="duelHeroPaint" style={{ "--art": `url("${art.posterSrc}")` }} aria-hidden="true">
+              {art.hero ? <DuelActor hero={art.hero} /> : null}
+            </div>
+          ) : <DuelActor hero="disco" />}
+          <h2 id="duel-hero-title" title={duel?.rival}>{duel?.rival ?? heroState.title}</h2>
+        </div>
+        <div className="duelPrint duelMine">
+          <DuelActor hero="button" />
+          <b>You</b>
+          {duel && <span className="duelStamp" key={duel.state}>{duel.state === "Ready" ? "Accepted" : duel.state}</span>}
+        </div>
+        <span className="duelVs" aria-hidden="true">VS</span>
+        {challenge?.message && <span className="duelBubble">{challenge.message}</span>}
+      </div>
       <div className="duelHeroInfo">
         {duel ? (
           <>
-            <h2 id="duel-hero-title">{duel.rival}</h2>
-            {hasDuplicateRival ? (
-              <p className="duelHeroMeta">
-                {duel.isIncoming ? "Incoming" : "Sent"} duel #{challenge.id} · {formatTimestamp(challenge.createdAt)}
+            <div className="duelDetails">
+              {duel.rival.length > 11 && <p>{duel.rival}</p>}
+              <span className="duelHeroFlag">
+                {duel.state} / {duel.mode}{hasDuplicateRival ? ` / #${challenge.id}` : ""}
+              </span>
+              {hasDuplicateRival ? (
+                <p className="duelHeroMeta">
+                  {duel.isIncoming ? "Incoming" : "Sent"} duel #{challenge.id} · {formatTimestamp(challenge.createdAt)}
+                </p>
+              ) : null}
+              <p className="duelHeroScore">
+                <strong>{duel.score}</strong> {duel.scoreLabel}
               </p>
-            ) : null}
-            <p className="duelHeroScore">
-              <strong>{duel.score}</strong>
-              <span>{duel.scoreLabel}</span>
-            </p>
-            {duel.note ? <p className="duelHeroNote">{duel.note}</p> : null}
+              {duel.note ? <p className="duelHeroNote">{duel.note}</p> : null}
+            </div>
             <div className="duelActions">
               {canRespond ? (
                 <>
@@ -170,10 +204,7 @@ function DuelHero({ challenge, duel, hasDuplicateRival = false, isResponding, re
             {respondError ? <p className="duelError" role="alert">{respondError}</p> : null}
           </>
         ) : (
-          <>
-            <h2 id="duel-hero-title">{heroState.title}</h2>
-            <p className="duelHeroNote">{heroState.note}</p>
-          </>
+          <p className="duelHeroNote">{heroState.note}</p>
         )}
       </div>
     </section>
@@ -348,6 +379,17 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
   }, [visibleChallenges, currentUserId])
   // The poster shows the picked duel, or the first one on the current tab.
   const selectedChallenge = visibleChallenges.find((challenge) => challenge.id === selectedId) ?? visibleChallenges[0] ?? null
+  const selectedCard = useRef(null)
+  const activeId = selectedChallenge?.id
+  useEffect(() => {
+    const card = selectedCard.current
+    const line = card?.closest(".duelRows")
+    if (line && line.scrollWidth > line.clientWidth) {
+      const { left, width } = card.getBoundingClientRect()
+      line.scrollLeft += left + width / 2 - line.getBoundingClientRect().left - line.clientWidth / 2
+    }
+  }, [activeId, filter])
+
   const selectedDuel = selectedChallenge ? describeDuel(selectedChallenge, currentUserId) : null
   const selectedHasDuplicateRival = Boolean(
     selectedDuel && (rivalCounts.get(selectedDuel.rival.toLowerCase()) || 0) > 1
@@ -437,7 +479,7 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
     signalAction(source, { state: "pending", silent: true })
 
     try {
-      await sendChallenge({
+      const sent = await sendChallenge({
         opponentUsername,
         replayId: Number(sendForm.replayId),
         message: sendForm.message.trim(),
@@ -458,7 +500,7 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
       })
       setIsComposerOpen(false)
       setFilter("outgoing")
-      setSelectedId(null)
+      setSelectedId(sent?.challenge?.id ?? null)
       await loadChallenges()
     } catch (error) {
       setSendError(error?.message || "Unable to send challenge.")
@@ -486,57 +528,45 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
         <button type="button" className="duelCta" onClick={() => openComposer("")}>
           <Plus weight="bold" aria-hidden="true" /> New duel
         </button>
+        <div className="duelTabs" role="tablist" aria-label="Challenge filters">
+          {FILTERS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              role="tab"
+              id={`duel-filter-${option.id}`}
+              aria-controls="duel-inbox-panel"
+              aria-selected={filter === option.id}
+              tabIndex={filter === option.id ? 0 : -1}
+              className={filter === option.id ? "isActive" : ""}
+              onKeyDown={(event) => {
+                const index = FILTERS.findIndex((item) => item.id === option.id)
+                const nextIndex = event.key === "ArrowRight" ? (index + 1) % FILTERS.length
+                  : event.key === "ArrowLeft" ? (index - 1 + FILTERS.length) % FILTERS.length
+                    : event.key === "Home" ? 0
+                      : event.key === "End" ? FILTERS.length - 1 : null
+                if (nextIndex === null) return
+                event.preventDefault()
+                const nextTab = document.getElementById(`duel-filter-${FILTERS[nextIndex].id}`)
+                nextTab?.focus()
+                nextTab?.click()
+              }}
+              onClick={(event) => {
+                setFilter(option.id)
+                signalAction(event.currentTarget, {
+                  eventName: FEEDBACK_EVENTS.FILTER,
+                  eventId: `duel-filter-${option.id}`,
+                })
+              }}
+            >
+              {option.id === "incoming" && pendingIncomingCount > 0 ? `Incoming · ${pendingIncomingCount}` : option.label}
+            </button>
+          ))}
+        </div>
       </PageHeader>
       <div className="duelPosterMain">
-        <DuelHero
-          challenge={selectedChallenge}
-          duel={selectedDuel}
-          hasDuplicateRival={selectedHasDuplicateRival}
-          heroState={heroState}
-          isResponding={selectedChallenge ? respondingChallengeIds.has(selectedChallenge.id) : false}
-          respondError={activeRespondError}
-          onRespond={handleRespond}
-          onRaceGhost={handleRaceGhost}
-          onChallengeAgain={openComposer}
-        />
-
+        <Rooftop />
         <section className="duelRoster" aria-labelledby="duel-title">
-          <div className="duelTabs" role="tablist" aria-label="Challenge filters">
-            {FILTERS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                role="tab"
-                id={`duel-filter-${option.id}`}
-                aria-controls="duel-inbox-panel"
-                aria-selected={filter === option.id}
-                tabIndex={filter === option.id ? 0 : -1}
-                className={filter === option.id ? "isActive" : ""}
-                onKeyDown={(event) => {
-                  const index = FILTERS.findIndex((item) => item.id === option.id)
-                  const nextIndex = event.key === "ArrowRight" ? (index + 1) % FILTERS.length
-                    : event.key === "ArrowLeft" ? (index - 1 + FILTERS.length) % FILTERS.length
-                      : event.key === "Home" ? 0
-                        : event.key === "End" ? FILTERS.length - 1 : null
-                  if (nextIndex === null) return
-                  event.preventDefault()
-                  const nextTab = document.getElementById(`duel-filter-${FILTERS[nextIndex].id}`)
-                  nextTab?.focus()
-                  nextTab?.click()
-                }}
-                onClick={(event) => {
-                  setFilter(option.id)
-                  signalAction(event.currentTarget, {
-                    eventName: FEEDBACK_EVENTS.FILTER,
-                    eventId: `duel-filter-${option.id}`,
-                  })
-                }}
-              >
-                {option.id === "incoming" && pendingIncomingCount > 0 ? `Incoming · ${pendingIncomingCount}` : option.label}
-              </button>
-            ))}
-          </div>
-
           <div id="duel-inbox-panel" role="tabpanel" aria-labelledby={`duel-filter-${filter}`}>
             {sendSuccess ? (
               <p className="duelSuccess" role="status">
@@ -580,9 +610,10 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
             ) : null}
 
             {visibleChallenges.length > 0 ? (
-              <ul className="duelRows" aria-label="Duels">
+              <ul key={filter} className="duelRows" aria-label="Duels">
                 {visibleChallenges.map((challenge) => {
                   const duel = describeDuel(challenge, currentUserId)
+                  const art = getRivalArt(duel.rival)
                   const isSelected = challenge.id === selectedChallenge?.id
                   const hasDuplicateRival = (rivalCounts.get(duel.rival.toLowerCase()) || 0) > 1
                   const rowMetaParts = [duel.mode]
@@ -598,12 +629,18 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
                         type="button"
                         className={`duelRow${isSelected ? " isSelected" : ""}`}
                         data-status={challenge.status}
+                        ref={isSelected ? selectedCard : null}
                         aria-pressed={isSelected}
                         aria-controls="duel-hero"
+                        title={`${duel.rival} · ${rowMetaParts.join(" · ")} · ${duel.score}`}
                         onClick={() => setSelectedId(challenge.id)}
                       >
-                        <img src={getRivalArt(duel.rival).portraitSrc} alt="" width="96" height="96" decoding="async" draggable="false" />
-                        <span>
+                        <span className="duelThumbnail">
+                          <img src={art.portraitSrc} alt="" width="96" height="96" decoding="async" draggable="false" />
+                          <img src={art.posterSrc} alt="" draggable="false" />
+                          {hasDuplicateRival && <span aria-hidden="true" className="duelNumber">{challenge.id}</span>}
+                        </span>
+                        <span className="duelRowName">
                           <b>{duel.rival}</b>
                           <small>{rowMetaParts.join(" · ")}</small>
                         </span>
@@ -619,6 +656,17 @@ export default function ChallengesPage({ currentUserId = "", currentUsername = "
             ) : null}
           </div>
         </section>
+        <DuelHero
+          challenge={selectedChallenge}
+          duel={selectedDuel}
+          hasDuplicateRival={selectedHasDuplicateRival}
+          heroState={heroState}
+          isResponding={selectedChallenge ? respondingChallengeIds.has(selectedChallenge.id) : false}
+          respondError={activeRespondError}
+          onRespond={handleRespond}
+          onRaceGhost={handleRaceGhost}
+          onChallengeAgain={openComposer}
+        />
       </div>
 
       <Link className="duelAlt" to="/support">Report or mute duels</Link>

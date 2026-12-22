@@ -201,7 +201,7 @@ export default function Layout({
         {currentRoute ? `${currentRoute.label} page` : "Page changed"}
       </div>
 
-      <main key={pathname} className={mainClassName}>
+      <main key={pathname} className={mainClassName} data-scene={isLiveRound ? undefined : currentRoute?.scene?.tone}>
         <RouteSceneBackdrop route={currentRoute} isLiveRound={isLiveRound} />
         <Suspense
           fallback={(

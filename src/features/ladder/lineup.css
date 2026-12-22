@@ -1,0 +1,130 @@
+.lineup, .luDialog {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--lm-milk);
+  background: radial-gradient(ellipse at 18% 56%, #ff9167, #bf164b 43%, #39092f);
+  border-radius: 1.3cqw;
+  text-align: center;
+  font: italic 1.55cqw/1 var(--lm-bold);
+}
+.lineup { height: 46cqw; margin: .6cqw 0 2cqw; }
+:is(.lineup,.luDialog)::before, :is(.lineup,.luDialog)::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse at 80% 56%, #43efff, #1268cc 43%, #151351);
+  clip-path: polygon(55% 0,100% 0,100% 100%,45% 100%);
+}
+:is(.lineup,.luDialog)::after {
+  clip-path: none;
+  background: radial-gradient(#14072a33 1px,transparent 1.4px) 0 0/5px 5px,
+    repeating-conic-gradient(at 50% 63%,#fff2 0deg 4deg,transparent 4deg 12deg) 0 0/50% 100%;
+}
+.lineup button { border: none; background: none; padding: 0; cursor: pointer; }
+.luStrip {
+  position: relative; z-index: 3; display: flex; align-items: center; justify-content: center;
+  gap: .8cqw; height: 12cqw; touch-action: pan-y; user-select: none;
+}
+.lineup .luStrip > button:not(.luCard) { font-size: max(28px,3cqw); }
+.luStrip button {
+  background: #221037; border: .22cqw solid #120521; border-radius: .8cqw;
+  box-shadow: 0 .35cqw #10051c; width: 3.8cqw; height: 5cqw; font-size: 3.8cqw;
+}
+.luStrip button:disabled { opacity: .5; cursor: default; }
+.luStrip .luCard {
+  position: relative; width: 9cqw; height: 8cqw; rotate: var(--tilt); font-size: 1.45cqw;
+  background: linear-gradient(#7848ad,#291041); transition: scale .24s, rotate .24s, translate .24s;
+}
+.luCard img { width: 77%; height: 82%; object-fit: contain; display: block; margin: -5% auto 0; }
+.luCard span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.luCard small { position: absolute; left: 0; top: 0; background: #19072d; color: white; border-radius: .35em; padding: .2em; }
+.luCard:hover { translate: 0 -5%; }
+.luStrip .luCard[aria-pressed=true] {
+  z-index: 2; background: linear-gradient(#fff7dc,#ffbf33); color: var(--lm-ink);
+  rotate: 0deg; scale: 1.1; box-shadow: 0 0 0 .24cqw var(--lm-lime),0 .65cqw #160521;
+}
+.luFighter { position: absolute; width: 47%; left: -6%; top: 21%; pointer-events: none; }
+.luRight { left: auto; right: 0; }
+.luFighter.luRight { right: -6%; }
+.luFighter > img { width: 100%; aspect-ratio: 4/3; object-fit: contain; filter: drop-shadow(0 .6cqw .4cqw #15052688); }
+.luRight > img { scale: -1 1; }
+.luHeld {
+  position: absolute; top: 22%; right: 12%; width: 25%; font: 3.25cqw/1 var(--lm-marker);
+  white-space: nowrap; text-shadow: 0 .3cqw var(--lm-ink); -webkit-text-stroke: .6cqw var(--lm-ink); paint-order: stroke fill;
+}
+.luRight .luHeld { left: 12%; }
+.luHeld img { display: block; margin: 0 auto; width: 83%; aspect-ratio: 1; object-fit: contain; }
+.luStats { position: absolute; top: 14cqw; width: 30%; left: 35%; }
+.luStats strong,.luDialog strong {
+  display: block; font: 6cqw/1 var(--lm-marker); color: #ffea78; rotate: -7deg;
+  -webkit-text-stroke: .9cqw var(--lm-ink); paint-order: stroke fill; text-shadow: 0 .5cqw var(--lm-ink); margin-bottom: 2cqw;
+}
+.luStats button {
+  display: grid; width: 100%; grid-template-columns: 1fr 1.1fr 1fr; align-items: stretch;
+  background: #170829ed; transform: skew(-6deg); margin: .32cqw 0; border-radius: .5cqw;
+  color: var(--tone); font-size: 1.4cqw; overflow: hidden;
+}
+.luStats button > * { padding: .8cqw 0; }
+.luStats b { color: #ccbadd; font-weight: normal; }
+.luStats .luWin { background: color-mix(in srgb,var(--tone) 40%,transparent); color: white; }
+.luStats button:hover, .luStats [aria-pressed=true] { box-shadow: 0 0 0 .2cqw var(--tone); }
+.luStats [aria-pressed=true] span { color: var(--lm-ink); background: var(--tone); }
+.luPlate {
+  position: absolute; bottom: 0; width: 32%; height: 12cqw; background: linear-gradient(#2c124bf5,#10051e);
+  border-top: .35cqw solid #130725; padding: 0 2cqw; text-align: left; border-top-right-radius: 2cqw;
+}
+.luPlate.luRight { text-align: right; border-radius: 2cqw 0 0; }
+.luPlate h2 {
+  font: 3cqw/1.3 var(--lm-marker); margin: -2cqw 0 .55cqw; color: var(--lm-lime);
+  -webkit-text-stroke: .5cqw #120521; paint-order: stroke fill;
+  text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
+}
+.luRight h2 { color: white; }
+.luPlate p { font-size: 1.35cqw; }
+.luMeter { background: #10051e; height: .7cqw; margin-top: .6cqw; }
+.luMeter i { display: block; height: 100%; background: var(--lm-lime); }
+.lineup .ladderMixCta {
+  background: linear-gradient(#ebff86,#bdf500); padding: .8cqw 1cqw; font-size: 1.9cqw;
+  min-height: 38px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.luPlate .ladderMixCta { position: absolute; bottom: 1.2cqw; left: 7%; width: 86%; }
+.luRight .ladderMixCta { background: linear-gradient(#a8ecff,#339aff); box-shadow: 0 .35cqw #1359ac; }
+.luDialog { margin: auto; width: min(96vw,1220px); border: none; padding: 10cqw 0 3cqw; }
+.luDialog::backdrop { background: #0d011ae6; }
+.luDialog .luHeld { display: none; }
+.luDialog .luFighter { top: 0; z-index: -1; }
+.luDialog strong { font-size: 11cqw; }
+.lineup .luDialog p { margin: 1em auto; width: fit-content; max-width: 90%; overflow-wrap: anywhere; background: #130725; padding: .4em; }
+.luDialog button { display: block; margin: 1em auto 0; padding: .5em; background: #130725; }
+@media (prefers-reduced-motion: no-preference) {
+  .luFighter { animation: luEnter .38s cubic-bezier(.2,1.35,.4,1); }
+  .luRight.luFighter { --from: 55%; }
+  .luHeld,.luDialog strong,.luMeter i { animation: luPop .38s .12s backwards cubic-bezier(.2,1.5,.4,1); }
+  .luCard { animation: luPop .32s backwards; }
+}
+@keyframes luEnter { from { translate: var(--from,-55%) 6%; opacity: 0; } }
+@keyframes luPop { from { scale: .4; opacity: 0; } }
+.luGoal { position: absolute; right: 4%; top: 31%; width: 26%; font-size: 2cqw; text-shadow: 0 2px 4px #130725; }
+.luGoal img { display: block; width: 52%; margin: 0 auto .4em; }
+@media (max-width: 760px) {
+  .luGoal { top: 102px; font-size: 14px; }
+  .ladderMixTools:has(+ .lineup) .ladderMixEndnote { display: none; }
+  .lineup { height: 525px; font-size: 16px; border-radius: 12px; margin: 8px 0 18px; }
+  .luStrip { height: 90px; gap: 1.5cqw; }
+  .luStrip button { width: 12%; height: 44px; font-size: 29px; }
+  .luStrip .luCard { width: 21%; height: 70px; font-size: 13px; border-radius: 6px; }
+  .luFighter { width: 57%; top: 84px; max-width: 260px; }
+  .luHeld { font-size: 16px; }
+  .luStats { top: 130px; width: 92%; left: 4%; }
+  .luStats strong { font-size: 36px; margin-bottom: 30px; }
+  .luStats button { min-height: 38px; font-size: 15px; margin: 3px 0; align-items: center; }
+  .luStats button > * { padding: 10px 0; }
+  .luPlate { width: 49.5%; height: 102px; }
+  .luPlate h2 { font-size: 18px; margin: -12px 0 6px; }
+  .luPlate p { font-size: 13px; line-height: 1.1; }
+  .luMeter { display: none; }
+  .lineup .ladderMixCta,.luDialog { font-size: 16px; }
+  .luPlate .ladderMixCta { bottom: 10px; left: 4%; width: 92%; }
+  .luDialog { padding: 60px 0 20px; }
+  .luDialog button { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .luStrip .luCard { transition: none; } }
