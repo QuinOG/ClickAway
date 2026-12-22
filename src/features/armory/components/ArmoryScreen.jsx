@@ -24,6 +24,10 @@ import "../../../styles/components/armory-bays.css"
 import "../../../styles/components/armory-collection.css"
 import "../../../styles/components/armory-experiences.css"
 import "../../../styles/components/armory-dialogs.css"
+import "../../../styles/components/armory-open-bay.css"
+
+// Matches the stacked layout in armory-open-bay.css.
+const STACKED_LAYOUT = "(max-width: 940px), (max-height: 599px)"
 
 // What the focused bay's previewed mod does to the loadout, with Install.
 function ArmoryBuildSummary({
@@ -50,79 +54,82 @@ function ArmoryBuildSummary({
   const copy = getModuleOptionPresentation(shownModule?.id)
   const summaryRef = useRef(null)
   useEffect(() => {
-    if (previewId && window.matchMedia?.("(max-width: 1100px)").matches) {
+    if (previewId && window.matchMedia?.(STACKED_LAYOUT).matches) {
       summaryRef.current?.scrollIntoView?.({ block: "nearest" })
     }
   }, [previewId])
 
   return (
     <section ref={summaryRef} className={`armoryBuildSummary${previewModule ? " isPreviewing" : ""}`} aria-label={`${slot.label} summary`}>
-      <div className="armoryBuildSummaryTitle" aria-live="polite">
-        <small>
-          <span>{slot.label} &middot; {modeLabel}</span>
-          <span className={`armorySummaryBadge ${previewModule ? "isPreview" : "isInstalled"}`}>
-            {previewModule ? "Preview · not installed" : "Installed"}
-          </span>
-        </small>
-        <strong>
-          {previewModule ? (
-            <>{installedModule?.label} <span aria-hidden="true">→</span><span className="armoryVisuallyHidden">to</span> {previewModule.label}</>
-          ) : (installedModule?.label ?? slot.label)}
-        </strong>
-        <p>{copy.youGet}</p>
-        {otherPreviewSlots.length > 0 ? (
-          <div className="armoryOtherPreviews" aria-label="Other bays with previews">
-            <span>Also previewing:</span>
-            {otherPreviewSlots.map((otherSlot) => (
-              <button
-                key={otherSlot.id}
-                type="button"
-                className="armoryOtherPreviewChip"
-                onClick={() => onFocusSlot?.(otherSlot.id)}
-              >
-                {otherSlot.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-
-      <dl className="armoryBuildSummaryStats">
-        {rows.map((row) => {
-          const change = previewRules ? getStatChange(row, currentRules, previewRules) : "same"
-          return (
-            <div key={row.rule} className={`armoryBuildStat is-${change}`}>
-              <dt>{row.label}</dt>
-              <dd>
-                {previewRules && change !== "same" ? (
-                  <><i>{row.format(currentRules[row.rule])}</i> <span aria-hidden="true">→</span><span className="armoryVisuallyHidden">to</span> <b>{row.format(previewRules[row.rule])}</b></>
-                ) : <b>{row.format(currentRules[row.rule])}</b>}
-              </dd>
+      <div className="armoryConsole">
+        <div className="armoryBuildSummaryTitle" aria-live="polite">
+          <small>
+            <span>{slot.label} &middot; {modeLabel}</span>
+            <span className={`armorySummaryBadge ${previewModule ? "isPreview" : "isInstalled"}`}>
+              {previewModule ? "Preview · not installed" : "Installed"}
+            </span>
+          </small>
+          <strong>
+            {previewModule ? (
+              <>{installedModule?.label} <span aria-hidden="true">→</span><span className="armoryVisuallyHidden">to</span> {previewModule.label}</>
+            ) : (installedModule?.label ?? slot.label)}
+          </strong>
+          <p>{copy.youGet}{previewModule ? <> <em>{copy.youGiveUp}</em></> : null}</p>
+          {otherPreviewSlots.length > 0 ? (
+            <div className="armoryOtherPreviews" aria-label="Other bays with previews">
+              <span>Also previewing:</span>
+              {otherPreviewSlots.map((otherSlot) => (
+                <button
+                  key={otherSlot.id}
+                  type="button"
+                  className="armoryOtherPreviewChip"
+                  onClick={() => onFocusSlot?.(otherSlot.id)}
+                >
+                  {otherSlot.label}
+                </button>
+              ))}
             </div>
-          )
-        })}
-      </dl>
+          ) : null}
+        </div>
 
-      <div className="armoryBuildSummaryActions">
-        {previewModule ? (
-          <>
-            <button type="button" className="armoryActionButton" disabled={isLocked} onClick={onInstall}>
-              {isLocked ? `Unlocks at Level ${previewModule.unlockLevel}` : `Install ${previewModule.label}`}
-            </button>
-            {!isLocked && (
-              <button type="button" className="armoryTextButton isAccent" onClick={() => onTryPart(previewModule)}>
-                Try {previewModule.label} for 10s
-              </button>
-            )}
+        <dl className="armoryBuildSummaryStats">
+          {rows.map((row) => {
+            const change = previewRules ? getStatChange(row, currentRules, previewRules) : "same"
+            return (
+              <div key={row.rule} className={`armoryBuildStat is-${change}`}>
+                <dt>{row.label}</dt>
+                <dd>
+                  {previewRules && change !== "same" ? (
+                    <><i>{row.format(currentRules[row.rule])}</i> <span aria-hidden="true">→</span><span className="armoryVisuallyHidden">to</span> <b>{row.format(previewRules[row.rule])}</b></>
+                  ) : <b>{row.format(currentRules[row.rule])}</b>}
+                </dd>
+              </div>
+            )
+          })}
+        </dl>
+
+        <div className="armoryConsoleLinks">
+          {previewModule ? (
             <button type="button" className="armoryTextButton" onClick={onCancel}>Keep {installedModule?.label}</button>
-          </>
-        ) : (
-          <>
+          ) : (
             <p className="armoryBuildSummaryHint">Pick a part in any bay to preview before installing.</p>
-            <button type="button" className="armoryTextButton isAccent" onClick={onViewStats}>View full stats ›</button>
-          </>
-        )}
+          )}
+          <button type="button" className="armoryTextButton isAccent" onClick={onViewStats}>View full stats ›</button>
+        </div>
       </div>
+
+      {previewModule ? (
+        <div className="armoryBuildSummaryActions">
+          {!isLocked && (
+            <button type="button" className="armoryTryButton" onClick={() => onTryPart(previewModule)}>
+              Try {previewModule.label} for 10s
+            </button>
+          )}
+          <button type="button" className="armoryActionButton" disabled={isLocked} onClick={onInstall}>
+            {isLocked ? `Unlocks at Level ${previewModule.unlockLevel}` : `Install ${previewModule.label}`}
+          </button>
+        </div>
+      ) : null}
     </section>
   )
 }
@@ -334,7 +341,7 @@ export default function ArmoryScreen({
   const canFocusDeepLink = !ceremonyApi.part && !walkthroughApi.currentStep
 
   return (
-    <div className="armoryScene armoryPage armoryBoard" data-identity={sceneIdentity} ref={shellRef}>
+    <div className={`armoryScene armoryPage armoryBoard armoryOpenBay${focusedPreviewId ? " isPreviewing" : ""}`} data-identity={sceneIdentity} ref={shellRef}>
       <PageHeader className="armoryBoardHeader" title="Armory">
         <div className="armoryLoadoutTabs" role="group" aria-label="Saved loadouts" ref={nameplateRef}>
           {bayApi.savedLoadouts.map((loadout) => (
@@ -354,11 +361,29 @@ export default function ArmoryScreen({
             </button>
           ))}
         </div>
+        <div className="armoryBoardUtilities">
+          {otherLoadout ? (
+            <button type="button" className="armoryTextButton" onClick={() => compareApi.openBayCompare(otherLoadout.id)}>
+              Compare loadouts
+            </button>
+          ) : null}
+          <button type="button" className="armoryTextButton" onClick={unlockWallApi.open}>Unlocks</button>
+          <ArmoryMoreMenu
+            loadout={activeLoadout}
+            savedLoadouts={bayApi.savedLoadouts}
+            selectedMode={selectedMode}
+            reviewApi={reviewApi}
+            machineApi={machineApi}
+            compareApi={compareApi}
+            walkthroughApi={walkthroughApi}
+          />
+        </div>
       </PageHeader>
 
       <div className="armoryBoardMain" ref={workspaceRef}>
         <div ref={machineRef} aria-label="Active loadout" role="group">
           <ArmoryModBays
+            loadoutId={activeLoadout.id}
             slots={MODULE_SLOTS}
             moduleOptionsBySlot={passiveApi.moduleOptionsBySlot}
             installedModuleIds={activeLoadout.moduleIds}
@@ -403,11 +428,12 @@ export default function ArmoryScreen({
                 key={`${powerSlot.id}-${index}`}
                 type="button"
                 className="armoryPowerChip"
+                data-power={powerSlot.id}
                 onClick={() => openPowerEditor(index)}
                 title={`Key ${index + 1}: ${powerSlot.cadenceLabel}`}
               >
                 <kbd>{index + 1}</kbd>
-                <PowerEmblem powerupId={powerSlot.id} size={28} />
+                <PowerEmblem powerupId={powerSlot.id} size={104} />
                 <span>{powerSlot.label}<small aria-hidden="true">{powerSlot.cadenceLabel}</small></span>
               </button>
             ))}
@@ -415,23 +441,6 @@ export default function ArmoryScreen({
           <button type="button" className="armoryTextButton isAccent" onClick={() => openPowerEditor()}>
             Edit <span aria-hidden="true">›</span>
           </button>
-        </div>
-        <div className="armoryBoardUtilities">
-          {otherLoadout ? (
-            <button type="button" className="armoryTextButton" onClick={() => compareApi.openBayCompare(otherLoadout.id)}>
-              Compare loadouts
-            </button>
-          ) : null}
-          <button type="button" className="armoryTextButton" onClick={unlockWallApi.open}>Unlocks</button>
-          <ArmoryMoreMenu
-            loadout={activeLoadout}
-            savedLoadouts={bayApi.savedLoadouts}
-            selectedMode={selectedMode}
-            reviewApi={reviewApi}
-            machineApi={machineApi}
-            compareApi={compareApi}
-            walkthroughApi={walkthroughApi}
-          />
         </div>
         <div className="armoryActions">
           <button type="button" className="armoryTestButton" ref={reviewPanelRef} onClick={rangeApi.open} aria-label="Start test run" aria-describedby="test-run-scope">

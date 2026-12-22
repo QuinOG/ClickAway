@@ -13,11 +13,13 @@ for (const width of [390, 1366]) {
     })
     const armory = { path: "/armory", heading: "Armory" }
     await gotoRoute(page, armory)
-    for (const name of [/^Anchor/i, /^Momentum/i, /^Surge Rig/i]) {
-      await expect(page.getByRole("button", { name })).toBeVisible()
-    }
+    await expect(page.getByRole("button", { name: /^Anchor,/ })).toBeVisible()
+    await page.getByRole("button", { name: /^Power Rig/ }).click()
+    await expect(page.getByRole("button", { name: /^Surge Rig,/ })).toBeVisible()
+    await page.getByRole("button", { name: /^Streak Lens/ }).click()
     await page.getByRole("button", { name: /^Momentum/i }).click()
     await expect(page.getByRole("button", { name: /Install Momentum/i })).toBeEnabled()
+    await page.getByRole("button", { name: /^Tempo Core/ }).click()
     await page.getByRole("button", { name: /^Anchor/i }).click()
     const install = page.getByRole("button", { name: /Install Anchor/i })
     await expect(install).toBeEnabled()
@@ -30,14 +32,17 @@ for (const width of [390, 1366]) {
 }
 
 
-test("Wide Armory keeps the stats beside the powerups and returns focus after analysis", async ({ page }) => {
+test("Wide Armory keeps the stats in the open bay and returns focus after analysis", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 910 })
   await prepareDeterministicPage(page)
   await gotoRoute(page, { path: "/armory", heading: "Armory" })
   await page.evaluate(() => document.fonts.ready)
   const summary = await page.locator(".armoryBuildSummary").boundingBox()
   const footer = await page.locator(".armoryBoardFooter").boundingBox()
-  expect(footer.y - summary.y - summary.height).toBeLessThanOrEqual(32)
+  const bay = await page.locator(".armoryModBay.isFocused").boundingBox()
+  expect(summary.x).toBeGreaterThan(bay.x)
+  expect(summary.x + summary.width).toBeLessThanOrEqual(bay.x + bay.width)
+  expect(summary.y + summary.height).toBeLessThanOrEqual(footer.y)
   expect(footer.y + footer.height).toBeLessThanOrEqual(911)
   const menu = page.getByLabel("More loadout options")
   await menu.click()

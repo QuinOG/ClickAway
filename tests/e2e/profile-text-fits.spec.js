@@ -10,7 +10,7 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844]]) {
     await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' })
     const phase = process.env.PROFILE_SHOTS || 'after'
     if (process.env.PROFILE_SHOTS) {
-      for (const [section, selector] of [['card', '.profileCompetitorCard'], ['attributes', '.profileAttributes'], ['form', '.profileFormPanel'], ['achievements', '.profileAchievementsSection']]) {
+      for (const [section, selector] of [['card', '.profileStage'], ['attributes', '.profilePennants'], ['form', '.profileBoard'], ['achievements', '.profileAchievementsSection']]) {
         await page.locator(selector).scrollIntoViewIfNeeded()
         await page.screenshot({ path: `docs/feature-improvement/shots/cleanup/${phase}-phone-profile-${width}x${height}-${section}.png` })
       }
@@ -37,12 +37,13 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844]]) {
       expect(clipped).toEqual([])
     }
     await assertTextFits()
-    for (const tab of await page.getByRole('tab').all()) {
-      await tab.click()
-      await expect(tab).toHaveAttribute('aria-selected', 'true')
+    const card = page.getByRole('complementary', { name: 'Selected achievement' })
+    for (const row of await page.locator('.profileGoalRows section').all()) {
+      const goal = row.getByRole('button').last()
+      await goal.click()
+      await expect(goal).toHaveAttribute('aria-pressed', 'true')
+      await expect(card.getByRole('heading')).toBeInViewport()
       await assertTextFits()
-      await expect(page.locator('.achievementTile').first()).toBeVisible()
-      await expect(page.locator('.achievementMedal img, .achievementTarget')).toHaveCount(await page.locator('.achievementTile').count())
     }
   })
 }
@@ -55,8 +56,22 @@ test('Profile keeps its desktop geometry at 1280x800', async ({ page }) => {
   const name = await main.getByRole('heading', { name: 'Vector' }).boundingBox()
   const chart = await main.getByRole('heading', { name: /last 7 rounds/i }).boundingBox()
   const medals = await main.getByText(/^round medals$/i).boundingBox()
-  expect(chart.y).toBeGreaterThan(name.y + name.height)
-  expect(chart.x + chart.width).toBeLessThan(medals.x)
-  expect(Math.abs(chart.y - medals.y)).toBeLessThan(32)
+  const attributes = await page.locator('.profilePennants').boundingBox()
+  expect(chart.x + chart.width).toBeLessThan(name.x)
+  expect(name.x + name.width).toBeLessThan(attributes.x + attributes.width)
+  expect(chart.y).toBeLessThan(name.y)
+  expect(medals.y).toBeGreaterThan(name.y)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
 })
+
+for (const width of [900, 1920]) {
+  test(`Profile fills the window at ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 })
+    await prepareDeterministicPage(page)
+    await gotoRoute(page, AUTHENTICATED_ROUTES.find(route => route.id === 'profile'))
+    const box = await page.locator('.profilePageCenter').boundingBox()
+    const available = await page.evaluate(() => document.documentElement.clientWidth)
+    expect(box.x).toBeLessThanOrEqual(1)
+    expect(box.width).toBeGreaterThanOrEqual(available - 1)
+  })
+}

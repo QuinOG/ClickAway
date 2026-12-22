@@ -1,0 +1,1313 @@
+/*
+ * Shop: a counter with the chosen item on the left and a three-sided rack on
+ * the right. Wide screens use one scaled scene. `--u` is one design pixel of a
+ * 1440 x 836 scene. Narrow screens stack the counter above the rack.
+ */
+
+.appShell[data-scene="shop"] .mainContent {
+  padding-bottom: var(--page-gutter);
+}
+
+.appShell[data-scene="shop"] .routeOutlet {
+  height: 100%;
+}
+
+@media (max-width: 820px) {
+  .appShell[data-scene="shop"] .mainContent.hasMobileDock {
+    padding-bottom: calc(var(--mobile-dock-height) + env(safe-area-inset-bottom));
+  }
+}
+
+.rackShop,
+.rackShopFx {
+  --lime: #ccff16;
+  --cream: #fff8de;
+  --ink: #12061d;
+  --gold: #ffda63;
+  --edge: #c39be6;
+  --plate: linear-gradient(#e0ff48, #bcf800);
+}
+
+.rackShop {
+  --u: min(100cqw / 1440, 100cqh / 836);
+  position: relative;
+  container-type: size;
+  width: calc(100% + 2 * var(--page-gutter));
+  height: calc(100% + 2 * var(--page-gutter));
+  margin: calc(-1 * var(--page-gutter));
+  overflow: clip;
+  color: var(--cream);
+  font: 400 max(14px, calc(18 * var(--u))) / 1.15 "Shop Bold", Impact, sans-serif;
+}
+
+.rackShop button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.rackShop button:disabled {
+  cursor: default;
+}
+
+.rackShop :is(button, a, .rackList):focus-visible,
+.rackShop .stickerFilter:has(input:focus-visible) {
+  outline: 3px solid #52edff;
+  outline-offset: 2px;
+}
+
+.rackShop .rackList:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ---------- Header ---------- */
+
+.appShell .rackShop > .arcadeHeader {
+  width: min(100% - 2 * var(--page-gutter), var(--page-width));
+  margin: var(--page-gutter) auto 0;
+  pointer-events: none;
+}
+
+.appShell .rackShop > .arcadeHeader > h1 {
+  z-index: 20;
+  margin-right: 0;
+}
+
+.rackShop .stickerReturnLink {
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: #3a1c5c;
+  color: var(--cream);
+  font-size: 16px;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.rackShop .stickerReturnLink:hover {
+  color: var(--lime);
+}
+
+.rackShop .stickerProgress {
+  position: absolute;
+  z-index: 20;
+  top: calc(100cqh - 816 * var(--u));
+  right: max(16px, 50cqw - 704 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: calc(66 * var(--u));
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.rackShop .stickerProgress b {
+  color: var(--lime);
+  font-weight: 400;
+}
+
+.rackShop .stickerFilter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.rackShop .stickerFilter input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rackShop .stickerFilter i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--cream);
+  border-radius: 4px;
+  background: var(--ink);
+  font-size: 14px;
+  font-style: normal;
+}
+
+.rackShop .stickerFilter:has(input:checked) {
+  color: var(--lime);
+}
+
+.rackShop .stickerFilter input:checked + i {
+  border-color: var(--lime);
+}
+
+.rackShop .stickerFilter input:checked + i::before {
+  content: "✓";
+}
+
+/* ---------- Room ---------- */
+
+.rackRoom {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 34% 36%, #ff7bff, #b51cf5 22%, #6a10b8 48%, #27083f 88%);
+}
+
+.rackRoom::before,
+.rackRoom::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rackRoom::before {
+  background: repeating-conic-gradient(from 0deg at 34% 36%, #fff 0 5deg, transparent 5deg 15deg);
+  opacity: 0.12;
+}
+
+.rackRoom::after {
+  background: radial-gradient(#12061d 24%, transparent 27%) 0 0 / 12px 12px;
+  opacity: 0.16;
+}
+
+.rackStage {
+  position: absolute;
+  left: calc(50cqw - 720 * var(--u));
+  bottom: 0;
+  width: calc(1440 * var(--u));
+  height: calc(836 * var(--u));
+}
+
+.rackSlash,
+.rackSlash::after {
+  position: absolute;
+  top: calc(836 * var(--u) - 100cqh);
+  bottom: 0;
+  left: 0;
+  width: calc(810 * var(--u));
+  background: var(--ink);
+  clip-path: polygon(96.5% 0, 99.5% 0, 81.7% 100%, 78.8% 100%);
+}
+
+.rackSlash::after {
+  content: "";
+  top: 0;
+  width: 100%;
+  background: var(--lime);
+  clip-path: polygon(97.2% 0, 98.9% 0, 81.1% 100%, 79.4% 100%);
+}
+
+.rackCounter::before,
+.rackCounter::after {
+  content: "";
+  position: absolute;
+  z-index: 10;
+  left: calc(720 * var(--u) - 50cqw);
+  width: calc(50cqw - 8 * var(--u));
+}
+
+.rackCounter::before {
+  top: calc(642 * var(--u));
+  height: calc(43 * var(--u));
+  background: linear-gradient(#2a0f45, #7a49a8);
+  clip-path: polygon(0 0, calc(100% - 62 * var(--u)) 0, 100% 100%, 0 100%);
+}
+
+.rackCounter::after {
+  top: calc(684 * var(--u));
+  bottom: 0;
+  background: linear-gradient(var(--edge) 0 calc(5 * var(--u)), #4a2570 calc(5 * var(--u)), #170826);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 26 * var(--u)) 100%, 0 100%);
+}
+
+/* ---------- Figure ---------- */
+
+.rackFigure {
+  position: absolute;
+  z-index: 9;
+  transform-origin: 40% 100%;
+}
+
+.rackGhost {
+  pointer-events: none;
+}
+
+.rackFigure.isSkin {
+  left: calc(-48 * var(--u));
+  top: calc(55 * var(--u));
+  width: calc(870 * var(--u));
+  aspect-ratio: 1086 / 814;
+  pointer-events: none;
+}
+
+.rackBody {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 0 #12061d80);
+}
+
+.rackHit {
+  position: absolute;
+  display: block;
+}
+
+.isSkin > .rackHit {
+  left: 49.4%;
+  top: 6.9%;
+  width: 42.1%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 10px 10px #0008);
+}
+
+.isSkin.isHot > .rackHit {
+  left: 42.8%;
+  top: 0;
+  width: 59.4%;
+}
+
+.rackShop :is(.rackHit, .stickerTarget, .stickerThumb) img,
+.rackFlyer > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.rackFigure.isArena {
+  left: calc(60 * var(--u));
+  top: calc(140 * var(--u));
+  width: calc(640 * var(--u));
+  height: calc(400 * var(--u));
+}
+
+.isArena > .rackHit {
+  inset: 0;
+  overflow: hidden;
+  border: calc(10 * var(--u)) solid var(--ink);
+  border-radius: calc(18 * var(--u));
+  box-shadow: 0 0 0 calc(5 * var(--u)) var(--cream), 0 calc(40 * var(--u)) calc(44 * var(--u)) #000b;
+  transform: perspective(1200px) rotateY(14deg);
+}
+
+/* The try-out is flat, so the target stays where the player aims. */
+.isTrial .isArena > .rackHit {
+  transform: none;
+}
+
+:is(.rackShop, .rackShopFx) .stickerStadium {
+  position: absolute;
+  inset: 0;
+  background: url("/art/arena/stadium.webp") center / cover no-repeat;
+}
+
+:is(.rackShop, .rackShopFx) .stickerStadium.theme_sunset {
+  filter: hue-rotate(135deg) saturate(1.7);
+}
+
+:is(.rackShop, .rackShopFx) .stickerStadium.theme_forest {
+  filter: hue-rotate(-95deg);
+}
+
+:is(.rackShop, .rackShopFx) .stickerStadium.theme_arcade {
+  filter: hue-rotate(55deg) saturate(1.7);
+}
+
+.rackShop .stickerTarget {
+  position: absolute;
+  z-index: 1;
+  width: 21%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 8px 4px #08001399);
+}
+
+.rackShop .stickerTarget:active {
+  scale: 0.96;
+}
+
+.rackFigure.isPortrait {
+  left: calc(90 * var(--u));
+  top: calc(106 * var(--u));
+  width: calc(540 * var(--u));
+  height: calc(560 * var(--u));
+}
+
+.isPortrait > .rackHit {
+  inset: 4% 8% 0;
+  filter: drop-shadow(0 4px 0 var(--ink)) drop-shadow(0 20px 16px #000a);
+}
+
+.isPortrait > .rackHit > * {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
+.rackStar {
+  position: absolute;
+  inset: -4% -6% 8%;
+  background: var(--gold);
+  clip-path: polygon(50% 0, 61% 22%, 83% 10%, 79% 34%, 100% 42%, 82% 57%, 94% 79%, 69% 76%, 60% 100%, 46% 80%, 25% 96%, 25% 72%, 1% 72%, 17% 52%, 0 32%, 25% 31%, 24% 7%, 42% 21%);
+}
+
+.rackShop .stickerHits {
+  position: absolute;
+  z-index: 14;
+  left: calc(60 * var(--u));
+  top: calc(92 * var(--u));
+  padding: 4px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: var(--plate);
+  color: var(--ink);
+  font-size: max(16px, calc(24 * var(--u)));
+}
+
+.rackShop .stickerHits > span {
+  display: inline-block;
+}
+
+/* ---------- Name, description and actions ---------- */
+
+.rackCaption {
+  position: absolute;
+  z-index: 12;
+  left: calc(46 * var(--u));
+  bottom: calc(150 * var(--u));
+  width: calc(634 * var(--u));
+  display: flex;
+  align-items: flex-end;
+  gap: calc(24 * var(--u));
+  pointer-events: none;
+}
+
+/* Size the lettering against the space left by the description sticker. */
+.rackTitleSpace {
+  flex: 1;
+  container-type: inline-size;
+  font-size: calc(112 * var(--u));
+}
+
+.rackName {
+  --size: min(1em, 148cqw / var(--letters));
+  position: relative;
+  width: max-content;
+  font: 400 calc(var(--size)) / 1 "Shop Marker", sans-serif;
+  white-space: pre;
+  rotate: -4deg;
+  pointer-events: none;
+}
+
+.rackShop .rackName h2 {
+  position: relative;
+  margin: 0;
+  color: var(--lime);
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.rackNameBack {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  -webkit-text-stroke: 0.2em var(--ink);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 5px 0 var(--ink));
+}
+
+.rackName span > span,
+.rackName h2 > span {
+  display: inline-block;
+  transform: translateY(calc(var(--rise) * 0.03em)) rotate(var(--tilt));
+}
+
+.rackShop .stickerDescription {
+  max-width: calc(260 * var(--u));
+  margin: 0 0 calc(12 * var(--u));
+  padding: 6px 12px;
+  border: calc(4 * var(--u)) solid var(--ink);
+  background: var(--gold);
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  transform: rotate(-2deg);
+  pointer-events: none;
+}
+
+.rackShop :is(.stickerBuy, .stickerTry) {
+  position: absolute;
+  z-index: 13;
+  top: calc(716 * var(--u));
+  height: max(48px, calc(68 * var(--u)));
+  border: calc(4 * var(--u)) solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  line-height: 1;
+}
+
+.rackShop .stickerBuy {
+  left: calc(44 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  width: calc(360 * var(--u));
+  background: var(--plate);
+  box-shadow: 0 calc(8 * var(--u)) 0 #6d9400;
+  color: var(--ink);
+  font-size: max(20px, calc(36 * var(--u)));
+}
+
+.rackShop .stickerBuy:disabled {
+  background: linear-gradient(#8b78a6, #5d4a7a);
+  box-shadow: 0 calc(8 * var(--u)) 0 #33234a;
+  color: var(--cream);
+  font-size: max(18px, calc(27 * var(--u)));
+}
+
+.rackShop .stickerBuy.is-equipped:disabled {
+  background: linear-gradient(#33560f, #223c08);
+  box-shadow: inset 0 0 0 3px var(--lime);
+  color: var(--lime);
+}
+
+.rackShop .stickerTry {
+  left: calc(428 * var(--u));
+  width: calc(200 * var(--u));
+  border-color: var(--cream);
+  background: var(--ink);
+  font-size: max(18px, calc(28 * var(--u)));
+}
+
+.rackShop .stickerTry:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+
+.rackShop .stickerBuy:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
+.rackShop :is(.stickerBuy:not(:disabled), .stickerTry):active {
+  translate: 0 3px;
+}
+
+.rackShop .stickerCoin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+}
+
+.rackShop .stickerCoin img {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.rackShop .stickerNotes > span,
+.rackShop .stickerSignal {
+  position: absolute;
+  z-index: 13;
+  left: calc(44 * var(--u));
+  top: calc(796 * var(--u));
+  width: calc(376 * var(--u));
+  margin: 0;
+  color: #d9c4ee;
+  font: 600 13px / 1.2 system-ui, sans-serif;
+}
+
+.rackShop .hasSignal .stickerNotes > span {
+  display: none;
+}
+
+.rackShop .stickerSignal.is-success {
+  color: var(--lime);
+}
+
+.rackShop .stickerSignal.is-error {
+  color: #ffb0bb;
+}
+
+.rackShop .stickerCompare {
+  position: absolute;
+  z-index: 13;
+  left: calc(428 * var(--u));
+  bottom: 0;
+  width: calc(200 * var(--u));
+  height: 44px;
+  font-size: max(14px, calc(18 * var(--u)));
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.rackShop .stickerCompare:hover {
+  color: var(--lime);
+}
+
+/* ---------- Tabs ---------- */
+
+.rackBar {
+  position: absolute;
+  z-index: 15;
+  left: calc(750 * var(--u));
+  top: calc(20 * var(--u));
+  display: flex;
+  width: calc(50cqw - 30 * var(--u));
+  height: calc(66 * var(--u));
+  padding-left: calc(16 * var(--u));
+  border: calc(4 * var(--u)) solid var(--ink);
+  border-top-color: var(--edge);
+  border-right: 0;
+  border-radius: calc(12 * var(--u)) 0 0 calc(12 * var(--u));
+  background: linear-gradient(#6b3d98, #3a1c5c);
+}
+
+.appShell .rackShop .stickerTabs {
+  gap: 4px;
+  margin: 0;
+}
+
+.rackShop .stickerTabs button {
+  flex: none;
+  align-self: center;
+  min-height: 44px;
+  padding: 0 calc(16 * var(--u));
+  border-radius: calc(10 * var(--u));
+  font-size: max(16px, calc(23 * var(--u)));
+  white-space: nowrap;
+}
+
+.rackShop .stickerTabs button.isActive {
+  align-self: flex-start;
+  height: calc(72 * var(--u));
+  margin-top: calc(-14 * var(--u));
+  border: calc(4 * var(--u)) solid var(--ink);
+  background: var(--plate);
+  box-shadow: 0 calc(6 * var(--u)) 0 #78a300;
+  color: var(--ink);
+}
+
+/* ---------- Rack ---------- */
+
+.rackView {
+  --depth: calc(185 * var(--u));
+  --frame: calc(12 * var(--u));
+  --lip: calc(48 * var(--u));
+  --ledge: calc(32 * var(--u));
+  position: absolute;
+  left: calc(790 * var(--u));
+  top: calc(100 * var(--u));
+  width: calc(640 * var(--u));
+  height: calc(692 * var(--u));
+  perspective: calc(1500 * var(--u));
+  perspective-origin: 20% 34%;
+}
+
+.rackDisc {
+  position: absolute;
+  left: calc(-90 * var(--u));
+  top: calc(618 * var(--u));
+  width: calc(840 * var(--u));
+  height: calc(112 * var(--u));
+  border: calc(5 * var(--u)) solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(#7a49a8, #2a0f45 70%);
+  box-shadow: 0 0 0 calc(4 * var(--u)) #9a68c9;
+}
+
+.rackPrism {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  translate: 0 0 calc(var(--depth) * -1);
+}
+
+.rackFace {
+  position: absolute;
+  inset: 0;
+  border: var(--frame) solid #6b3d98;
+  border-radius: calc(10 * var(--u));
+  background: linear-gradient(90deg, #1a0a2e, #432068 50%, #1f0d36);
+  outline: calc(4 * var(--u)) solid var(--ink);
+  backface-visibility: hidden;
+  transform: rotateY(var(--face)) translateZ(var(--depth));
+}
+
+/* The shelves are the list's own background, so they repeat for any item count. */
+.rackList {
+  --columns: 4;
+  --row: calc(166 * var(--u));
+  --art: calc(102 * var(--u));
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-auto-rows: var(--row);
+  align-content: start;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(
+    transparent calc(100% - var(--lip) - var(--ledge)),
+    #2a0f45 calc(100% - var(--lip) - var(--ledge)),
+    #7a49a8 calc(100% - var(--lip)),
+    var(--edge) calc(100% - var(--lip)) calc(100% - var(--lip) + 3px),
+    #77489f calc(100% - var(--lip) + 3px),
+    #3a1c5c calc(100% - 4px),
+    var(--ink) calc(100% - 4px)
+  ) 0 0 / 100% var(--row) local;
+  scrollbar-color: var(--edge) transparent;
+  scrollbar-width: thin;
+}
+
+.rackList[data-shop-family="arena_themes"] {
+  --columns: 2;
+  --row: calc(332 * var(--u));
+  --art: calc(200 * var(--u));
+}
+
+.rackList[data-shop-family="profile_images"] {
+  --columns: 3;
+  --row: calc(221 * var(--u));
+  --art: calc(152 * var(--u));
+}
+
+.rackShop .stickerTile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.stickerThumb {
+  position: relative;
+  display: block;
+  flex: none;
+  width: min(96%, var(--art));
+  height: var(--art);
+  margin-bottom: calc(var(--ledge) * 0.4);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 6px 5px #0009);
+  transition: scale 0.14s ease-out;
+}
+
+.stickerThumb > .playerPortrait {
+  width: 100%;
+  height: 100%;
+}
+
+[data-shop-family="arena_themes"] .stickerThumb {
+  width: min(88%, calc(var(--art) * 1.28));
+}
+
+.rackShop .stickerThumb .stickerStadium {
+  border: calc(5 * var(--u)) solid var(--ink);
+  border-radius: calc(10 * var(--u));
+}
+
+.rackShop .stickerTile:hover .stickerThumb {
+  scale: 1.05;
+}
+
+.rackShop .stickerTile.isChosen {
+  z-index: 3;
+}
+
+.rackShop .stickerTile.isChosen .stickerThumb {
+  scale: 1.1;
+}
+
+.stickerMeta {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--lip);
+  padding-top: 2px;
+  font-size: max(12px, calc(16 * var(--u)));
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+.stickerMeta strong {
+  font-weight: 400;
+}
+
+.stickerStatus,
+.stickerStatus em {
+  color: var(--gold);
+  font-style: normal;
+}
+
+.stickerStatus em {
+  color: var(--lime);
+}
+
+.stickerStatus em.isOwned {
+  color: #d9c4ee;
+}
+
+.rackShop .isChosen .stickerMeta {
+  width: max-content;
+  min-width: 70%;
+  max-width: 100%;
+  padding: 0 calc(12 * var(--u));
+  border: calc(4 * var(--u)) solid var(--ink);
+  border-radius: calc(9 * var(--u));
+  background: var(--plate);
+  box-shadow: 0 calc(4 * var(--u)) 0 #6d9400;
+  color: var(--ink);
+  rotate: -2deg;
+  translate: 0 calc(-6 * var(--u));
+}
+
+.rackShop .isChosen .stickerStatus,
+.rackShop .isChosen .stickerStatus em {
+  color: var(--ink);
+}
+
+.rackShop .stickerEmpty {
+  grid-column: 1 / -1;
+  grid-row: span 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 16px;
+  text-align: center;
+}
+
+.rackShop .stickerEmpty p {
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--ink);
+}
+
+.rackShop .stickerEmptyReset {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: var(--plate);
+  color: var(--ink);
+}
+
+/* ---------- Pilot picker ---------- */
+
+.pilotPicker {
+  grid-column: span 2;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+}
+
+.pilotPickerTitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  font-size: max(14px, calc(20 * var(--u)));
+}
+
+.pilotPickerTitle span {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: max(12px, 0.8em);
+}
+
+.pilotPickerTiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.rackShop .pilotPickerTile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.rackShop .pilotPickerArt {
+  width: min(94%, calc(var(--art) * 0.55));
+  height: auto;
+  aspect-ratio: 1;
+  margin-bottom: calc(var(--ledge) * 0.4);
+  transform-origin: 50% 100%;
+  transition: scale 0.14s ease-out;
+}
+
+.rackShop .pilotPickerTile:is(:hover, .isChosen) .pilotPickerArt {
+  scale: 1.1;
+}
+
+.pilotPickerName {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  height: var(--lip);
+  font-size: max(12px, calc(16 * var(--u)));
+  white-space: nowrap;
+}
+
+.pilotPickerTile.isChosen .pilotPickerName {
+  height: calc(var(--lip) * 0.7);
+  margin: calc(var(--lip) * 0.15) 0;
+  border: calc(3 * var(--u)) solid var(--ink);
+  border-radius: calc(8 * var(--u));
+  background: var(--plate);
+  color: var(--ink);
+}
+
+.pilotPickerBadge {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 12px;
+  font-style: normal;
+}
+
+/* ---------- Flying pieces ---------- */
+
+.rackShopFx {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.rackShopFx > * {
+  position: absolute;
+}
+
+.rackRing {
+  width: 120px;
+  height: 120px;
+  margin: -60px;
+  border: 8px solid;
+  border-radius: 50%;
+}
+
+.rackSpark {
+  width: 34px;
+  height: 8px;
+  margin: -4px 0 0;
+  border-radius: 4px;
+  transform-origin: 0 50%;
+}
+
+.rackStamp {
+  padding: 8px 24px 12px;
+  border: 7px solid var(--ink);
+  background: var(--gold);
+  box-shadow: 0 0 0 5px var(--gold);
+  color: var(--ink);
+  font: 400 clamp(32px, 4.3vw, 62px) / 1 "Shop Marker", sans-serif;
+  transform: translate(-50%, -50%) rotate(-9deg);
+}
+
+/* ---------- Stacked layout ---------- */
+
+@media (max-width: 900px), (max-aspect-ratio: 1 / 1) {
+  .rackShop {
+    --u: 0.62px;
+    --hero: var(--mobile-poster-height);
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: calc(var(--hero) + 340px);
+    margin: 0;
+    overflow: visible;
+    font-size: 14px;
+  }
+
+  .appShell .rackShop > .arcadeHeader {
+    width: 100%;
+    margin: 0;
+    pointer-events: auto;
+  }
+
+  .appShell .rackShop > .arcadeHeader > h1 {
+    margin-right: auto;
+  }
+
+  .rackShop .stickerProgress {
+    position: static;
+    gap: 12px;
+    height: auto;
+  }
+
+  .rackShop .stickerReturnLink {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .rackRoom {
+    display: none;
+  }
+
+  .rackStage {
+    position: relative;
+    inset: auto;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: clip;
+    border-radius: 12px;
+  }
+
+  .rackSlash {
+    display: none;
+  }
+
+  .stickerLead {
+    position: relative;
+    flex: none;
+    height: var(--hero);
+    overflow: clip;
+    background:
+      repeating-conic-gradient(from 0deg at 50% 36%, #ffffff1c 0 5deg, transparent 5deg 15deg),
+      radial-gradient(circle at 50% 36%, #ff7bff, #b51cf5 26%, #6a10b8 56%, #27083f);
+  }
+
+  .rackCounter::before {
+    display: none;
+  }
+
+  .rackCounter::after {
+    z-index: 10;
+    top: calc(var(--hero) - 108px);
+    bottom: auto;
+    left: 0;
+    width: 100%;
+    height: 108px;
+    background: linear-gradient(var(--edge) 0 4px, #4a2570 4px, #170826);
+    clip-path: none;
+  }
+
+  .rackFigure.isSkin {
+    --high: calc(var(--hero) - 84px);
+    left: calc(50% - var(--high) * 0.72);
+    top: 4px;
+    width: calc(var(--high) * 1.334);
+  }
+
+  .rackFigure.isArena {
+    left: 12%;
+    top: 20px;
+    width: 76%;
+    height: calc(var(--hero) - 164px);
+  }
+
+  .isArena > .rackHit {
+    transform: perspective(900px) rotateY(8deg);
+  }
+
+  .rackShop .stickerTarget {
+    width: max(48px, 18%);
+  }
+
+  .rackFigure.isPortrait {
+    left: calc(50% - (var(--hero) - 116px) / 2);
+    top: 8px;
+    width: calc(var(--hero) - 116px);
+    height: calc(var(--hero) - 116px);
+  }
+
+  .rackShop .stickerHits {
+    left: 12px;
+    top: 12px;
+  }
+
+  .rackCaption,
+  .rackTitleSpace {
+    display: contents;
+  }
+
+  .rackName {
+    --size: min(48px, 90cqw / var(--letters));
+    position: absolute;
+    z-index: 12;
+    left: 16px;
+    bottom: 104px;
+  }
+
+  .rackShop :is(.stickerBuy, .stickerTry) {
+    top: auto;
+    bottom: 50px;
+    height: 46px;
+    border-width: 3px;
+    border-radius: 8px;
+  }
+
+  .rackShop .stickerBuy {
+    left: 12px;
+    width: calc(64% - 16px);
+    box-shadow: 0 4px 0 #6d9400;
+    font-size: 22px;
+  }
+
+  .rackShop .stickerBuy:disabled {
+    box-shadow: 0 4px 0 #33234a;
+    font-size: 18px;
+  }
+
+  .rackShop .stickerTry {
+    right: 12px;
+    left: auto;
+    width: calc(36% - 16px);
+    font-size: 18px;
+  }
+
+  .stickerInfo:not(:has(.stickerTry)) .stickerBuy {
+    width: calc(100% - 24px);
+  }
+
+  .rackShop :is(.stickerDescription, .stickerSignal) {
+    position: absolute;
+    z-index: 13;
+    margin: 0;
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    width: calc(100% - 156px);
+    max-width: none;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cream);
+    font-size: 13px;
+    text-align: left;
+    text-wrap: wrap;
+    transform: none;
+  }
+
+  .rackShop .stickerNotes > span,
+  .rackShop .hasSignal .stickerDescription {
+    display: none;
+  }
+
+  .rackShop .stickerCompare {
+    right: 12px;
+    bottom: 0;
+    left: auto;
+    width: 124px;
+    font-size: 14px;
+    text-align: right;
+  }
+
+  .stickerShelf {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    border-top: 4px solid var(--lime);
+    background: #27083f;
+  }
+
+  .rackBar {
+    position: relative;
+    inset: auto;
+    flex: none;
+    width: auto;
+    height: 48px;
+    padding: 0;
+    border-width: 0 0 3px;
+    border-radius: 0;
+  }
+
+  .appShell .rackShop .stickerTabs {
+    flex: 1;
+  }
+
+  .rackShop .stickerTabs button {
+    flex: 1 1 auto;
+    padding: 0 8px;
+    font-size: 16px;
+  }
+
+  .rackShop .stickerTabs button.isActive {
+    align-self: center;
+    height: 44px;
+    margin: 0;
+    border-width: 3px;
+    box-shadow: none;
+  }
+
+  .rackView {
+    --depth: 28.87cqw;
+    --frame: 6px;
+    --lip: 40px;
+    --ledge: 18px;
+    position: relative;
+    inset: auto;
+    flex: 1;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: clip;
+    perspective: 1000px;
+    perspective-origin: 50% 40%;
+  }
+
+  .rackDisc {
+    display: none;
+  }
+
+  .rackFace {
+    border-width: 0 var(--frame);
+    border-radius: 0;
+    outline: 0;
+  }
+
+  .rackList {
+    --row: 136px;
+    --art: 80px;
+  }
+
+  .rackList[data-shop-family="arena_themes"] {
+    --row: 168px;
+    --art: 108px;
+  }
+
+  .rackList[data-shop-family="profile_images"] {
+    --row: 160px;
+    --art: 102px;
+  }
+
+  .stickerMeta,
+  .pilotPickerName {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 620px) {
+  .rackList {
+    --columns: 3;
+  }
+
+  /* Five 44px pilots do not fit in two thirds of a phone, so they get a full shelf. */
+  .rackList[data-shop-family="profile_images"] {
+    grid-auto-flow: dense;
+  }
+
+  .pilotPicker {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Keep a full row of skins and prices above the dock on short phones. */
+@media (max-width: 620px) and (max-height: 710px) {
+  .rackShop {
+    --hero: clamp(194px, 100dvh - 390px, 276px);
+    min-height: calc(var(--hero) + 220px);
+  }
+
+  /* Moving trial targets need room above and below their centers. */
+  .rackShop:has(.stickerScene > .isArena) {
+    --hero: clamp(238px, 100dvh - 390px, 276px);
+  }
+
+  .rackFigure.isArena {
+    top: 10px;
+    height: calc(var(--hero) - 142px);
+  }
+
+  .rackList {
+    --row: 110px;
+    --art: 60px;
+  }
+
+  .rackList[data-shop-family="arena_themes"],
+  .rackList[data-shop-family="profile_images"] {
+    --row: 120px;
+    --art: 68px;
+  }
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .rackName span > span,
+  .rackName h2 > span {
+    animation: rackSlam 0.26s cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--i) * 24ms) backwards;
+  }
+
+  .rackShop .stickerTarget {
+    transition: left 0.14s ease-out, top 0.14s ease-out;
+  }
+
+  .rackShop .stickerHits > span {
+    animation: rackPop 0.19s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.stickerThumb, .pilotPickerArt) {
+    transition: none;
+  }
+}
+
+html[data-motion-reduced="true"] .rackShop * {
+  animation: none;
+  transition: none;
+}
+
+@keyframes rackSlam {
+  from {
+    translate: 0 -60px;
+    scale: 1.9;
+    opacity: 0;
+  }
+}
+
+@keyframes rackPop {
+  50% {
+    scale: 1.2;
+  }
+}

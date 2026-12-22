@@ -1,0 +1,177 @@
+/*
+ * One stadium behind every main page. Play shows it at full strength. Every
+ * other page fades it under its own colour. Route styles load after this file,
+ * so the shared pieces need !important to hold.
+ */
+.mainContent[data-scene] {
+  --ink: #12061d;
+  --lime: #ccff16;
+  --paper: radial-gradient(circle, #160a2218 1.4px, transparent 1.7px) 0 0 / 8px 8px, #fff4d2;
+}
+
+.mainContent[data-scene="play"] { --scene: #7b2be0; --sceneDeep: #2c0a5c; }
+.mainContent[data-scene="armory"] { --scene: #1c7fd6; --sceneDeep: #0a2358; }
+.mainContent[data-scene="shop"] { --scene: #e0329c; --sceneDeep: #5a0a52; }
+.mainContent[data-scene="ladder"] { --scene: #d9284f; --sceneDeep: #4a0a2c; }
+.mainContent[data-scene="duels"] { --scene: #ff7a4a; --sceneDeep: #4a1560; }
+.mainContent[data-scene="history"] { --scene: #c21f52; --sceneDeep: #3f0a24; }
+.mainContent[data-scene="help"] { --scene: #12998c; --sceneDeep: #063a42; }
+.mainContent[data-scene="profile"] { --scene: #6234b5; --sceneDeep: #160834; }
+
+.appShell .mainContent:is([data-scene="armory"], [data-scene="shop"], [data-scene="ladder"], [data-scene="duels"], [data-scene="history"], [data-scene="help"], [data-scene="profile"]) {
+  background: #12061d !important;
+}
+
+/* ---------- Play: full strength, lit in the selected mode's colour ---------- */
+
+.a2Lobby[data-mode="hard"] .a2Scene { --scene: #b3184f; --sceneDeep: #2a0820; }
+.a2Lobby[data-mode="easy"] .a2Scene { --scene: #128a8c; --sceneDeep: #07272f; }
+
+.mainContent[data-scene="play"] .a2Scene {
+  background:
+    linear-gradient(180deg, transparent 0 40%, color-mix(in srgb, var(--scene) 70%, transparent) 62%, color-mix(in srgb, var(--sceneDeep) 92%, transparent)),
+    radial-gradient(ellipse 34% 75% at 17% 0, color-mix(in srgb, var(--scene) 90%, #fff8), transparent),
+    radial-gradient(ellipse 34% 75% at 84% 0, color-mix(in srgb, var(--scene) 90%, #fff8), transparent),
+    linear-gradient(#2a0f5599, #2a0f5533),
+    url("/art/arena/stadium.webp") 50% 0 / cover;
+}
+
+.a2PageTitle { position: absolute; z-index: 9; top: 24px; left: 24px; }
+
+/* ---------- Every other page: faint, under the page colour ---------- */
+
+.mainContent[data-scene]:not([data-scene="play"], [data-scene="arrival"]) :is(.routeSceneBackdrop, .rackRoom) {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--scene) 80%, transparent), color-mix(in srgb, color-mix(in srgb, var(--scene), var(--sceneDeep)) 88%, transparent) 50%, var(--sceneDeep)),
+    url("/art/arena/stadium.webp") 50% 0 / cover,
+    var(--scene) !important;
+  background-blend-mode: normal, luminosity, normal !important;
+}
+
+/* The Ladder keeps its two team colours. */
+.mainContent[data-scene="ladder"] .routeSceneBackdrop.routeSceneBackdrop {
+  background:
+    linear-gradient(180deg, transparent 30%, #12061d99),
+    linear-gradient(100deg, #d21f48e0 0 49.8%, #0c66d0e0 50.2%),
+    url("/art/arena/stadium.webp") 50% 0 / cover !important;
+  background-blend-mode: normal !important;
+}
+
+/* Older per-page backdrops step aside so the shared one shows. */
+.mainContent[data-scene]:not([data-scene="arrival"]) .routeSceneGrid,
+.mainContent[data-scene="duels"] :is(.duelSky, .duelSkyline),
+.mainContent[data-scene="history"] .historyHub-scene > *,
+.mainContent[data-scene="armory"] .armoryConsole:is(*)::before,
+.mainContent[data-scene="armory"] .armoryConsole:is(*)::after,
+.mainContent[data-scene="ladder"] .lineup:is(*)::before,
+.mainContent[data-scene="ladder"] .lineup:is(*)::after {
+  display: none !important;
+}
+
+/* The stadium shows past the page edge on wide screens, so do not slice the fighters there. */
+@media (min-width: 1500px) { .mainContent[data-scene="ladder"] .lineup { overflow: visible; } }
+
+.mainContent[data-scene="ladder"] .lineup,
+.mainContent[data-scene="duels"] .duelPosterMain,
+.mainContent[data-scene="history"] .historyHub-scene,
+.mainContent[data-scene="help"] :is(.guideScene, .guideStage),
+.mainContent[data-scene="armory"] .armoryScene.armoryOpenBay.armoryBoard,
+.mainContent[data-scene="armory"] .armoryConsole > * {
+  background: none !important;
+}
+
+.mainContent[data-scene="help"] :is(.guideScene-arena, .guideScene-tint),
+.mainContent[data-scene="history"] .historyHub-arena {
+  opacity: 0 !important;
+}
+
+/* ---------- Shared tabs ---------- */
+
+.mainContent[data-scene] :is(.armoryLoadoutTabs, .ladderMixBoards, .ladderMixViews, .duelTabs, .historyHub-modes, .historyHub-tabs) {
+  display: flex;
+  gap: 2px !important;
+  width: auto !important;
+  margin: 0;
+  padding: 4px !important;
+  border: 0 !important;
+  border-radius: 9px;
+  background: var(--ink) !important;
+  transform: skewX(-7deg);
+}
+
+.appShell .mainContent[data-scene] :is(.armoryLoadoutTabs, .ladderMixBoards, .ladderMixViews, .duelTabs, .historyHub-modes, .historyHub-tabs) button {
+  flex: none !important;
+  min-height: 40px !important;
+  padding: 7px 14px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: none !important;
+  color: #eadcf6 !important;
+  font: 400 20px/1.1 "Shop Bold", Impact, sans-serif !important;
+  text-shadow: none !important;
+}
+
+.appShell .mainContent[data-scene] :is(.armoryLoadoutTabs, .ladderMixBoards, .ladderMixViews, .duelTabs, .historyHub-modes, .historyHub-tabs) button:is(.isActive, [aria-pressed="true"], [aria-selected="true"]) {
+  background: linear-gradient(#e0ff48, #bcf800) !important;
+  color: var(--ink) !important;
+}
+
+/* ---------- Shared main button ---------- */
+
+.mainContent[data-scene] :is(.a2Start, .armoryTestButton, .lineup .ladderMixCta, .duelCta, .historyHub-cta, .stickerActions button:first-child, .guideNext) {
+  border: 3px solid var(--ink) !important;
+  border-radius: 9px !important;
+  box-shadow: 0 6px 0 var(--ink) !important;
+  clip-path: none !important;
+  font-family: "Shop Bold", Impact, sans-serif !important;
+  text-transform: none !important;
+}
+
+/* ---------- Page details that follow the shared kit ---------- */
+
+.mainContent[data-scene="armory"] .armoryScene :is(p, span, dt, dd, button, a, small, li),
+.mainContent[data-scene="ladder"] .ladderMix :is(p, input, span) {
+  font-family: "Shop Bold", Impact, sans-serif !important;
+  letter-spacing: 0 !important;
+}
+
+/* Turns the shelf from purple to the Armory blue. */
+.mainContent[data-scene="armory"] .armoryScene.armoryBoard:is(*)::before,
+.mainContent[data-scene="armory"] .armoryScene.armoryBoard:is(*)::after { filter: hue-rotate(-45deg); }
+
+.mainContent[data-scene="armory"] .armoryModBayBar { background: none !important; }
+.mainContent[data-scene="armory"] .armoryModBayBar > span {
+  border-color: var(--ink) !important;
+  background: linear-gradient(#ffe88a, #ffc93c) !important;
+  color: var(--ink) !important;
+}
+
+.mainContent[data-scene="shop"] .rackBar { border-radius: 9px !important; transform: skewX(-5deg); }
+
+.mainContent[data-scene="ladder"] .luStats button { background: var(--paper) !important; }
+.mainContent[data-scene="ladder"] .luStats button * { color: var(--ink) !important; }
+
+.mainContent[data-scene="duels"] .duelRows { background: linear-gradient(#12061d, #12061d) 0 25px / 100% 5px no-repeat !important; }
+
+@media (min-width: 821px) {
+  .mainContent[data-scene="duels"] .duelPosterMain { min-height: 835px; margin: -109px -24px 0; padding-top: 100px; border-radius: 0 !important; }
+  .mainContent[data-scene="duels"] .duelPoster .arcadeHeader { position: relative; z-index: 5; }
+}
+
+@media (max-width: 820px) {
+  .appShell .a2Lobby .a2PageTitle { display: none; }
+
+  .mainContent[data-scene="play"] .a2Scene {
+    background:
+      linear-gradient(180deg, transparent 0 30%, color-mix(in srgb, var(--scene) 60%, transparent) 62%, color-mix(in srgb, var(--sceneDeep) 92%, transparent)),
+      radial-gradient(ellipse 60% 60% at 20% 0, color-mix(in srgb, var(--scene) 80%, #fff8), transparent),
+      url("/art/arena/stadium.webp") 50% 0 / auto 760px;
+  }
+
+  .mainContent[data-scene]:not([data-scene="play"], [data-scene="arrival"]) :is(.routeSceneBackdrop, .rackRoom) { background-size: auto, auto 760px, auto !important; }
+  .mainContent[data-scene="ladder"] .routeSceneBackdrop.routeSceneBackdrop { background-size: auto, auto, auto 760px !important; }
+
+  .appShell .mainContent[data-scene="ladder"] .ladderMixBoards { box-sizing: border-box; width: 100%; max-width: calc(100vw - 32px) !important; gap: 0 !important; }
+  .appShell .mainContent[data-scene="ladder"] .ladderMixBoards button { flex: 1 1 auto; min-width: 0; padding: 7px 4px !important; font-size: clamp(13px, 4vw, 16px) !important; line-height: 1 !important; white-space: normal; }
+  .mainContent[data-scene="duels"] :is(.duelRoster, .duelHero) { margin-left: 0 !important; }
+}

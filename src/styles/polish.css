@@ -8,76 +8,9 @@
 :root { --ca-page-max: 1140px; }
 
 .leaderboardPageScene .leaderboardPageCard,
-.historyPageScene .historyPageCard,
-.helpPageScene .helpDoc,
 .shopCard {
     width: min(var(--ca-page-max), 100%);
 }
-
-/* History: use the full card width and give highlight cards real surfaces. */
-.historyContent { width: 100%; gap: 24px; }
-.historyTrajectory { min-height: 0; margin-bottom: 0; }
-
-.historyHighlightsGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 12px;
-}
-
-.historyHighlightCard {
-    padding: 18px;
-    border: 1px solid rgba(124, 167, 214, 0.16);
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.025);
-}
-
-.historyHighlightCard.tone-latest { border-color: rgba(150, 211, 255, 0.24); }
-
-.historyHighlightTitle { font-size: 16px; color: var(--ca-color-ink-muted); font-weight: 600; }
-
-.historyHighlightValue {
-    margin: 10px 0 4px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-}
-
-.historyHighlightMeta { font-size: 13px; }
-.historyHighlightStat { padding: 6px 10px; font-size: 12px; }
-
-/* History trajectory: mode-shaped markers that match the legend, plus light axis context. */
-.historyTrajectoryPlot { position: relative; padding-left: 0; }
-
-.historyTrajectoryMarker {
-    position: absolute;
-    width: 12px;
-    height: 12px;
-    border: 2.5px solid var(--scene-accent);
-    background: #071221;
-    transform: translate(-50%, -50%);
-    box-shadow: 0 0 8px rgb(var(--scene-accent-rgb) / 45%);
-}
-
-.historyTrajectoryMarker.isPractice { border-color: var(--ca-mode-practice); border-radius: 50%; }
-.historyTrajectoryMarker.isCasual { border-color: var(--ca-mode-casual); transform: translate(-50%, -50%) rotate(45deg); width: 11px; height: 11px; }
-.historyTrajectoryMarker.isRanked { border-color: var(--ca-mode-ranked); border-radius: 2px; }
-
-.historyTrajectoryLegend [data-mode="ranked"] i { clip-path: none; border-radius: 1px; }
-.historyTrajectoryLegend i { width: 8px; border-width: 1.5px; }
-.historyTrajectoryLegend { font-size: 12px; letter-spacing: 0.03em; text-transform: none; font-weight: 600; color: var(--ca-color-ink-muted); }
-
-.historyTrajectoryAxis {
-    position: absolute;
-    color: var(--ca-color-ink-faint);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    pointer-events: none;
-}
-
-.historyTrajectoryAxis.isTop { left: 0; top: calc(21.3% - 16px); }
-.historyTrajectoryAxis.isBottom { left: 0; top: calc(81.3% - 16px); }
-.historyTrajectoryAxis.isStart { left: 4%; bottom: -6px; }
-.historyTrajectoryAxis.isEnd { right: 4%; bottom: -6px; }
 
 /* Shared header glyph: rounded tile, no offset clipped corner. */
 .commandHeaderGlyph { clip-path: none; border-radius: 14px; }
@@ -99,7 +32,6 @@
 
 .shellIdentityButton small,
 .shellIdentityRank { color: var(--ca-color-ink-muted); }
-.historyTrajectoryLegend { grid-column: 1; justify-content: flex-start; gap: 12px; }
 
 /* ---------------------------------------------------------------------------
  * Geometry system (round 3): one corner language, assigned by role.
@@ -113,8 +45,6 @@
     border-radius: 16px;
 }
 
-.helpMissionMap,
-.historyTrajectory,
 .leaderboardPodium,
 .mobileMoreSheet {
     clip-path: none;
@@ -137,8 +67,6 @@
 .profileHoverAvatar .playerPortrait { width: 100%; height: 100%; border-radius: inherit; }
 .shopCommandLoadoutAvatar .playerPortrait { width: 100%; height: 100%; border-radius: inherit; }
 
-.helpGuideStatus,
-.historyArchiveCount,
 .leaderboardFieldCount,
 .guestNavLink,
 .shellIdentityButton,
@@ -148,12 +76,6 @@
 }
 
 /* Round 3: get real data rows into the first viewport. */
-.historyTrajectory { padding: 16px 20px; }
-.historyTrajectoryPlot { height: 128px; }
-.historyHighlightCard { padding: 14px 16px; }
-.historyHighlightValue { font-size: 28px; margin: 6px 0 2px; }
-.historyHighlightStats { margin-top: 10px; }
-.historyContent { gap: 20px; margin-top: 16px; }
 
 .leaderboardPodium { margin: 14px 0; padding-top: 16px; }
 .leaderboardPodiumPlayer { height: 128px; padding-top: 10px; }
@@ -165,23 +87,3 @@
 .leaderboardPodiumRating { margin-top: 2px; font-size: 17px; }
 .leaderboardPodiumHeader h2 { font-size: 20px; }
 .leaderboardControls { margin-top: 0; gap: 10px; }
-
-.historyTrajectoryAxis { font-size: 12px; color: var(--ca-color-ink-muted); }
-.historyTrajectoryAxis.isMid { left: 0; top: calc(51.3% - 16px); }
-.historyTrajectoryEndLabel {
-    position: absolute;
-    transform: translate(-50%, calc(-100% - 12px));
-    padding: 2px 8px;
-    border: 1px solid rgb(var(--scene-accent-rgb) / 36%);
-    border-radius: 999px;
-    background: rgb(5 14 26 / 92%);
-    color: var(--ca-color-ink-strong);
-    font-family: var(--ca-font-numeric);
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-/* Round 3 finishing: one eyebrow per section, rounded guide cards, sentence-case stat labels. */
-.helpMissionCard { border-radius: 10px; }
-.helpTopicGroup .helpSectionEyebrow { display: none; }

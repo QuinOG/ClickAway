@@ -7,7 +7,8 @@ for (const [width, height] of [[320, 640], [390, 844], [1919, 911]]) {
     await page.setViewportSize({ width, height })
     await prepareDeterministicPage(page)
     let origin
-    for (const route of AUTHENTICATED_ROUTES.filter(route => route.id !== "play")) {
+    // Play and Profile open on a full stage and have no shared page header.
+    for (const route of AUTHENTICATED_ROUTES.filter(route => !["play", "profile"].includes(route.id))) {
       await gotoRoute(page, route)
       const header = page.locator(".arcadeHeader")
       await expect(header.locator("h1")).toBeInViewport()
@@ -18,8 +19,8 @@ for (const [width, height] of [[320, 640], [390, 844], [1919, 911]]) {
       }
       if (route.id === "shop" || route.id === "duels") {
         const tab = page.locator('.stickerTabs [aria-selected="true"], .duelTabs [aria-selected="true"]')
-        await expect(tab).toHaveCSS("color", "rgb(203, 255, 20)")
-        await expect(tab).toHaveCSS("background-image", "none")
+        await expect(tab).toHaveCSS("color", "rgb(18, 6, 29)")
+        await expect(tab).toHaveCSS("background-image", /linear-gradient/)
       }
       if (route.id === "shop") {
         const lastItem = page.locator(".stickerCatalog .stickerTile").last()

@@ -1,3 +1,4 @@
+import LadderLineup from "../features/ladder/components/LadderLineup.jsx"
 import PageHeader from "../components/PageHeader.jsx"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import "../styles/supporting/supporting-pages.css"
@@ -213,6 +214,7 @@ export default function LeaderboardPage({
   const { signalAction } = useActionFeedback()
   const [sortConfig, setSortConfig] = useState(DEFAULT_SORT)
   const [leaderboardRows, setLeaderboardRows] = useState([])
+  const [lineupName, setLineupName] = useState(null)
   const [board, setBoard] = useState("mmr")
   const [page, setPage] = useState(1)
   // "Low to high" on the board's own stat is applied by the server across all
@@ -353,6 +355,7 @@ export default function LeaderboardPage({
     accuracyPercent: currentPlayerStats?.accuracyPercent ?? null,
     bestScore: currentPlayerStats?.bestScore ?? null,
     bestStreak: currentPlayerStats?.bestStreak ?? null,
+    bestReactionMs: currentPlayerStats?.bestReactionMs ?? null,
   }
 
   useEffect(() => {
@@ -515,6 +518,49 @@ export default function LeaderboardPage({
         </label>
       </PageHeader>
 
+      <div className="ladderMixTools">
+        <div className="ladderMixViews" role="group" aria-label="Ladder view">
+          <button
+            type="button"
+            className={view === "top" ? "isActive" : undefined}
+            aria-pressed={view === "top"}
+            onClick={(event) => handleViewChange("top", event.currentTarget)}
+          >
+            Top Players
+          </button>
+          <button
+            type="button"
+            className={view === "aroundMe" ? "isActive" : undefined}
+            aria-pressed={view === "aroundMe"}
+            onClick={(event) => handleViewChange("aroundMe", event.currentTarget)}
+          >
+            Around Me
+          </button>
+        </div>
+        {hasRows ? <p className="ladderMixEndnote">{endnote}</p> : null}
+      </div>
+
+      {hasRows && (
+        <LadderLineup
+          rows={sortedRows}
+          selectedName={lineupName}
+          onSelect={setLineupName}
+          self={{
+            ...selfCompareStats,
+            username: currentUsername || "You",
+            profileImage: currentProfileImage ?? selfRow?.profileImage,
+            rank: selfRank,
+            rankProgress: currentRankProgress ?? selfRow?.rankProgress,
+          }}
+          isSelf={isCurrentUser}
+          board={board}
+          boards={BOARD_OPTIONS}
+          columns={SORTABLE_COLUMNS}
+          onBoard={handleBoardChange}
+          onPlay={handlePlayRanked}
+        />
+      )}
+
       <div className={`ladderMixSplit${compareTarget ? " isComparing" : ""}`}>
         <div className="ladderMixRail">
           <LadderRankHero
@@ -532,7 +578,7 @@ export default function LeaderboardPage({
             board={board}
             isCompact={Boolean(compareTarget)}
             rival={rivalAbove}
-            onPlayRanked={handlePlayRanked}
+            onPlayRanked={hasRows ? null : handlePlayRanked}
             onCompareRival={handleCompareRival}
           />
           {compareTarget ? (
@@ -559,28 +605,6 @@ export default function LeaderboardPage({
               onShowMyRank={showMyRank}
             />
           ) : null}
-
-          <div className="ladderMixTools">
-            <div className="ladderMixViews" role="group" aria-label="Ladder view">
-              <button
-                type="button"
-                className={view === "top" ? "isActive" : undefined}
-                aria-pressed={view === "top"}
-                onClick={(event) => handleViewChange("top", event.currentTarget)}
-              >
-                Top Players
-              </button>
-              <button
-                type="button"
-                className={view === "aroundMe" ? "isActive" : undefined}
-                aria-pressed={view === "aroundMe"}
-                onClick={(event) => handleViewChange("aroundMe", event.currentTarget)}
-              >
-                Around Me
-              </button>
-            </div>
-            {hasRows ? <p className="ladderMixEndnote">{endnote}</p> : null}
-          </div>
 
           {isLoading ? <LeaderboardTableSkeleton /> : null}
 

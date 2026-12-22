@@ -1,7 +1,6 @@
 export default function HelpFlowSection({ title, steps = [] }) {
   return (
     <section className="helpBlock" aria-label={title}>
-      <p className="helpSectionEyebrow">Round Loop</p>
       <h2 className="cardH2">{title}</h2>
       <ol className="helpFlowList">
         {steps.map((step, index) => (

@@ -1,9 +1,10 @@
 import PageHeader from "../components/PageHeader.jsx"
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Link, useInRouterContext, useLocation } from "react-router-dom"
 import toast from "react-hot-toast"
 import { useFeedbackPreferences } from "../app/useFeedbackPreferences.js"
 import { PILOT_PORTRAIT_ITEM_ID, SHOP_CATEGORIES, SHOP_ITEMS_BY_ID, isShopShelfItem } from "../constants/shopCatalog.js"
+import { canAnimateRack, clearRackEffects, dropRackItems, playEquip, playUnlock, turnRack } from "../features/shop/rackMotion.js"
 import { celebrateShopEquip, celebrateShopPurchase } from "../features/shop/shopPurchaseEquipCelebration.js"
 import ShopCategoryTabs from "../features/shop/components/ShopCategoryTabs.jsx"
 import ShopHeroHeader from "../features/shop/components/ShopHeroHeader.jsx"
@@ -12,7 +13,7 @@ import ShopPilotPicker from "../features/shop/components/ShopPilotPicker.jsx"
 import { getShopItemStatus, isShopItemOwned } from "../utils/shopUtils.js"
 import { FEEDBACK_EVENTS } from "../constants/feedbackEvents.js"
 import { useActionFeedback } from "../hooks/useActionFeedback.js"
-import "../features/shop/stickerShop.css"
+import "../features/shop/rackShop.css"
 
 const SHOP_ITEMS = SHOP_CATEGORIES.flatMap((category) => category.items)
 // The five pilot picks sit inside the Pilot Portrait card, so they are not stickers of their own.
@@ -37,8 +38,6 @@ const CATEGORY_BY_TYPE = {
   arena_theme: "arena_themes",
   profile_image: "profile_images",
 }
-// Sticker card tints cycle through the catalog in order.
-const STICKER_TONES = ["#ff5157", "#fe4ac3", "#ff8d22", "#5bd9ff", "#409fff", "#ffcf3d", "#c2adc9", "#9b69f3"]
 const PANEL_ID = "shop-catalog-panel"
 
 function getOwnedCount(items, ownedItemIds) {
@@ -88,14 +87,21 @@ function ShopPageContent({
   const [ownedOnly, setOwnedOnly] = useState(false)
   const [pendingItemId, setPendingItemId] = useState(null)
   const [actionFeedback, setActionFeedback] = useState(null)
+  // The face that is turning away. It is only mounted while the rack turns.
+  const [leavingCategoryId, setLeavingCategoryId] = useState(null)
   const catalogRef = useRef(null)
+  const stageRef = useRef(null)
+  const prismRef = useRef(null)
+  const activeIndex = SHOP_CATEGORIES.findIndex(category => category.id === activeCategoryId)
+  const previousIndex = useRef(activeIndex)
+  const previousFilter = useRef(ownedOnly)
 
   const equippedIds = {
     button_skins: equippedButtonSkinId,
     arena_themes: equippedArenaThemeId,
     profile_images: equippedProfileImageId,
   }
-  const activeCategory = SHOP_CATEGORIES.find((category) => category.id === activeCategoryId) ?? SHOP_CATEGORIES[0]
+  const activeCategory = SHOP_CATEGORIES[activeIndex] ?? SHOP_CATEGORIES[0]
   const rawEquippedItem = SHOP_ITEMS_BY_ID[equippedIds[activeCategory.id]] ?? null
   const equippedItem = (rawEquippedItem && CATEGORY_BY_TYPE[rawEquippedItem.type] === activeCategory.id)
     ? rawEquippedItem
@@ -136,6 +142,30 @@ function ShopPageContent({
       shelf.scrollTop = Math.max(0, top - shelf.clientHeight / 3)
     }
   }, [activeCategoryId, ownedOnly, selectedItem?.id])
+
+  // A filter change during a turn must not cancel removal of the outgoing face.
+  useLayoutEffect(() => {
+    const last = previousIndex.current
+    previousIndex.current = activeIndex
+    if (last === activeIndex || !canAnimateRack()) return undefined
+    const step = ((activeIndex - last + 4) % 3) - 1
+    const turn = turnRack(prismRef.current, step, () => setLeavingCategoryId(null))
+    return () => turn.cancel()
+  }, [activeIndex])
+
+  useLayoutEffect(() => {
+    if (previousFilter.current !== ownedOnly && !leavingCategoryId) dropRackItems(catalogRef.current)
+    previousFilter.current = ownedOnly
+  }, [leavingCategoryId, ownedOnly])
+
+  useEffect(() => clearRackEffects, [])
+
+  // Only animate a confirmed action while its item is still on the counter.
+  function playConfirmed(animate, item, button) {
+    const stage = stageRef.current
+    if (!stage?.querySelector(`[data-shop-preview="${item.id}"]`)) return
+    animate({ stage, item, button, flashes: effectivePreferences.flashes })
+  }
 
   function selectItem(item) {
     if (!item) return
@@ -186,6 +216,7 @@ function ShopPageContent({
       }
       if (purchaseResult?.ok) {
         celebrateShopPurchase({ enabled: effectivePreferences.flashes })
+        playConfirmed(playUnlock, item, source)
         setActionFeedback({ kind: "success", message: `${item.name} unlocked. Preview held - equip when ready.` })
         signalAction(source, {
           eventName: FEEDBACK_EVENTS.PURCHASE,
@@ -227,6 +258,7 @@ function ShopPageContent({
       }
       if (equipResult?.ok) {
         celebrateShopEquip({ enabled: effectivePreferences.flashes })
+        playConfirmed(playEquip, item, source)
         setActionFeedback({ kind: "success", message: getEquipConfirmationMessage(item) })
         signalAction(source, {
           eventName: FEEDBACK_EVENTS.EQUIP,
@@ -251,9 +283,40 @@ function ShopPageContent({
     }
   }
 
+  function renderItems(categoryId, items) {
+    return items.map((item) => (
+      <Fragment key={item.id}>
+        <ShopItemCard
+          item={item}
+          coins={coins}
+          ownedItemIds={ownedItems}
+          isSelected={item.id === (categoryId === activeCategory.id ? selectedItem?.id : selectedIds[categoryId])}
+          equippedButtonSkinId={equippedButtonSkinId}
+          equippedArenaThemeId={equippedArenaThemeId}
+          equippedProfileImageId={equippedProfileImageId}
+          playerName={playerName}
+          onSelect={handleShelfSelect}
+          actionSourceAware
+        />
+        {item.id === PILOT_PORTRAIT_ITEM_ID ? (
+          <ShopPilotPicker
+            selectedItemId={selectedItem?.id ?? ""}
+            equippedProfileImageId={equippedProfileImageId}
+            onSelect={handleShelfSelect}
+          />
+        ) : null}
+      </Fragment>
+    ))
+  }
+
   return (
-    <div className="shopFrame">
+    <div className="rackShop" ref={stageRef}>
       <PageHeader title={<><span className="uiVisuallyHidden">Cosmetic</span> shop</>} id="shop-title">
+        {showReturn ? (
+          <ShopReturnLink to={fromPlay ? playRoute : "/profile"} className="stickerReturnLink">
+            <span aria-hidden="true">{"←"}</span> Back to {fromPlay ? "Play" : "Profile"}
+          </ShopReturnLink>
+        ) : null}
         <div className="stickerProgress">
           <span><b>{totalOwnedCount} / {shelfCount}</b> owned</span>
           <label className="stickerFilter">
@@ -263,7 +326,10 @@ function ShopPageContent({
           </label>
         </div>
       </PageHeader>
-      <div className="stickerShop">
+      <div className="rackRoom" aria-hidden="true" />
+      <div className="rackStage">
+        <div className="rackSlash" aria-hidden="true" />
+        <div className="rackCounter" aria-hidden="true" />
         <ShopHeroHeader
           playerName={playerName}
           coins={coins}
@@ -278,78 +344,76 @@ function ShopPageContent({
           onEquip={handleEquip}
           actionFeedback={actionFeedback}
           actionSourceAware
+          flashes={effectivePreferences.flashes}
         />
 
         <section className="stickerShelf" aria-labelledby="shop-title">
-          {showReturn ? (
-            <div className="stickerReturnBar">
-              <ShopReturnLink to={fromPlay ? playRoute : "/profile"} className="stickerReturnLink">
-                <span aria-hidden="true">{"←"}</span> Back to {fromPlay ? "Play" : "Profile"}
-              </ShopReturnLink>
-            </div>
-          ) : null}
-          <ShopCategoryTabs
-            tabs={tabs}
-            activeCategoryId={activeCategory.id}
-            panelId={PANEL_ID}
-            onChange={(categoryId, source) => {
-              setActiveCategoryId(categoryId)
-              setActionFeedback(null)
-              setOwnedOnly(false)
-              signalAction(source, {
-                eventName: FEEDBACK_EVENTS.FILTER,
-                eventId: `shop-filter-${categoryId}`,
-              })
-            }}
-          />
+          <div className="rackBar">
+            <ShopCategoryTabs
+              tabs={tabs}
+              activeCategoryId={activeCategory.id}
+              panelId={PANEL_ID}
+              onChange={(categoryId, source) => {
+                if (categoryId !== activeCategory.id && canAnimateRack()) setLeavingCategoryId(activeCategory.id)
+                setActiveCategoryId(categoryId)
+                setActionFeedback(null)
+                setOwnedOnly(false)
+                signalAction(source, {
+                  eventName: FEEDBACK_EVENTS.FILTER,
+                  eventId: `shop-filter-${categoryId}`,
+                })
+              }}
+            />
+          </div>
 
-          <div
-            key={`${activeCategory.id}-${ownedOnly}`}
-            ref={catalogRef}
-            id={PANEL_ID}
-            className="stickerCatalog"
-            role="tabpanel"
-            aria-labelledby={`shop-tab-${activeCategory.id}`}
-            tabIndex={0}
-            data-shop-family={activeCategory.id}
-          >
-            {visibleItems.length === 0 ? (
-              <div className="stickerEmpty" role="status">
-                <p>No owned items in {activeCategory.title.toLowerCase()} yet.</p>
-                {ownedOnly ? (
-                  <button
-                    type="button"
-                    className="stickerEmptyReset"
-                    onClick={() => setOwnedOnly(false)}
-                  >
-                    Show all items
-                  </button>
-                ) : null}
+          <div className="rackView">
+            <span className="rackDisc" aria-hidden="true" />
+            <div
+              className="rackPrism"
+              ref={prismRef}
+              data-angle={activeIndex * -120}
+              style={{ rotate: `y ${activeIndex * -120}deg` }}
+            >
+              {leavingCategoryId && leavingCategoryId !== activeCategory.id ? (
+                <div
+                  className="rackFace"
+                  style={{ "--face": `${SHOP_CATEGORIES.findIndex((category) => category.id === leavingCategoryId) * 120}deg` }}
+                  aria-hidden="true"
+                  inert
+                >
+                  <div className="rackList" data-shop-family={leavingCategoryId}>
+                    {renderItems(leavingCategoryId, shelves[leavingCategoryId])}
+                  </div>
+                </div>
+              ) : null}
+              <div className="rackFace" style={{ "--face": `${activeIndex * 120}deg` }}>
+                <div
+                  key={`${activeCategory.id}-${ownedOnly}`}
+                  ref={catalogRef}
+                  id={PANEL_ID}
+                  className="rackList stickerCatalog"
+                  role="tabpanel"
+                  aria-labelledby={`shop-tab-${activeCategory.id}`}
+                  tabIndex={0}
+                  data-shop-family={activeCategory.id}
+                >
+                  {visibleItems.length === 0 ? (
+                    <div className="stickerEmpty" role="status">
+                      <p>No owned items in {activeCategory.title.toLowerCase()} yet.</p>
+                      {ownedOnly ? (
+                        <button
+                          type="button"
+                          className="stickerEmptyReset"
+                          onClick={() => setOwnedOnly(false)}
+                        >
+                          Show all items
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : renderItems(activeCategory.id, visibleItems)}
+                </div>
               </div>
-            ) : visibleItems.map((item, index) => (
-              <Fragment key={item.id}>
-                <ShopItemCard
-                  item={item}
-                  tone={STICKER_TONES[index % STICKER_TONES.length]}
-                  coins={coins}
-                  ownedItemIds={ownedItems}
-                  isSelected={item.id === selectedItem?.id}
-                  equippedButtonSkinId={equippedButtonSkinId}
-                  equippedArenaThemeId={equippedArenaThemeId}
-                  equippedProfileImageId={equippedProfileImageId}
-                  playerName={playerName}
-                  onSelect={handleShelfSelect}
-                  actionSourceAware
-                />
-                {item.id === PILOT_PORTRAIT_ITEM_ID ? (
-                  <ShopPilotPicker
-                    selectedItemId={selectedItem?.id ?? ""}
-                    equippedProfileImageId={equippedProfileImageId}
-                    onSelect={handleShelfSelect}
-                  />
-                ) : null}
-              </Fragment>
-            ))}
+            </div>
           </div>
         </section>
       </div>

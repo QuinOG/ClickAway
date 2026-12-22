@@ -1,6 +1,5 @@
 import PlayerPortrait from "../../../components/art/PlayerPortrait.jsx"
 import { PILOT_PORTRAIT_ITEMS } from "../../../constants/shopCatalog.js"
-import "../pilotPicker.css"
 
 function getShortName(item) {
   return item.name.replace(/\s+Pilot$/, "")

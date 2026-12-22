@@ -1,7 +1,9 @@
-import { useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 
 import { ArenaStadium, CoinAmount, ItemArt } from "./shopArt.jsx"
+import { swapFigure } from "../rackMotion.js"
 import { formatCoins } from "../shopFormat.js"
+import { getShopHero } from "../shopHeroes.js"
 
 // Local trial target positions, as [left %, top %], cycled per hit.
 const TRIAL_SPOTS = [[50, 50], [72, 36], [30, 48], [56, 61], [25, 32], [73, 60]]
@@ -18,8 +20,22 @@ function getItemKindLabel(itemType) {
   return "Button skin"
 }
 
+// Small fixed tilts that make the marker name look hand set.
+const LETTER_TILTS = [-5, 4, -3, 6, -4, 5, -6, 3, -2, 6]
+
+function NameLetters({ name }) {
+  return Array.from(name, (letter, index) => (
+    <span
+      key={index}
+      style={{ "--tilt": `${LETTER_TILTS[index % LETTER_TILTS.length]}deg`, "--rise": index % 2 ? 1 : -1, "--i": index }}
+    >
+      {letter}
+    </span>
+  ))
+}
+
 /*
- * The poster on the left of the shop: a large preview of the selected item,
+ * The counter on the left of the shop: a large preview of the selected item,
  * its unlock or equip action, a local "Try it" target and an equipped compare.
  */
 export default function ShopHeroHeader({
@@ -36,6 +52,7 @@ export default function ShopHeroHeader({
   onEquip,
   actionFeedback = null,
   actionSourceAware = false,
+  flashes = false,
 }) {
   // Trial and compare belong to one item; choosing another item resets them.
   const [stage, setStage] = useState({ itemId: selectedItem?.id, mode: null, hits: 0 })
@@ -50,10 +67,9 @@ export default function ShopHeroHeader({
   const shownItem = isComparing && equippedItem ? equippedItem : selectedItem
   const isEquipped = Boolean(selectedItemStatus.isEquipped)
   const [failedPoster, setFailedPoster] = useState(null)
-  const posterSrc = itemType === "button_skin" && !shownItem?.achievementId && shownItem?.id?.startsWith("skin_")
-    ? `/art/shop/${shownItem.id.slice(5)}-poster.webp`
-    : null
-  const isPoster = posterSrc && posterSrc !== failedPoster && !isTrying
+  const isSkin = itemType === "button_skin"
+  const hero = isSkin ? getShopHero(shownItem) : null
+  const isPoster = Boolean(hero) && hero.bodySrc !== failedPoster && !isTrying
   const missingCoins = Math.max(0, (selectedItem?.cost ?? 0) - coins)
   const stageArena = itemType === "arena_theme" ? shownItem : arenaTheme
   const targetSkin = itemType === "button_skin" ? shownItem : buttonSkin
@@ -61,6 +77,32 @@ export default function ShopHeroHeader({
   const targetStyle = isTrying
     ? { left: `${trialLeft}%`, top: `${trialTop}%` }
     : { left: "52%", top: "47%" }
+
+  // Animate from the figure that was on the counter to the one that is there now.
+  const figureRef = useRef(null)
+  const ghostRef = useRef(null)
+  const lastFigureRef = useRef(null)
+  const shownId = shownItem?.id
+  const bodySrc = isPoster ? hero.bodySrc : null
+  useLayoutEffect(() => {
+    const figure = figureRef.current
+    const last = lastFigureRef.current
+    if (last && figure && !isTrying && last.itemId !== shownId) {
+      const thumb = last.itemType === itemType && !isComparing
+        ? document.querySelector(`.stickerCatalog [data-shop-item-id="${shownId}"] :is(.stickerThumb, .pilotPickerArt)`)
+        : null
+      swapFigure({
+        figure,
+        previous: last.copy,
+        ghostHost: ghostRef.current,
+        thumb,
+        // Fireball's hand sits elsewhere, so it always swaps the whole figure.
+        sameBody: Boolean(bodySrc) && last.bodySrc === bodySrc && !bodySrc.includes("fireball"),
+        flashes,
+      })
+    }
+    lastFigureRef.current = { itemId: shownId, itemType, bodySrc, copy: figure?.cloneNode(true) }
+  }, [shownId, itemType, bodySrc, isTrying, isComparing, flashes])
 
   function setStageMode(mode, nextHits = 0) {
     setStage({ itemId: selectedItem?.id ?? null, mode, hits: nextHits })
@@ -113,33 +155,42 @@ export default function ShopHeroHeader({
     <section className="stickerLead" aria-label="Item preview" data-shop-preview={selectedItem?.id}>
       <div
         className={`stickerScene${isPoster ? " isPoster" : ""}${isTrying ? " isTrial" : ""}`}
-        data-preview-item={shownItem?.id}
+        data-preview-item={shownId}
       >
+        <div className="rackGhost" ref={ghostRef} aria-hidden="true" inert />
         {isPoster ? (
-          <div className="stickerDrawing">
+          <div className={`rackFigure isSkin${hero.heldSrc ? " isHot" : ""}`} ref={figureRef}>
             <img
-              key={posterSrc}
-              src={posterSrc}
+              key={hero.bodySrc}
+              className="rackBody"
+              src={hero.bodySrc}
               alt=""
-              width="1448"
-              height="1086"
+              width="1086"
+              height="814"
               decoding="async"
-              onError={() => setFailedPoster(posterSrc)}
+              draggable="false"
+              onError={() => setFailedPoster(hero.bodySrc)}
             />
+            <span className="rackHit" aria-hidden="true">
+              {hero.heldSrc
+                ? <img src={hero.heldSrc} alt="" draggable="false" />
+                : <ItemArt item={shownItem} playerName={playerName} />}
+            </span>
+          </div>
+        ) : itemType === "profile_image" ? (
+          <div className="rackFigure isPortrait" ref={figureRef}>
+            <span className="rackStar" aria-hidden="true" />
+            <div className="rackHit stickerPass">
+              <ItemArt item={shownItem} playerName={playerName} />
+            </div>
           </div>
         ) : (
-          <>
-            <ArenaStadium arena={stageArena} />
-            <span className="stickerWash" aria-hidden="true" />
-            {itemType === "profile_image" ? (
-              <div className="stickerPass">
-                <ItemArt item={shownItem} playerName={playerName} />
-                <span>{playerName}</span>
-              </div>
-            ) : (
+          <div className="rackFigure isArena" ref={figureRef}>
+            <div className="rackHit">
+              <ArenaStadium arena={stageArena} />
               <button
                 type="button"
-                className={`stickerTarget${itemType === "button_skin" ? " isSkin" : ""}`}
+                className={`stickerTarget${isSkin ? " isSkin" : ""}`}
                 aria-label="Hit preview target"
                 data-charge={targetSkin?.reactive ? (hits >= 10 ? 10 : hits >= 5 ? 5 : 0) : undefined}
                 style={targetStyle}
@@ -147,8 +198,8 @@ export default function ShopHeroHeader({
               >
                 <ItemArt item={targetSkin} playerName={playerName} />
               </button>
-            )}
-          </>
+            </div>
+          </div>
         )}
         {isTrying ? (
           <span className="stickerHits" aria-live="polite">
@@ -158,9 +209,16 @@ export default function ShopHeroHeader({
         {isComparing ? <span className="stickerHits">Equipped</span> : null}
       </div>
 
-      <div className="stickerInfo">
-        <h2>{shownItem?.name}</h2>
-        {shownItem?.description && <p className="stickerDescription">{shownItem.description}</p>}
+      <div className={`stickerInfo${actionFeedback ? " hasSignal" : ""}`}>
+        <div className="rackCaption">
+          <div className="rackTitleSpace">
+            <div className="rackName" key={shownId} style={{ "--letters": Math.max(shownItem?.name?.length ?? 1, 6) }}>
+              <span className="rackNameBack" aria-hidden="true"><NameLetters name={shownItem?.name ?? ""} /></span>
+              <h2 aria-label={shownItem?.name}><NameLetters name={shownItem?.name ?? ""} /></h2>
+            </div>
+          </div>
+          {shownItem?.description && <p className="stickerDescription">{shownItem.description}</p>}
+        </div>
         <div className="stickerActions">
           <button
             type="button"

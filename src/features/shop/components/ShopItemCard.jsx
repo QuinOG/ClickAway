@@ -9,10 +9,9 @@ function getStatusText({ state, item }) {
   return `Locked, ${formatCoins(item.cost)} coins`
 }
 
-/* One tinted sticker on the shelf. Pressing it puts the item on the poster. */
+/* One item standing on the rack. Pressing it puts the item on the counter. */
 export default function ShopItemCard({
   item,
-  tone = "#9b69f3",
   coins,
   ownedItemIds,
   isSelected = false,
@@ -32,13 +31,11 @@ export default function ShopItemCard({
     equippedProfileImageId,
   })
   const statusId = `shop-item-status-${item.id}`
-  const isDefault = item.id === "profile_default"
 
   return (
     <button
       type="button"
       className={`stickerTile is-${state}${isSelected ? " isChosen" : ""}`}
-      style={{ "--tone": tone }}
       aria-label={`Preview ${item.name}`}
       aria-describedby={statusId}
       aria-pressed={isSelected}
@@ -47,22 +44,17 @@ export default function ShopItemCard({
       data-shop-item-id={item.id}
       onClick={(event) => actionSourceAware ? onSelect?.(item, event.currentTarget) : onSelect?.(item)}
     >
-      {isSelected && <span className="stickerCheck" aria-hidden="true">✓</span>}
-      {!isDefault && (
-        <span className="stickerThumb" aria-hidden="true">
-          {item.type === "arena_theme" ? <ArenaStadium arena={item} /> : <ItemArt item={item} playerName={playerName} />}
-        </span>
-      )}
+      <span className="stickerThumb" aria-hidden="true">
+        {item.type === "arena_theme" ? <ArenaStadium arena={item} /> : <ItemArt item={item} playerName={playerName} />}
+      </span>
       <span className="stickerMeta">
-        <strong>{isDefault ? (state === "equipped" ? "Default ✓" : "Default") : item.name}</strong>
+        <strong>{item.name}</strong>
         <span className="uiVisuallyHidden" id={statusId}>{getStatusText({ state, item })}</span>
-        {!isDefault && (
-          <span aria-hidden="true" className="stickerStatus">
-            {state === "equipped" ? <em>✓ Equipped</em>
-              : state === "owned" ? <em className="isOwned">{item.achievementId ? "Earned" : "Owned"}</em>
-                : <CoinAmount value={item.cost} />}
-          </span>
-        )}
+        <span aria-hidden="true" className="stickerStatus">
+          {state === "equipped" ? <em>✓ Equipped</em>
+            : state === "owned" ? <em className="isOwned">{item.achievementId ? "Earned" : "Owned"}</em>
+              : <CoinAmount value={item.cost} />}
+        </span>
       </span>
     </button>
   )

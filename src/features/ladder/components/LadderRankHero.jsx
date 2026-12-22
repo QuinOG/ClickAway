@@ -132,9 +132,9 @@ export default function LadderRankHero({
         ) : null}
       </div>
 
-      <button type="button" className="ladderMixCta ladderMixHeroPlay" onClick={onPlayRanked}>
+      {onPlayRanked && <button type="button" className="ladderMixCta ladderMixHeroPlay" onClick={onPlayRanked}>
         Play ranked <span aria-hidden="true">▶</span>
-      </button>
+      </button>}
       {rivalRank && !isSearching ? (
         <button type="button" className="ladderMixSwitch" onClick={onCompareRival}>
           Compare with #{formatNumericValue(rivalRank)}{rival ? ` ${rival.username}` : ""} <span aria-hidden="true">›</span>

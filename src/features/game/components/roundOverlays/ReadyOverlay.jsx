@@ -7,6 +7,7 @@ import { fetchLeaderboard } from "../../../../services/clickAwayHttpApiClient.js
 import { DailyGoals, DailyGoalSummary } from "./LobbyDailyGoals.jsx"
 import { PracticePanel, RankedPanel, RecordPanel } from "./LobbyPanels.jsx"
 import { usePrefersReducedMotion } from "./gameRoundOverlayMotionHooks.js"
+import PageHeader from "../../../../components/PageHeader.jsx"
 import "./playLobbyA2.css"
 
 const MotionSection = motion.section
@@ -486,6 +487,7 @@ export function ReadyOverlay({
         exit={prefersReducedMotion ? undefined : "exit"}
       >
         <div className="a2Scene" aria-hidden="true" />
+        {onboardingCoach ? null : <PageHeader title="Play" className="a2PageTitle" />}
         <div className="a2Stage">
           {onboardingCoach ? null : <h2 id="round-ready-title" className="uiVisuallyHidden">{readyTitle}</h2>}
 

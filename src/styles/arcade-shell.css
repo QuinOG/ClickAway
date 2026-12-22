@@ -30,11 +30,7 @@
   background: var(--page-backdrop);
 }
 
-.appShell.isAuthenticated :is(.profilePageCenter, .helpPageScene, .pageCenter.historyPageScene) {
-  width: min(100%, var(--page-width));
-}
-
-.appShell.isAuthenticated :is(.profileCard, .helpPosterWrap, .stickerShop) {
+.appShell.isAuthenticated .stickerShop {
   border-radius: 14px;
   overflow: clip;
 }
@@ -44,10 +40,7 @@
   width: min(100%, var(--page-width) + 2 * var(--page-gutter));
   padding-inline: max(var(--page-gutter), env(safe-area-inset-left)) max(var(--page-gutter), env(safe-area-inset-right));
 }
-
-.appShell .pageCenter.helpPageScene { display: block; }
 .appShell .profilePageCenter { row-gap: 0; }
-.profilePageCenter > .profileCard { margin-bottom: 24px; }
 
 /* Align each title and its controls before the artwork starts. */
 .appShell .arcadeHeader {

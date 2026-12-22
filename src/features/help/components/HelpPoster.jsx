@@ -1,4 +1,5 @@
-import "../help-poster.css"
+import "../guide-stage.css"
+import { usePointerDepth } from "../../../hooks/usePointerDepth.js"
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
 
 import {
@@ -36,18 +37,25 @@ function isTypingTarget(element) {
   return Boolean(element?.closest?.("input, textarea, select, [contenteditable='true']"))
 }
 
+// Each lesson has a coach whose open hand presents the practice target.
+const COACHES = {
+  center: { art: "knight", skin: "button" },
+  combo: { art: "raccoon", skin: "tennis" },
+  power: { art: "raven", skin: "poolball" },
+}
+
 function LessonReadout({ readout, goal, progress }) {
   return (
-    <div className="helpPosterReadout" data-testid="help-lesson-readout">
-      <div className="helpPosterScores">
+    <div className="guideReadout" data-testid="help-lesson-readout">
+      <div className="guideScores">
         {readout.scores.map((score) => (
-          <div key={score.label} className="helpPosterScore" data-tone={score.tone} data-active={score.active || undefined}>
-            {score.isKey ? <kbd>{score.value}</kbd> : <b>{score.value}</b>} {score.label}
+          <div key={score.label} className="guideScore" data-tone={score.tone} data-active={score.active || undefined}>
+            {score.isKey ? <kbd>{score.value}</kbd> : <b key={score.value}>{score.value}</b>} <span>{score.label}</span>
           </div>
         ))}
       </div>
-      <div className="helpPosterTrack">
-        <span className="helpPosterSegments" aria-hidden="true">
+      <div className="guideTrack">
+        <span className="guideTokens" aria-hidden="true">
           {Array.from({ length: goal }, (_, index) => (
             <i key={index} className={index < progress ? "isLit" : undefined} />
           ))}
@@ -58,7 +66,8 @@ function LessonReadout({ readout, goal, progress }) {
   )
 }
 
-export default function HelpPoster() {
+export default function HelpPoster({ children }) {
+  const stageRef = usePointerDepth()
   const [state, dispatch] = useReducer(lessonReducer, 0, createLessonState)
   const [aim, setAim] = useState({ x: 50, y: 50 })
   const targetRef = useRef(null)
@@ -66,6 +75,7 @@ export default function HelpPoster() {
   const readout = getLessonReadout(state)
   const isPowerLesson = lesson.id === "power"
   const canFire = isPowerLesson && state.charged && !state.fired
+  const coach = COACHES[lesson.id]
 
   const fire = useCallback(() => dispatch({ type: "fire" }), [])
 
@@ -80,6 +90,11 @@ export default function HelpPoster() {
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [canFire, fire])
+
+  // Load the other coaches early so a lesson change never shows an empty stage.
+  useEffect(() => {
+    for (const { art } of Object.values(COACHES)) new Image().src = `/art/lobby/${art}.webp`
+  }, [])
 
   function scoreAt(xPercent, yPercent) {
     const size = targetRef.current?.getBoundingClientRect().width || 100
@@ -112,32 +127,49 @@ export default function HelpPoster() {
 
   return (
     <section
-      className="helpPoster"
+      ref={stageRef}
+      className="guideStage"
       data-testid="help-poster"
       data-lesson={lesson.id}
       data-hit={state.hit ?? undefined}
+      data-beat={state.flashId ? state.flashId % 2 : undefined}
       data-complete={state.complete || undefined}
       aria-labelledby="help-poster-heading"
     >
+      <div className="guideScene" aria-hidden="true">
+        <i className="guideScene-arena" />
+        {HELP_LESSONS.map(({ id }) => (
+          <i key={id} className={`guideScene-tint${id === lesson.id ? " isOn" : ""}`} data-lesson={id} />
+        ))}
+        <i className="guideScene-dots" />
+      </div>
+      <div className="guideHead">{children}</div>
 
-      <div className="helpPosterArt" data-testid="help-lesson-stage" onClick={() => dispatch({ type: "miss" })}>
-        <div className="helpPosterFrame">
+      <div className="guideBody">
+        <div className="guideArena" data-testid="help-lesson-stage" onClick={() => dispatch({ type: "miss" })}>
+          <i className="guideRays" aria-hidden="true" />
+          <div key={lesson.id} className="guideCoach" aria-hidden="true">
+            <img src={`/art/lobby/${coach.art}.webp`} alt="" width="1448" height="1086" decoding="async" />
+          </div>
           <button
             ref={targetRef}
             type="button"
-            className="helpPosterTarget"
+            className="guideTarget"
             data-testid="help-lesson-target"
             aria-label={`Practice target. ${lesson.title}. Arrow keys move the aim, Enter fires.`}
             aria-describedby="help-lesson-copy"
             onClick={handleTargetClick}
             onKeyDown={handleTargetKeyDown}
           >
-            <span className="helpPosterRing" aria-hidden="true" />
-            <span className="helpPosterAim" aria-hidden="true" style={{ left: `${aim.x}%`, top: `${aim.y}%` }} />
+            <span className="guideTarget-face" aria-hidden="true">
+              <img key={lesson.id} src={`/skins/${coach.skin}.png`} alt="" width="384" height="384" />
+              <span className="guideTarget-ring" />
+            </span>
+            <span className="guideTarget-aim" aria-hidden="true" style={{ left: `${aim.x}%`, top: `${aim.y}%` }} />
             {state.markers.map((marker) => (
               <span
                 key={marker.id}
-                className="helpPosterMarker"
+                className="guideTarget-mark"
                 data-testid="help-hit-marker"
                 data-kind={marker.kind}
                 aria-hidden="true"
@@ -145,64 +177,59 @@ export default function HelpPoster() {
               />
             ))}
           </button>
-          <div className="helpPosterFlashSlot" aria-hidden="true">
+          <div className="guideFlashSlot" aria-hidden="true">
             {state.flash ? (
-              <span key={state.flashId} className="helpPosterFlash" data-testid="help-lesson-flash" data-kind={state.hit}>
+              <span key={state.flashId} className="guideFlash" data-testid="help-lesson-flash" data-kind={state.hit}>
                 {state.flash}
               </span>
             ) : null}
           </div>
+          {isPowerLesson ? (
+            <button
+              type="button"
+              className="guidePower"
+              data-testid="help-power-key"
+              disabled={!canFire}
+              data-fired={state.fired || undefined}
+              aria-keyshortcuts={LESSON_TIME_POWER.key}
+              onClick={(event) => { event.stopPropagation(); fire() }}
+            >
+              <img src="/art/powers/time.png" alt="" width="256" height="256" />
+              <span>{LESSON_TIME_POWER.label}</span>
+              <kbd>{LESSON_TIME_POWER.key}</kbd>
+            </button>
+          ) : null}
         </div>
-        {isPowerLesson ? (
-          <button
-            type="button"
-            className="helpPosterPower"
-            data-testid="help-power-key"
-            disabled={!canFire}
-            data-fired={state.fired || undefined}
-            aria-keyshortcuts={LESSON_TIME_POWER.key}
-            onClick={(event) => { event.stopPropagation(); fire() }}
-          >
-            <kbd>{LESSON_TIME_POWER.key}</kbd>
-            <span>{LESSON_TIME_POWER.label}</span>
-          </button>
-        ) : null}
-      </div>
 
-      <div className="helpPosterLesson">
-        <p className="helpPosterTag">
-          <span>{lesson.tag}</span>
-          <span>{pad2(state.lessonIndex + 1)} / {pad2(HELP_LESSONS.length)}</span>
-        </p>
-        <h2 className="helpPosterTitle" data-testid="help-lesson-title">{lesson.title}</h2>
-        <p id="help-lesson-copy" className="helpPosterCopy">{lesson.copy}</p>
-      </div>
+        <div className="guideLesson">
+          <div key={lesson.id} className="guideLesson-intro">
+            <p className="guideLesson-tag">
+              <span>{lesson.tag}</span>
+              <span>{pad2(state.lessonIndex + 1)} / {pad2(HELP_LESSONS.length)}</span>
+            </p>
+            <h2 className="guideLesson-title" data-testid="help-lesson-title">{lesson.title}</h2>
+            <p id="help-lesson-copy" className="guideLesson-copy">{lesson.copy}</p>
+          </div>
+          <LessonReadout readout={readout} goal={lesson.goal} progress={state.progress} />
+          <div className="guideActions">
+            <button type="button" className="guideNext" data-testid="help-lesson-next" onClick={() => changeLesson("next")}>
+              <span>{lesson.next}</span>
+              <span aria-hidden="true">{state.lessonIndex === HELP_LESSONS.length - 1 ? "↺" : "→"}</span>
+            </button>
+            <button type="button" className="guideReplay" data-testid="help-lesson-replay" onClick={() => changeLesson("replay")}>
+              Replay
+            </button>
+          </div>
+        </div>
 
-      <LessonReadout readout={readout} goal={lesson.goal} progress={state.progress} />
-
-      <div className="helpPosterActions">
-        <button type="button" className="helpPosterNext" data-testid="help-lesson-next" onClick={() => changeLesson("next")}>
-          <span>{lesson.next}</span>
-          <span aria-hidden="true">{state.lessonIndex === HELP_LESSONS.length - 1 ? "↺" : "→"}</span>
-        </button>
-        <button type="button" className="helpPosterReplay" data-testid="help-lesson-replay" onClick={() => changeLesson("replay")}>
-          Replay
-        </button>
-      </div>
-
-      <div className="helpPosterIndex">
-        <p className="helpPosterIndexLabel">Choose a topic</p>
-        <nav aria-label="Field guide topics">
+        <nav className="guideDeck" aria-label="Field guide topics">
           <ol>
             {HELP_TOPICS.map((topic, index) => (
-              <li key={topic.id} style={{ "--i": index }} data-selected={index === 0 || undefined}>
-                <a className="helpPosterTopic" href={`#${topic.id}`} aria-current={index === 0 ? "step" : undefined}>
-                  <img src={`/art/help-strip/${topic.art}.png`} alt="" loading="lazy" decoding="async" />
-                  <span className="helpPosterTopicText">
-                    <b>{topic.title}</b>
-                    <span>{index === 0 ? `Lesson ${state.lessonIndex + 1} of ${HELP_LESSONS.length}` : topic.hint}</span>
-                  </span>
-                  <span className="helpPosterTopicArrow" aria-hidden="true">›</span>
+              <li key={topic.id} style={{ "--i": index }} data-chapter={topic.id}>
+                <a href={`#${topic.id}`}>
+                  <img src={`/art/help-strip/${topic.art}.png`} alt="" decoding="async" />
+                  <b>{topic.title}</b>
+                  <span>{topic.hint}</span>
                 </a>
               </li>
             ))}

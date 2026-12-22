@@ -2,6 +2,15 @@ import { useEffect, useRef } from "react"
 
 import { PartEmblem } from "../../../components/art/GameIcons.jsx"
 import { getPassiveModuleById } from "../../../constants/buildcraft.js"
+import { useArmoryBayMotion } from "../armoryBayMotion.js"
+
+// Balanced parts share their slot's art, as in PartEmblem.
+const SLOT_ART = { tempoCore: "slot-tempo", streakLens: "slot-streak", powerRig: "slot-power" }
+
+function getBayArtSrc(partId, slotId) {
+  const name = !partId || partId.endsWith("_balanced") ? SLOT_ART[slotId] : partId
+  return `/art/parts/large/${name}.webp`
+}
 
 function ModTile({ module, slotId, isInstalled, isShown, isLocked, isHighlighted, tileRef, onPick }) {
   const isPreviewing = isShown && !isInstalled
@@ -37,24 +46,37 @@ function ModBay({ slot, modules, installedId, previewId, isFocused, highlightedP
   const shownId = previewId || installedId
   const shownModule = getPassiveModuleById(shownId)
 
+  const isLocked = Boolean(previewId && shownModule && playerLevel < shownModule.unlockLevel)
+  const stateLabel = isLocked ? "Locked" : previewId ? "Preview" : "Installed"
+
   return (
     <section
-      className={`armoryModBay tone-${slot.id}${isFocused ? " isFocused" : ""}${previewId ? " hasPreview" : ""}`}
+      className={`armoryModBay tone-${slot.id}${isFocused ? " isFocused" : ""}${previewId ? " hasPreview" : ""}${isLocked ? " isLockedPreview" : ""}`}
       aria-labelledby={`armory-bay-${slot.id}`}
       ref={bayRef}
     >
-      <button type="button" className="armoryModBayBar" onClick={onFocus}>
-        <h2 id={`armory-bay-${slot.id}`}>{slot.label}</h2>
-        <small className={previewId ? "isPreview" : ""}>{previewId ? "Preview" : "Installed"}</small>
-      </button>
-      <div className="armoryModBayArt" aria-hidden="true">
-        <span className="armoryModBayRays" />
-        <span className="armoryModBayBlast" />
-        {/* Keyed by part so a new pick visibly seats into the bay. */}
-        <PartEmblem key={shownId} partId={shownId} slotId={slot.id} size={160} className="armoryModBayPart" />
+      <div className="armoryBayFrame">
+        <div className="armoryBayRoom" aria-hidden="true">
+          <span className="armoryBayBack" />
+          <span className="armoryBayCeiling" />
+          <span className="armoryBayFloor" />
+          <span className="armoryBayWallLeft" />
+          <span className="armoryBayWallRight" />
+          <span className="armoryBayShutter" />
+        </div>
+        <div className="armoryModBayArt" aria-hidden="true">
+          <span className="armoryBayStar" />
+          <span className="armoryBayFoot" />
+          <img className="armoryModBayPart" src={getBayArtSrc(shownId, slot.id)} alt="" draggable="false" />
+        </div>
+        <p className="armoryModBayName">{shownModule?.label ?? slot.label}</p>
+        {/* Covers a closed bay, so the whole bay opens it. */}
+        <button type="button" className="armoryModBayBar" aria-expanded={isFocused} aria-controls={`parts-${slot.id}`} onClick={onFocus}>
+          <h2 id={`armory-bay-${slot.id}`}>{slot.label}</h2>
+          <small className={previewId ? "isPreview" : ""}>{stateLabel}</small>
+        </button>
       </div>
-      <p className="armoryModBayName">{shownModule?.label ?? slot.label}</p>
-      <div className="armoryModBayTiles" role="group" aria-label={`${slot.label} parts`}>
+      <div id={`parts-${slot.id}`} className="armoryModBayTiles" role="group" aria-label={`${slot.label} parts`}>
         {modules.map((module) => (
           <ModTile
             key={module.id}
@@ -74,6 +96,7 @@ function ModBay({ slot, modules, installedId, previewId, isFocused, highlightedP
 }
 
 export default function ArmoryModBays({
+  loadoutId,
   slots,
   moduleOptionsBySlot,
   installedModuleIds,
@@ -85,10 +108,14 @@ export default function ArmoryModBays({
   onPickModule,
   onFocusSlot,
   focusedBayRef,
-  gridRef,
   children,
 }) {
+  const gridRef = useRef(null)
   const tileRefs = useRef({})
+  const focusIndex = slots.findIndex((slot) => slot.id === focusedSlotId)
+  const installedIds = slots.map((slot) => installedModuleIds?.[slot.key] ?? slot.defaultModuleId)
+  const shownIds = slots.map((slot, index) => previewBySlot[slot.key] ?? installedIds[index])
+  useArmoryBayMotion(gridRef, { loadoutId, focusIndex, shownIds, installedIds })
   const registerTileRef = (moduleId, node) => {
     if (node) tileRefs.current[moduleId] = node
     else delete tileRefs.current[moduleId]
@@ -103,13 +130,13 @@ export default function ArmoryModBays({
   }, [canFocusHighlightedPart, highlightedPartId])
 
   return (
-    <div className="armoryModBays" ref={gridRef}>
-      {slots.map((slot) => (
+    <div className="armoryModBays" data-focus={focusIndex} ref={gridRef}>
+      {slots.map((slot, index) => (
         <ModBay
           key={slot.id}
           slot={slot}
           modules={moduleOptionsBySlot[slot.id] ?? []}
-          installedId={installedModuleIds?.[slot.key] ?? slot.defaultModuleId}
+          installedId={installedIds[index]}
           previewId={previewBySlot[slot.key] ?? null}
           isFocused={slot.id === focusedSlotId}
           highlightedPartId={highlightedPartId}

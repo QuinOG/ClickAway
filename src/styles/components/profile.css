@@ -1,180 +1,232 @@
-/* Profile, approved A2.2 card with match modes (docs/mockups/profile-approved.html).
-   Sizes use --u, which is 1cqw of the page column on desktop, so the card scales like the mockup. */
-.profilePageCenter { width: min(1120px, 100%); container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
-
-.profileCard {
-  --u: 1cqw;
-  --pf-lime: #ceff12;
-  --pf-ink: #fff7dc;
-  --pf-muted: #d8bfeb;
-  --pf-bold: "Shop Bold", Impact, sans-serif;
-  --pf-marker: "Shop Marker", "Shop Bold", sans-serif;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-width: 0;
-  color: var(--pf-ink);
-  font: italic calc(2.45 * var(--u))/1 var(--pf-bold);
-  background: radial-gradient(ellipse at 75% 0, #44124d, transparent 72%), #12061d;
+/* Profile, approved Version 9. Sizes use --u: one pixel of the 1440px design on desktop.
+   Below 1100px the same parts stack, and each sets its own --u from --m (one pixel of a 390px phone). */
+.appShell .mainContent[data-scene="profile"] { padding: 0 !important; }
+.appShell.isAuthenticated .profilePageCenter { container-type: inline-size; display: block; width: 100%; max-width: none; margin: 0; }
+.profileArena, .profileAchievementsSection {
+  --u: calc(min(100cqw, 1800px) / 1440);
+  --ink: #12061d;
+  --cream: #fff7dc;
+  --muted: #d8bfeb;
+  --lime: #d1ff24;
+  --gold: #ffcf4a;
+  color: var(--cream);
+  font: italic 400 calc(18 * var(--u))/1.2 "Shop Bold", Impact, sans-serif;
 }
-.profileCard::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(#d349ff 16%, transparent 18%) 0 0 / calc(.85 * var(--u)) calc(.85 * var(--u)); opacity: .15; mask-image: linear-gradient(135deg, #000, transparent 55%, #000); pointer-events: none; }
+:is(.profileArena, .profileAchievementsSection) :is(h2, h3, p, ul, ol) { margin: 0; padding: 0; font: inherit; letter-spacing: 0; text-transform: none; list-style: none; }
+:is(.profileArena, .profileAchievementsSection) :is(b, strong, small) { font-weight: 400; font-size: inherit; }
+.profileArena img, .profileAchievementsSection img { display: block; }
+.profilePageCenter :is(a, button):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-.profileCard small { display: block; color: var(--pf-muted); font: normal calc(1.85 * var(--u))/1.35 var(--pf-bold); letter-spacing: calc(.04 * var(--u)); }
-.profileCard b { color: var(--pf-lime); font-weight: 400; }
-.profileCard h2:not(#build-signature-title) {
-  position: relative;
-  width: max-content;
-  max-width: 100%;
-  margin: 0;
-  font: var(--profile-title-size, calc(3 * var(--u)))/.98 var(--pf-marker);
-  transform: rotate(-4deg);
-  text-shadow: calc(.3 * var(--u)) calc(.4 * var(--u)) #10041c;
+.profileTrack { height: calc(16 * var(--u)); padding: calc(3 * var(--u)); overflow: hidden; background: var(--ink); border-radius: calc(5 * var(--u)); }
+.profileTrack > i { display: block; height: 100%; background: var(--fill, var(--lime)); border-radius: calc(2 * var(--u)); }
+
+.profileMedal { --a: #ffd75a; --b: #c98310; position: relative; display: grid; place-items: center; width: var(--d); height: var(--d); flex: none; border: calc(var(--d) * .055) solid var(--ink); border-radius: 50%; background: repeating-conic-gradient(var(--a) 0 6deg, var(--b) 6deg 12deg); filter: drop-shadow(0 calc(var(--d) * .07) 0 #0006); }
+.profileMedal::before { content: ""; position: absolute; inset: 9%; border: 2px solid #0006; border-radius: 50%; background: radial-gradient(circle at 34% 22%, #fff9 0 7%, transparent 22%), linear-gradient(145deg, var(--b), var(--a) 45%, var(--b)); }
+.profileMedal b { position: relative; color: #fff; font-size: calc(var(--d) * .33); line-height: 1; -webkit-text-stroke: calc(var(--d) * .075) var(--ink); paint-order: stroke fill; }
+.profileMedal[data-digits="4"] b { font-size: calc(var(--d) * .28); }
+.profileMedal[data-digits="5"] b { font-size: calc(var(--d) * .24); }
+.profileMedal.isSilver { --a: #c9d3e4; --b: #7f8ea8; }
+.profileMedal.isPink { --a: #ff8ad0; --b: #c02d8a; }
+.profileMedal.isCyan { --a: #7af0ff; --b: #1b91b5; }
+.profileMedal.isLocked { --a: #3b2a55; --b: #54406f; }
+.profileMedal.isLocked b { color: #b9a5d3; }
+
+/* Arena */
+.profileArena { position: relative; isolation: isolate; overflow: hidden; border-bottom: calc(9 * var(--u)) solid var(--lime); background: #2a1160; }
+.profileStage { position: relative; width: calc(1440 * var(--u)); height: calc(712 * var(--u)); margin: 0 auto; }
+.profileStage > * { position: absolute; }
+.profileSky { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: url("/art/arena/stadium.webp") 50% 0 / cover; filter: saturate(.7); }
+.profileSky::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 50% 40%, #7d45d877, transparent), linear-gradient(#6234b5bc, #4a2596d6 55%, #2a1160); }
+.profileSky::after { content: ""; position: absolute; left: 50%; top: calc(-218 * var(--u)); width: calc(1000 * var(--u)); height: calc(1000 * var(--u)); margin-left: calc(-500 * var(--u)); opacity: .3; background: repeating-conic-gradient(#ffd7f51f 0 9deg, transparent 9deg 20deg); mask-image: radial-gradient(circle, #000 20%, transparent 66%); }
+.profileSky i { position: absolute; z-index: 1; top: calc(-40 * var(--u)); left: 12%; width: calc(420 * var(--u)); height: calc(900 * var(--u)); opacity: .3; background: linear-gradient(#fff6c866, #ffe9ff14 70%, transparent); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); transform: rotate(-16deg); transform-origin: 50% 0; }
+.profileSky i + i { right: 12%; left: auto; transform: rotate(16deg); }
+.profileTruss { position: absolute; z-index: -1; inset: 0 0 auto; height: calc(30 * var(--u)); border: solid var(--ink); border-width: calc(5 * var(--u)) 0; border-top-color: #a898cf; background: repeating-linear-gradient(60deg, #0000 0 calc(17 * var(--u)), #8a7bb0 calc(17 * var(--u)) calc(22 * var(--u))), repeating-linear-gradient(-60deg, #0000 0 calc(17 * var(--u)), #6a5b92 calc(17 * var(--u)) calc(22 * var(--u))), #1b0b33; box-shadow: 0 calc(9 * var(--u)) calc(14 * var(--u)) #0008; }
+.profileFloor { left: 50%; top: calc(542 * var(--u)); width: 100cqw; height: calc(280 * var(--u)); margin-left: -50cqw; opacity: .55; border-top: calc(6 * var(--u)) solid var(--lime); background: repeating-linear-gradient(90deg, #ffffff0d 0 calc(3 * var(--u)), transparent calc(3 * var(--u)) calc(90 * var(--u))), linear-gradient(#3a1469, #16062b); clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%); }
+
+/* Pilot, podium and name */
+.profileHero { left: calc(480 * var(--u)); top: 0; width: calc(480 * var(--u)); height: calc(480 * var(--u)); display: grid; place-items: end center; }
+.profileHero > * { width: 100%; height: 100%; object-fit: contain; }
+.profileHero > img { filter: drop-shadow(calc(14 * var(--u)) calc(16 * var(--u)) 0 #12061d88); }
+.profilePodium { left: calc(405 * var(--u)); top: calc(408 * var(--u)); width: calc(630 * var(--u)); aspect-ratio: 1774 / 887; background: 0 0 / 100% auto no-repeat; filter: drop-shadow(0 calc(18 * var(--u)) calc(18 * var(--u)) #000a); }
+.profilePodium .profileCrest { position: absolute; left: calc(96 * var(--u)); top: calc(88 * var(--u)); width: calc(158 * var(--u)); height: auto; filter: drop-shadow(0 calc(8 * var(--u)) 0 #0006); }
+.profileRank { position: absolute; left: calc(272 * var(--u)); top: calc(108 * var(--u)); width: calc(236 * var(--u)); color: var(--ink); --fill: #fff; }
+.profileRank strong { display: block; font: 400 calc(min(50, 330 / var(--chars)) * var(--u))/.95 "Shop Marker", sans-serif; text-transform: uppercase; white-space: nowrap; }
+.profileArena .profileRank p { margin: calc(6 * var(--u)) 0 calc(7 * var(--u)); font-size: calc(21 * var(--u)); line-height: 1.2; }
+.profileArena .profileRank .profileRankMeta { margin: calc(4 * var(--u)) 0 0; font-size: calc(18 * var(--u)); }
+.profileArena .profilePlayerName { left: calc(440 * var(--u)); top: calc(354 * var(--u)); width: calc(560 * var(--u)); color: var(--lime); font: 400 calc(min(108, 700 / var(--chars)) * var(--u))/.95 "Shop Marker", sans-serif; height: calc(103 * var(--u)); display: grid; place-content: center; text-align: center; text-transform: uppercase; white-space: nowrap; -webkit-text-stroke: .24em var(--ink); paint-order: stroke fill; transform: rotate(-5deg); filter: drop-shadow(0 calc(10 * var(--u)) 0 #12061d99); pointer-events: none; }
+.profileLevel { left: calc(1014 * var(--u)); top: calc(340 * var(--u)); width: calc(216 * var(--u)); padding: calc(6 * var(--u)) calc(12 * var(--u)) calc(10 * var(--u)); color: var(--ink); background: #ffe27a; border: calc(4 * var(--u)) solid var(--ink); box-shadow: calc(5 * var(--u)) calc(7 * var(--u)) 0 #12061d88; transform: rotate(-3deg); }
+.profileLevel p { display: flex; justify-content: space-between; align-items: center; font-size: calc(27 * var(--u)); line-height: 1.1; }
+.profileLevel img { height: calc(26 * var(--u)); }
+.profileLevel .profileTrack { --fill: #fff; height: calc(14 * var(--u)); margin-top: calc(5 * var(--u)); }
+.profileLevel small { display: block; }
+.profileArena .profilePortraitAction { z-index: 1; left: calc(826 * var(--u)); top: calc(46 * var(--u)); padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(5 * var(--u)); color: var(--ink); background: #ffe27a; border: calc(4 * var(--u)) solid var(--ink); box-shadow: calc(4 * var(--u)) calc(5 * var(--u)) 0 #12061d88; font-size: calc(18 * var(--u)); text-decoration: none; white-space: nowrap; transform: rotate(-4deg); }
+.profileArena .profilePortraitAction:hover { background: #fff; }
+
+/* Stats */
+.profilePennants { left: calc(948 * var(--u)); top: calc(26 * var(--u)); display: flex; }
+.profileAttribute { width: calc(112 * var(--u)); height: calc(248 * var(--u)); color: var(--ink); text-align: center; filter: drop-shadow(calc(6 * var(--u)) calc(9 * var(--u)) 0 #0006); }
+.profileAttribute:nth-child(1) { --c: #ffcf4a; height: calc(300 * var(--u)); }
+.profileAttribute:nth-child(2) { --c: #ff7a4a; }
+.profileAttribute:nth-child(3) { --c: #7ee8ff; height: calc(286 * var(--u)); }
+.profileAttribute:nth-child(4) { --c: #c8f06c; height: calc(236 * var(--u)); }
+.profilePennantCloth { position: relative; display: flex; flex-direction: column; width: calc(118 * var(--u)); height: 100%; padding-top: calc(20 * var(--u)); background: linear-gradient(90deg, var(--ink) calc(5 * var(--u)), #0000 calc(5 * var(--u)) calc(100% - calc(5 * var(--u))), var(--ink) calc(100% - calc(5 * var(--u)))), linear-gradient(90deg, #0002, transparent 22%, #fff5 48%, transparent 70%, #0003), radial-gradient(circle, #0002 calc(1.8 * var(--u)), transparent calc(2 * var(--u))) 0 0 / calc(10 * var(--u)) calc(10 * var(--u)), var(--c); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - calc(34 * var(--u))), 0 100%); }
+.profilePennantCloth::after { content: ""; position: absolute; inset: auto 0 0; height: calc(41 * var(--u)); background: var(--ink); clip-path: polygon(0 calc(100% - calc(8 * var(--u))), 50% 0, 100% calc(100% - calc(8 * var(--u))), 100% 100%, 50% calc(7 * var(--u)), 0 100%); }
+.profilePennantCloth img { height: calc(72 * var(--u)); margin: 0 auto calc(10 * var(--u)); filter: drop-shadow(0 calc(4 * var(--u)) 0 #0005); }
+.profileArena .profileAttributeValue { font-size: calc(35 * var(--u)); line-height: 1; white-space: nowrap; }
+.profilePennantCloth span { margin-top: calc(5 * var(--u)); font-size: calc(17 * var(--u)); }
+
+/* Recent rounds */
+.profileArena :is(#recent-form-title, #build-signature-title, #round-medals-title), .profileAchievementsSection .profileGoalRows h3 { font-family: "Shop Bold", Impact, sans-serif; letter-spacing: 0; }
+.profileBoard { left: calc(40 * var(--u)); top: calc(62 * var(--u)); width: calc(430 * var(--u)); height: calc(318 * var(--u)); border: calc(6 * var(--u)) solid var(--ink); border-radius: calc(16 * var(--u)); background: linear-gradient(160deg, #8b7ab8, #3c2a63 40%, #261545); box-shadow: inset 0 calc(4 * var(--u)) #cbbdf0, 0 calc(18 * var(--u)) 0 #180a2c, 0 calc(28 * var(--u)) calc(30 * var(--u)) #0009; }
+.profileBoard::before { content: ""; position: absolute; z-index: -1; left: calc(54 * var(--u)); right: calc(54 * var(--u)); top: calc(-70 * var(--u)); height: calc(66 * var(--u)); border: solid #7a69a6; border-width: 0 calc(7 * var(--u)); }
+.profileScreen { position: absolute; inset: calc(9 * var(--u)); display: flex; flex-direction: column; overflow: hidden; padding: calc(8 * var(--u)) calc(12 * var(--u)); border: calc(5 * var(--u)) solid var(--ink); border-radius: calc(8 * var(--u)); background: repeating-linear-gradient(#ffffff09 0 2px, transparent 2px 5px), radial-gradient(ellipse at 50% 100%, #5b2bd0, #1a0b45 75%); }
+.profileBoardHead { display: flex; justify-content: space-between; align-items: baseline; gap: calc(10 * var(--u)); }
+.profileArena .profileBoardHead h2 { font-size: calc(22 * var(--u)); white-space: nowrap; }
+.profileArena .profileBoardHead p { color: var(--gold); white-space: nowrap; }
+.profileBoardHead p b { color: var(--lime); }
+.profileBoardHead p span + b::before { content: ", "; color: var(--gold); }
+.profileBoardHead p .isLoss { color: #ff8a9e; }
+.profileBars { flex: 1; display: flex; gap: calc(7 * var(--u)); min-height: 0; }
+.profileFormToken { flex: 1; max-width: calc(70 * var(--u)); min-width: 0; }
+.profileFormToken button { --c: #ff9a36; display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 100%; padding: 0; border: 0; color: #fff; background: none; font: inherit; text-align: center; cursor: pointer; }
+.profileFormToken [data-mode="Ranked"] { --c: #ff4a6d; }
+.profileFormToken [data-mode="Practice"] { --c: #34edff; }
+.profileArena .profileFormToken b { font-size: calc(22 * var(--u)); line-height: 1.1; }
+.profileBar { position: relative; height: calc((var(--height) * 112 + 26) * var(--u)); margin: calc(3 * var(--u)) 0 calc(4 * var(--u)); border: calc(3 * var(--u)) solid var(--ink); border-radius: calc(6 * var(--u)) calc(6 * var(--u)) calc(3 * var(--u)) calc(3 * var(--u)); background: linear-gradient(90deg, #fff6, transparent 30%, #0003), var(--c); filter: brightness(.82); overflow: hidden; }
+.profileBar img { width: calc(27 * var(--u)); height: calc(27 * var(--u)); margin: calc(4 * var(--u)) auto 0; object-fit: contain; }
+.profileArena .profileFormToken small { color: #fffc; font-size: calc(15 * var(--u)); }
+.profileFormToken button > * { transition: translate .18s ease-out, filter .18s; }
+.profileFormToken button:is(:hover, [aria-pressed="true"]) :is(b, .profileBar) { translate: 0 calc(-5 * var(--u)); }
+.profileFormToken [aria-pressed="true"] .profileBar { filter: brightness(1.2); }
+.profileEmptySignal { margin: auto !important; color: var(--muted); font-size: calc(21 * var(--u)) !important; }
+.profileHistoryLink { position: absolute; left: 50%; bottom: calc(-37 * var(--u)); padding: calc(4 * var(--u)) calc(16 * var(--u)); color: var(--lime); background: var(--ink); border: 2px solid #8b7ab8; border-radius: calc(8 * var(--u)); box-shadow: 0 0 0 calc(4 * var(--u)) var(--ink); text-decoration: none; white-space: nowrap; transform: translateX(-50%); }
+
+/* Loadout and medal stands */
+.profilePad, .profileBench { width: calc(390 * var(--u)); height: calc(250 * var(--u)); }
+.profilePad { left: calc(1012 * var(--u)); top: calc(442 * var(--u)); }
+.profileBench { left: calc(34 * var(--u)); top: calc(462 * var(--u)); width: calc(396 * var(--u)); height: calc(240 * var(--u)); --d: calc(92 * var(--u)); --fill: var(--gold); }
+.profilePad::before, .profileBench::before { content: ""; position: absolute; left: 0; right: 0; top: calc(124 * var(--u)); height: calc(60 * var(--u)); background: linear-gradient(#7c42d6, #4b1f96); clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%); }
+.profileBench::before { top: calc(104 * var(--u)); height: calc(44 * var(--u)); background: linear-gradient(#a3334f, #6b1838); clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%); }
+.profilePad ul, .profileBench ol { position: absolute; inset: 0 0 auto; display: flex; justify-content: center; }
+.profilePad li { --c: #22d3ff; position: relative; width: calc(122 * var(--u)); height: calc(172 * var(--u)); }
+.profilePad li:nth-child(2) { --c: #ff5fb7; }
+.profilePad li:nth-child(3) { --c: #ffb033; }
+.profilePad li::before { content: ""; position: absolute; left: calc(10 * var(--u)); right: calc(10 * var(--u)); bottom: calc(2 * var(--u)); height: calc(26 * var(--u)); border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 calc(4 * var(--u)) var(--c); }
+.profilePad li img { position: absolute; left: calc(3 * var(--u)); bottom: calc(10 * var(--u)); width: calc(116 * var(--u)); height: calc(150 * var(--u)); object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 calc(4 * var(--u)) 0 #0007); }
+.profileStandFront { position: absolute; inset: auto 0 0; height: calc(68 * var(--u)); display: flex; justify-content: space-between; align-items: center; padding: calc(6 * var(--u)) calc(16 * var(--u)); border: calc(5 * var(--u)) solid var(--ink); border-top: calc(4 * var(--u)) solid #c9a4ff; border-radius: 0 0 calc(12 * var(--u)) calc(12 * var(--u)); background: linear-gradient(#3b1676, #210b46); box-shadow: 0 calc(14 * var(--u)) calc(18 * var(--u)) #0008; }
+.profileStandFront small { display: block; color: var(--muted); font-size: calc(17 * var(--u)); }
+.profileArena .profileStandFront h2 { font-size: calc(24 * var(--u)); line-height: 1.1; }
+.profileStandFront a { color: var(--lime); font-size: calc(20 * var(--u)); text-decoration: none; }
+.profileStandFront a:hover, .profileHistoryLink:hover { color: #fff; }
+.profileBench ol { top: calc(8 * var(--u)); gap: calc(3 * var(--u)); }
+.profileBench li { position: relative; width: calc(92 * var(--u)); }
+.profileBench li::before { content: ""; position: absolute; left: calc(20 * var(--u)); top: calc(70 * var(--u)); width: calc(52 * var(--u)); height: calc(50 * var(--u)); background: linear-gradient(90deg, var(--ink) calc(4 * var(--u)), #d61f45 calc(4 * var(--u)) calc(17 * var(--u)), #fff calc(17 * var(--u)) calc(35 * var(--u)), #d61f45 calc(35 * var(--u)) calc(48 * var(--u)), var(--ink) calc(48 * var(--u))); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%); }
+.profileBench li.isLocked::before { filter: grayscale(1) brightness(.55); }
+.profileBench .profileStandFront { height: calc(94 * var(--u)); flex-wrap: wrap; align-content: center; gap: calc(6 * var(--u)); border-top-color: #ff9db0; background: linear-gradient(#54122f, #2a0818); }
+.profileArena .profileBench h2, .profileBench .profileStandFront b { font-size: calc(19 * var(--u)); }
+.profileBench .profileStandFront b { color: var(--gold); }
+.profileBench .profileTrack { width: 100%; }
+
+/* Achievements */
+.profileAchievementsSection { overflow: hidden; background: radial-gradient(ellipse at top, #6234b5, transparent 70%), #160834; }
+.profileAchievementsInner { width: calc(1440 * var(--u)); margin: 0 auto; padding: calc(32 * var(--u)) calc(48 * var(--u)) calc(20 * var(--u)); }
+.profileAchievementsInner > header { display: flex; align-items: center; gap: calc(20 * var(--u)); margin-bottom: calc(24 * var(--u)); }
+.profileAchievementsInner > header img { width: calc(74 * var(--u)); height: calc(74 * var(--u)); object-fit: contain; }
+.profileAchievementsInner > header h2 { margin-right: auto; padding: 0 .1em; color: var(--lime); font: 400 calc(64 * var(--u))/1 "Shop Marker", sans-serif; text-transform: uppercase; -webkit-text-stroke: .24em var(--ink); paint-order: stroke fill; transform: rotate(-3deg); }
+.profileAchievementsInner > header b { font-size: calc(28 * var(--u)); }
+.profileAchievementsInner > header .profileTrack { width: calc(280 * var(--u)); height: calc(22 * var(--u)); }
+.profileGoals { display: flex; gap: calc(22 * var(--u)); }
+.profileGoals aside { width: calc(320 * var(--u)); flex: none; display: flex; flex-direction: column; justify-content: center; gap: calc(12 * var(--u)); padding: calc(24 * var(--u)) calc(16 * var(--u)); margin-bottom: calc(10 * var(--u)); scroll-margin-top: 80px; text-align: center; border: calc(4 * var(--u)) solid var(--ink); border-radius: calc(16 * var(--u)); background: repeating-linear-gradient(120deg, #ffffff06 0 calc(14 * var(--u)), transparent calc(14 * var(--u)) calc(30 * var(--u))), linear-gradient(100deg, #6234b5, #160834 74%); box-shadow: inset 0 calc(3 * var(--u)) #fff4, 0 calc(6 * var(--u)) #0c031d; }
+.profileGoalArt { --d: calc(150 * var(--u)); display: grid; place-items: center; height: calc(175 * var(--u)); }
+.profileGoalArt > img { width: calc(175 * var(--u)); height: calc(175 * var(--u)); object-fit: contain; filter: drop-shadow(calc(4 * var(--u)) calc(7 * var(--u)) #12061d88); }
+.profileGoalText small { display: block; color: var(--lime); font-size: calc(19 * var(--u)); letter-spacing: 2px; text-transform: uppercase; }
+.profileGoals .profileGoalText h3 { margin: calc(6 * var(--u)) 0; font: 400 calc(38 * var(--u))/1 "Shop Marker", sans-serif; text-transform: uppercase; overflow-wrap: break-word; }
+.profileGoals .profileGoalText p { font-size: calc(21 * var(--u)); }
+.profileGoalProgress b { font-size: calc(28 * var(--u)); }
+.profileGoalProgress .profileTrack { height: calc(21 * var(--u)); margin-top: calc(6 * var(--u)); }
+.profileGoals .achievementStages { justify-content: center; }
+.profileGoals .achievementStages img { width: 24px; height: 24px; }
+.profileEquip { min-height: 44px; border: 0; border-radius: calc(10 * var(--u)); color: var(--ink); background: linear-gradient(#dcff52, #b9f200); box-shadow: inset 0 3px #f1ffae, 0 5px 0 #6e9a00; font: inherit; font-size: calc(22 * var(--u)); cursor: pointer; }
+.profileEquip:disabled { background: #b9a5d3; box-shadow: none; cursor: default; }
+.profileGoalSync, .profileGoals .profileGoalNotice { color: var(--gold); }
+.profileGoalNotice:empty { display: none; }
+.profileGoals aside ul { --d: calc(38 * var(--u)); display: grid; gap: calc(4 * var(--u)); text-align: left; }
+.profileGoals aside li { display: flex; align-items: center; gap: calc(16 * var(--u)); min-height: calc(48 * var(--u)); padding: calc(2 * var(--u)) calc(12 * var(--u)); font-size: calc(19 * var(--u)); background: #0c031d55; }
+.profileGoals aside li.isShown { box-shadow: inset calc(4 * var(--u)) 0 var(--lime); }
+.profileGoals aside li > * { width: calc(42 * var(--u)); height: calc(42 * var(--u)); flex: none; object-fit: contain; }
+.profileGoals aside li .profileMedal { width: calc(38 * var(--u)); height: calc(38 * var(--u)); margin: 0 calc(2 * var(--u)); }
+.profileGoals li.isLocked > * { filter: saturate(.4) brightness(.65); }
+
+.profileGoalRows { flex: 1; min-width: 0; display: grid; gap: calc(9 * var(--u)); }
+.profileGoalRows section { --c: #ff5a4d; --d: calc(58 * var(--u)); display: flex; align-items: center; gap: calc(8 * var(--u)); min-height: calc(94 * var(--u)); padding: calc(10 * var(--u)); border-bottom: calc(4 * var(--u)) solid #9e6aca; background: linear-gradient(90deg, #ffffff12, transparent); }
+.profileGoalRows [data-category="level"] { --c: #28d7ff; }
+.profileGoalRows [data-category="ranked"] { --c: #ffc83a; }
+.profileGoalRows [data-category="economy"] { --c: #ffa52b; }
+.profileGoalRows [data-category="streak"] { --c: #ff7a2b; }
+.profileGoalRows [data-category="skill"] { --c: #b7f52c; --d: calc(53 * var(--u)); }
+.profileGoalRows [data-category="master"] { --c: #c98bff; }
+.profileGoalRows section > img { width: calc(42 * var(--u)); height: calc(42 * var(--u)); object-fit: contain; }
+.profileGoalRows h3 { width: calc(120 * var(--u)); color: var(--c); font-size: calc(25 * var(--u)); }
+.profileGoalRows section > b { margin-left: auto; padding-left: calc(20 * var(--u)); font-size: calc(25 * var(--u)); white-space: nowrap; }
+.profileGoalList { flex: 1; display: flex; justify-content: space-between; }
+.profileGoalList button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: calc(12 * var(--u)); background: none; font: inherit; cursor: pointer; transition: translate .15s ease-out; }
+.profileGoalList button > img { width: var(--d); height: var(--d); object-fit: contain; }
+.profileGoalList button:not(.isLocked) { filter: drop-shadow(0 0 calc(8 * var(--u)) #ffe28355); }
+.profileGoalList button.isLocked > * { filter: saturate(.4) brightness(.58); }
+.profileGoalList button:hover { translate: 0 calc(-4 * var(--u)); }
+.profileGoalList button[aria-pressed="true"] { box-shadow: 0 calc(5 * var(--u)) 0 calc(-1 * var(--u)) var(--lime); }
+.profileAchievementsInner > footer { display: flex; gap: calc(18 * var(--u)); margin-top: calc(36 * var(--u)); padding-top: calc(10 * var(--u)); border-top: 1px solid #ffffff26; }
+.profileAchievementsInner > footer button { min-height: 44px; padding: 0; border: 0; color: var(--muted); background: none; font: inherit; cursor: pointer; }
+.profileAchievementsInner > footer button:first-child { margin-right: auto; color: var(--cream); }
+.profileAchievementsInner > footer button:first-child::after { content: " \2191"; font-style: normal; }
+.profileAchievementsInner > footer button:hover { color: #fff; }
+
+@container (max-width: 1099px) {
+  .profileArena, .profileAchievementsSection { --m: calc(min(100cqw, 560px) / 390); --u: var(--m); }
+  .profileStage { width: calc(390 * var(--m)); height: calc(1638 * var(--m)); }
+  .profileSky { background-size: auto calc(760 * var(--m)); background-repeat: no-repeat; }
+  .profileSky::before { background: linear-gradient(#6234b5bc, #4a2596d8 30%, #2a1160 46%); }
+  .profileSky::after, .profileSky i, .profileFloor, .profileBoard::before { display: none; }
+  .profileTruss { height: calc(20 * var(--m)); }
+  .profileHero { left: calc(35 * var(--m)); top: calc(10 * var(--m)); width: calc(320 * var(--m)); height: calc(320 * var(--m)); }
+  .profileArena .profilePortraitAction { left: calc(12 * var(--m)); top: calc(30 * var(--m)); padding: calc(5 * var(--m)) calc(9 * var(--m)) calc(6 * var(--m)); font-size: calc(15 * var(--m)); }
+  .profileArena .profilePlayerName { left: 0; top: calc(250 * var(--m)); width: calc(390 * var(--m)); height: calc(70 * var(--m)); font-size: calc(min(74, 490 / var(--chars)) * var(--m)); }
+  .profilePodium { --u: calc(var(--m) * .6); left: calc(6 * var(--m)); top: calc(292 * var(--m)); }
+  .profileArena .profileRank p, .profileArena .profileRank .profileRankMeta { font-size: calc(27 * var(--u)); }
+  .profileLevel { left: calc(20 * var(--m)); top: calc(504 * var(--m)); width: calc(350 * var(--m)); transform: rotate(-1deg); }
+  .profilePennants { --u: calc(var(--m) * .76); left: calc(14 * var(--m)); top: calc(612 * var(--m)); }
+  .profileArena .profileAttribute { width: calc(91 * var(--m)); height: calc(236 * var(--u)); }
+  .profilePennantCloth span { font-size: calc(18 * var(--u)); }
+  .profileBoard { --u: calc(var(--m) * .842); left: calc(14 * var(--m)); top: calc(814 * var(--m)); }
+  .profilePad { --u: calc(var(--m) * .928); left: calc(14 * var(--m)); top: calc(1136 * var(--m)); }
+  .profileBench { --u: calc(var(--m) * .925); left: calc(12 * var(--m)); top: calc(1390 * var(--m)); }
+
+  .profileAchievementsInner { width: calc(390 * var(--m)); padding: calc(22 * var(--m)) calc(14 * var(--m)) calc(20 * var(--m)); }
+  .profileAchievementsInner > header { flex-wrap: wrap; gap: calc(8 * var(--m)) calc(12 * var(--m)); margin-bottom: calc(16 * var(--m)); }
+  .profileAchievementsInner > header img { width: calc(44 * var(--m)); height: calc(44 * var(--m)); }
+  .profileAchievementsInner > header h2 { margin: 0; font-size: calc(37 * var(--m)); }
+  .profileAchievementsInner > header b { font-size: calc(20 * var(--m)); }
+  .profileAchievementsInner > header .profileTrack { flex: 1; width: auto; }
+  .profileGoals { flex-direction: column; gap: calc(14 * var(--m)); }
+  .profileGoals aside { display: grid; grid-template-columns: calc(112 * var(--m)) minmax(0, 1fr); gap: calc(6 * var(--m)) calc(12 * var(--m)); width: 100%; margin: 0; padding: calc(14 * var(--m)); text-align: left; }
+  .profileGoals aside > * { grid-column: 1 / -1; }
+  .profileGoals aside > .profileGoalArt { --d: calc(96 * var(--m)); grid-column: 1; height: calc(112 * var(--m)); }
+  .profileGoalArt > img { width: calc(112 * var(--m)); height: calc(112 * var(--m)); }
+  .profileGoals aside > .profileGoalText { grid-column: 2; align-self: center; }
+  .profileGoalText small { font-size: calc(16 * var(--m)); }
+  .profileGoals .profileGoalText h3 { font-size: calc(29 * var(--m)); }
+  .profileGoals .profileGoalText p { font-size: calc(18 * var(--m)); }
+  .profileGoalProgress b { font-size: calc(20 * var(--m)); }
+  .profileGoals .achievementStages { justify-content: flex-start; }
+  .profileGoals aside ul { display: none; }
+  .profileGoalRows section { --d: calc(62 * var(--m)); flex-wrap: wrap; min-height: 0; padding: calc(10 * var(--m)) calc(4 * var(--m)); }
+  .profileGoalRows [data-category="skill"] { --d: calc(52 * var(--m)); }
+  .profileGoalRows [data-category="master"] { --d: calc(44 * var(--m)); }
+  .profileGoalRows h3 { width: auto; }
+  .profileGoalList { order: 2; flex: 0 0 100%; flex-wrap: wrap; justify-content: flex-start; gap: calc(8 * var(--m)); }
+  .profileGoalRows [data-category="master"] .profileGoalList { gap: calc(6 * var(--m)); }
 }
 
-/* Top: portrait hero and summary */
-.profileTop { position: relative; display: grid; grid-template-columns: 39% 61%; background: linear-gradient(95deg, #26073200, #210c33de 44%, #14061cf2), url("/art/arena/stadium.webp") center / cover; }
-.profileHero {
-  position: relative;
-  overflow: hidden;
-  min-height: calc(30 * var(--u));
-  background: repeating-conic-gradient(from 14deg at 45% 54%, #fffded26 0 4deg, transparent 4deg 15deg), radial-gradient(ellipse, #ffed79, #ff7840 44%, #ec2360 70%, #8b18a3);
-  clip-path: polygon(0 0, 100% 0, 89% 100%, 0 100%);
-}
-.profileHero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(#280833 19%, transparent 22%) 0 0 / calc(.85 * var(--u)) calc(.85 * var(--u)); opacity: .45; mask-image: linear-gradient(135deg, #000, transparent 55%, #000); }
-.profileHero::after { content: ""; position: absolute; inset: 0; background: var(--pf-lime); clip-path: polygon(98.7% 0, 100% 0, 89% 100%, 87.7% 100%); }
-.profileHero .profileHeroImage { position: absolute; left: -2%; bottom: -9%; width: 97%; height: auto; filter: drop-shadow(calc(.6 * var(--u)) calc(.55 * var(--u)) 0 #220d30); }
-.profilePortraitAction {
-  position: absolute;
-  z-index: 1;
-  bottom: calc(1.7 * var(--u));
-  left: calc(1.7 * var(--u));
-  padding: var(--u) calc(2.5 * var(--u));
-  color: #1a0923;
-  background: var(--cs-selected);
-  box-shadow: calc(.45 * var(--u)) calc(.45 * var(--u)) #180722;
-  font: italic calc(2 * var(--u))/1 var(--pf-bold);
-  text-decoration: none;
-  transform: rotate(-4deg) skew(-10deg);
-}
-.profilePortraitAction:hover { background: #e4ff74; }
-
-.profileSummary { display: grid; gap: calc(1.5 * var(--u)); align-content: center; min-width: 0; padding: calc(2.4 * var(--u)) calc(3 * var(--u)) calc(1.4 * var(--u)) calc(.7 * var(--u)); }
-.profileIdentity { display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u)); min-width: 0; padding-bottom: calc(.5 * var(--u)); }
-.profileCard .profilePlayerName { --profile-title-size: calc(5.4 * var(--u)); overflow-wrap: anywhere; }
-.profileCard h1::after { content: ""; position: absolute; left: 15%; bottom: -8%; width: 85%; height: 13%; background: var(--pf-lime); clip-path: polygon(0 90%, 83% 0, 70% 40%, 100% 24%, 25% 100%, 35% 62%); }
-.profileRank { display: flex; flex: none; align-items: center; gap: calc(.8 * var(--u)); color: #7bfaff; font-size: calc(2.85 * var(--u)); text-transform: uppercase; }
-.profileRankCrest { width: calc(7.8 * var(--u)); height: calc(7.8 * var(--u)); object-fit: contain; }
-
-.profileXpLabel { display: flex; align-items: baseline; justify-content: space-between; gap: var(--u); color: var(--pf-lime); text-transform: uppercase; }
-.profileTrack { height: calc(1.1 * var(--u)); margin-top: calc(.7 * var(--u)); background: #51325e; transform: skew(-13deg); }
-.profileTrack i { display: block; height: 100%; background: var(--pf-lime); }
-
-.profileStats { display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u)); margin: 0; padding: calc(1.6 * var(--u)) 0 0; border-top: 1px solid #67346b; font-size: calc(4.2 * var(--u)); }
-.profileStats dt small { margin: 0; text-transform: uppercase; }
-.profileStats dd { margin: 0; white-space: nowrap; }
-
-.profileBuild { display: flex; align-items: center; gap: calc(1.2 * var(--u)); padding-top: calc(1.2 * var(--u)); border-top: 1px solid #64326b; font-size: calc(2.6 * var(--u)); }
-.profileBuildName { display: flex; align-items: center; gap: calc(2 * var(--u)); min-width: 0; margin-right: var(--u); }
-.profileBuildName h2 { margin: 0; font: inherit; overflow-wrap: anywhere; }
-.profileBuildParts { display: flex; gap: calc(1.2 * var(--u)); margin: 0; padding: 0; list-style: none; }
-.profileBuildParts img { display: block; width: auto; height: calc(4 * var(--u)); }
-
-.profileLink { margin-left: auto; color: var(--pf-lime); font: italic calc(2.1 * var(--u))/1 var(--pf-bold); text-decoration: none; white-space: nowrap; }
-.profileLink:hover { text-decoration: underline; text-underline-offset: .2em; }
-
-/* Lower band: form chart and round medals */
-.profileLower { display: flex; align-items: stretch; gap: calc(3 * var(--u)); padding: calc(2.5 * var(--u)) calc(3 * var(--u)); background: linear-gradient(101deg, #260d36, #100619 57%, #491443 57%); border-top: 1px solid #954599; }
-.profileRow { display: flex; align-items: center; gap: var(--u); }
-.profileRow b { margin-left: auto; font-size: calc(2.1 * var(--u)); white-space: nowrap; }
-.profileForm { flex: 1; min-width: 0; }
-.profileBars { display: flex; gap: var(--u); margin: calc(1.6 * var(--u)) 0 0; padding: 0; list-style: none; background: repeating-linear-gradient(0deg, #835b952f 0 1px, transparent 1px calc(4 * var(--u))) 0 0 / 100% calc(13.5 * var(--u)) no-repeat; }
-.profileBars > li { flex: 1; min-width: 0; display: grid; gap: calc(.7 * var(--u)); }
-.profileBarSlot { display: flex; align-items: flex-end; height: calc(13.5 * var(--u)); }
-.profileBar { position: relative; flex: 1; text-align: center; font-size: calc(1.82 * var(--u)); background: linear-gradient(#b659ff, #571d91); border-top: calc(.35 * var(--u)) solid #efbfff; transform: skew(-6deg); }
-.profileBarScore { position: absolute; left: 0; right: 0; top: calc(-2.6 * var(--u)); white-space: nowrap; }
-.profileBars > li:last-child .profileBar { background: linear-gradient(#cdff16, #739618); border-color: #efffad; color: var(--pf-lime); box-shadow: 0 0 calc(2.5 * var(--u)) #ccff1222; }
-.profileCard .profileBarMode { text-align: center; font-size: calc(1.7 * var(--u)); color: #d7c4e5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.profileEmptySignal { margin: calc(2 * var(--u)) 0 0; color: var(--pf-muted); font: normal calc(1.85 * var(--u))/1.4 var(--pf-bold); }
-
-.profileMedals { display: grid; align-content: space-between; gap: var(--u); width: 41%; padding-left: var(--u); }
-.profileMedals .profileRow b { color: #ffdc73; }
-.profileMedalList { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 0; list-style: none; }
-.profileCoin {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 1em;
-  height: 1em;
-  font-size: calc(7 * var(--u));
-  border-radius: 50%;
-  color: #501124;
-  background: linear-gradient(145deg, #fffad1 8%, #ffbc18 40%, #c85200 55%, #ffca21 80%);
-  box-shadow: 0 .045em 0 .045em #360b2e, inset 0 0 0 .035em #fff097, inset 0 0 0 .075em #bc4911, inset 0 0 0 .12em #ffe35a;
-  text-shadow: .02em .04em #fff6a2;
-  transform: rotate(-11deg);
-}
-.profileCoin > span:first-child { font: normal .37em/.9 var(--pf-marker); }
-.profileCoin::after { content: "\2605 \2605 \2605"; position: absolute; bottom: 15%; font: normal .115em Arial, sans-serif; }
-.profileCoin::before { content: "\2726"; position: absolute; right: -8%; top: -13%; color: #fff; font: normal .42em Arial, sans-serif; }
-.profileCoin.isSilver { filter: hue-rotate(160deg) saturate(.55); }
-.profileCoin.isPink { filter: hue-rotate(265deg); }
-.profileCoin.isCyan { filter: hue-rotate(150deg); }
-.profileCoin.isLocked { filter: grayscale(1); opacity: .68; outline: calc(.24 * var(--u)) dashed #fff; outline-offset: calc(.3 * var(--u)); }
-.profileCoin.isLocked::before { display: none; }
-.profileMedalGoal { font-size: calc(2 * var(--u)); }
-.profileMedalTrack { margin: 0; }
-.profileMedalTrack i { background: #ffb82a; }
-
-.profileFooter { display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u)); padding: calc(1.1 * var(--u)) calc(3 * var(--u)); background: #0d0616; border-top: 1px solid #492051; color: var(--pf-muted); font: normal calc(1.85 * var(--u))/1.35 var(--pf-bold); }
-.profileFooterActions { display: flex; align-items: center; gap: var(--u); }
-.profileTextAction { min-height: 32px; padding: 0 calc(.5 * var(--u)); border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.profileTextAction:hover { color: var(--pf-ink); text-decoration: underline; text-underline-offset: .2em; }
-.profileFooter .profileLink { margin-left: 0; font-size: inherit; }
-
-.profilePageCenter :is(a, button):focus-visible { outline: 2px solid #ceff12; outline-offset: 3px; }
-
-/* Achievement collection */
-.profileAchievementsSection { min-width: 0; padding: 32px clamp(16px, 4cqw, 48px); background: radial-gradient(ellipse at 85% 0, #3f124d, transparent 62%), linear-gradient(115deg, #260d36, #100619); border-top: 4px solid #ceff12; scroll-margin-top: 20px; }
-.profileAchievementsSection .profileStatsSectionTitle { margin: 0; color: #fff7dc; font: 400 30px/1.18 var(--cs-marker); transform: rotate(-2deg); text-shadow: 3px 4px #10041c; }
-.profileAchievementsSection .achievementHeaderRow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-bottom: 18px; }
-.profileAchievementsSection .achievementCategoryTab {
-  min-height: 44px;
-  padding: 8px 16px;
-  border-bottom: 3px solid #67346b;
-  color: #d8bfeb;
-  font: italic 18px/1 "Shop Bold", Impact, sans-serif;
-}
-.profileAchievementsSection .achievementCategoryTab.isSelected { color: #ceff12; border-color: currentColor; }
-
-/* Narrow columns: stack the card and switch to a fixed reading size. */
-@container (max-width: 759px) {
-  .profileCard { --u: clamp(6.4px, 2.1cqw, 8.4px); }
-  .profileTop { grid-template-columns: minmax(0, 1fr); }
-  .profileHero { min-height: 0; aspect-ratio: 5 / 4; max-height: 340px; clip-path: polygon(0 0, 100% 0, 100% 90%, 0 100%); }
-  .profileHero::after { clip-path: polygon(0 98.5%, 100% 88.5%, 100% 90%, 0 100%); }
-  .profileHero .profileHeroImage { left: 50%; width: min(86%, 380px); bottom: -8%; transform: translateX(-50%); }
-  .profilePortraitAction { top: 16px; bottom: auto; left: auto; right: 16px; font-size: 14px; padding: 8px 14px; }
-  .profileSummary { gap: 16px; padding: 20px 16px 18px; }
-  .profileIdentity { flex-wrap: wrap; }
-  .profileCard .profilePlayerName { --profile-title-size: clamp(34px, 11cqw, 52px); }
-  .profileStats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; padding-top: 14px; font-size: 30px; }
-  .profileBuild { flex-wrap: wrap; gap: 10px 14px; font-size: 20px; }
-  .profileBuildParts img { height: 40px; }
-  .profileLink { font-size: 16px; }
-  .profileLower { flex-direction: column; gap: 28px; padding: 22px 16px; background: linear-gradient(170deg, #260d36, #100619 60%, #491443); }
-  .profileCard h2:not(#build-signature-title, .profilePlayerName) { font-size: 26px; }
-  .profileBars { gap: 3px; margin-inline: -6px; background-size: 100% 140px; }
-  .profileBarSlot { height: 140px; }
-  .profileBar { font-size: 11px; }
-  .profileBarScore { top: -20px; }
-  .profileCard .profileBarMode { font-size: 11px; letter-spacing: 0; }
-  .profileMedals { width: 100%; padding: 0; gap: 14px; }
-  .profileCoin { font-size: clamp(58px, 17cqw, 80px); }
-  .profileMedalGoal, .profileRow b { font-size: 15px; }
-  .profileTrack { height: 9px; }
-  .profileFooter { flex-wrap: wrap; padding: 10px 16px; font-size: 15px; }
-  .profileTextAction { min-height: 44px; }
-  .profileFooter .profileLink { min-height: 44px; display: inline-flex; align-items: center; }
-  .profileAchievementsSection { padding: 24px 16px; }
-  .profileAchievementsSection .profileStatsSectionTitle { font-size: 24px; }
+@media (prefers-reduced-motion: reduce) {
+  .profileFormToken button > *, .profileGoalList button { transition: none; }
 }

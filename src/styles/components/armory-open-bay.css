@@ -1,0 +1,768 @@
+/*
+ * Armory "open bay" layout. One bay stands open with its part, readout and
+ * shelf; the other two wait behind half-closed shutters. Everything is scoped
+ * to .armoryOpenBay. Movement lives in features/armory/armoryBayMotion.js.
+ *
+ * Wide screens fit the page to the window. Below 941px, or on very short
+ * windows, the bays stack and the page scrolls.
+ */
+
+.armoryOpenBay {
+    --bay-ink: #12061d;
+    --bay-cream: #fff8de;
+    --bay-lime: #ccff16;
+    --bay-gold: #ffd34d;
+    --bay-cost: #ff9db0;
+    --bay-star: polygon(50% 26%, 62% 4%, 63% 29%, 92% 10%, 72% 38%, 100% 44%, 74% 55%, 94% 84%, 64% 69%, 56% 98%, 47% 71%, 16% 92%, 29% 61%, 0 58%, 28% 45%, 8% 14%, 40% 31%);
+}
+
+.armoryOpenBay .tone-tempoCore,
+.armoryOpenBay [data-focus="0"] > .armoryBuildSummary { --c: #22d3ff; --d: #2438b8; }
+.armoryOpenBay .tone-streakLens,
+.armoryOpenBay [data-focus="1"] > .armoryBuildSummary { --c: #ff62c4; --d: #7d1a96; }
+.armoryOpenBay .tone-powerRig,
+.armoryOpenBay [data-focus="2"] > .armoryBuildSummary { --c: #ffb52e; --d: #c43c16; }
+
+.appShell.isAuthenticated .armoryScene.armoryOpenBay {
+    background:
+        radial-gradient(ellipse 90% 90% at 50% 45%, transparent 55%, #0a0214b3),
+        repeating-linear-gradient(90deg, transparent 0 234px, #0d0419 234px 238px, #5a2f7e66 238px 240px),
+        linear-gradient(#24103a, #3f1c60 60%, #1b0a2e);
+}
+
+/* ---- Header ------------------------------------------------------------ */
+.armoryOpenBay .armoryBoardHeader {
+    position: relative;
+    z-index: 5;
+}
+
+.armoryOpenBay .armoryBoardUtilities {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.armoryOpenBay .armoryBoardUtilities :is(.armoryTextButton, summary) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    color: var(--bay-cream);
+    font-size: 16px;
+    white-space: nowrap;
+}
+
+.armoryOpenBay .armoryBoardUtilities .armoryTextButton:hover { background: #ffffff17; }
+
+/* ---- Bay frame and room ------------------------------------------------ */
+.armoryOpenBay .armoryModBays { position: relative; }
+.armoryOpenBay .armoryModBay { min-width: 0; min-height: 0; }
+
+.armoryBayFrame {
+    position: relative;
+    box-sizing: border-box;
+    height: 100%;
+    container-type: size;
+    border: 4px solid var(--bay-ink);
+    border-radius: 20px;
+    background: linear-gradient(color-mix(in srgb, var(--c) 60%, #fff), var(--c) 5%, var(--d) 60%, #1d0d35 92%);
+    box-shadow: inset 0 3px #ffffff80, 0 24px 40px #000c;
+}
+
+.armoryModBay:not(.isFocused) .armoryBayFrame { filter: brightness(.78); transition: filter .15s; }
+.armoryModBay:not(.isFocused) .armoryBayFrame:hover { filter: brightness(1); }
+.armoryModBay.isFocused .armoryBayFrame { z-index: 2; }
+
+.armoryBayRoom {
+    --q: 9.4cqw;
+    --t: 7cqh;
+    --b: 13cqh;
+    position: absolute;
+    inset: 12px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #0a0214;
+    box-shadow: 0 0 0 3px var(--bay-ink);
+}
+
+.armoryModBay.isFocused .armoryBayRoom { --q: 10.5cqw; --t: 11.6cqh; --b: 23cqh; }
+.armoryBayRoom > span { position: absolute; }
+
+.armoryBayBack {
+    inset: var(--t) var(--q) var(--b);
+    background:
+        repeating-conic-gradient(from 6deg at 50% 60%, #ffffff24 0 9deg, transparent 9deg 24deg),
+        radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--c) 70%, #fff), var(--c) 35%, var(--d));
+}
+
+.armoryBayCeiling {
+    inset: 0 0 auto;
+    height: var(--t);
+    background: linear-gradient(#0a0214, color-mix(in srgb, var(--d) 60%, #0a0214));
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--q)) 100%, var(--q) 100%);
+}
+
+.armoryBayFloor {
+    inset: auto 0 0;
+    height: var(--b);
+    background: linear-gradient(0deg, color-mix(in srgb, var(--d) 60%, #12061d), color-mix(in srgb, var(--c) 70%, #2a0f45));
+    clip-path: polygon(var(--q) 0, calc(100% - var(--q)) 0, 100% 100%, 0 100%);
+}
+
+.armoryBayWallLeft {
+    inset: 0 auto 0 0;
+    width: var(--q);
+    background: linear-gradient(90deg, #0a0214, color-mix(in srgb, var(--d) 75%, #0a0214));
+    clip-path: polygon(0 0, 100% var(--t), 100% calc(100% - var(--b)), 0 100%);
+}
+
+.armoryBayWallRight {
+    inset: 0 0 0 auto;
+    width: var(--q);
+    background: linear-gradient(270deg, color-mix(in srgb, var(--d) 40%, #0a0214), color-mix(in srgb, var(--c) 45%, #1a0830));
+    clip-path: polygon(100% 0, 0 var(--t), 0 calc(100% - var(--b)), 100% 100%);
+}
+
+.armoryBayShutter {
+    inset: 0 0 auto;
+    height: 28cqh;
+    border-bottom: 8px solid var(--c);
+    background: repeating-linear-gradient(#5b3a80 0 14px, #2b1449 14px 18px, #7a53a5 18px 20px);
+    box-shadow: 0 12px 16px #000b;
+    transition: height .5s cubic-bezier(.3, 1.15, .4, 1);
+}
+
+.armoryModBay.isFocused .armoryBayShutter { height: 0; }
+
+/* ---- Part on show ------------------------------------------------------ */
+.armoryModBayArt {
+    position: absolute;
+    left: -1.5cqw;
+    top: 15cqh;
+    width: 103cqw;
+    height: 64cqh;
+    pointer-events: none;
+}
+
+.armoryModBay.isFocused .armoryModBayArt {
+    left: 3cqw;
+    top: -7.6cqh;
+    width: 55cqw;
+    height: 94cqh;
+}
+
+.armoryBayStar {
+    position: absolute;
+    inset: -4% 0 2%;
+    background: #fff6d2;
+    clip-path: var(--bay-star);
+}
+
+.armoryModBay.isFocused .armoryBayStar { inset: 3% -6% 0; }
+
+.armoryBayFoot {
+    position: absolute;
+    inset: auto 16% -1%;
+    height: 7%;
+    border-radius: 50%;
+    background: #0a0214b3;
+    filter: blur(7px);
+}
+
+.armoryModBayPart {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: 50% 100%;
+    transform: rotate(5deg);
+    filter: drop-shadow(0 3px 0 #0006) drop-shadow(20px 12px 8px #0008);
+}
+
+.armoryModBay.isFocused.hasPreview .armoryModBayPart { animation: armoryPartHover 1.6s ease-in-out .6s infinite alternate; }
+.armoryModBay.isLockedPreview .armoryModBayPart { filter: grayscale(.9) brightness(.5) drop-shadow(20px 12px 8px #0008); }
+
+@keyframes armoryPartHover {
+    to { transform: translateY(-14px) rotate(5deg); }
+}
+
+.armoryModBayName {
+    position: absolute;
+    left: 50%;
+    bottom: 5cqh;
+    margin: 0;
+    padding: 8px 16px;
+    max-width: 96cqw;
+    box-sizing: border-box;
+    background: linear-gradient(var(--c), var(--c)) 50% calc(100% - 8px) / calc(100% - 32px) 3px no-repeat, var(--bay-ink);
+    clip-path: polygon(0 8%, 99% 0, 100% 92%, 2% 100%);
+    color: var(--bay-cream);
+    font: 400 min(24px, 8.6cqw)/1.2 "Shop Marker", sans-serif;
+    white-space: nowrap;
+    transform: translateX(-50%) rotate(-3deg);
+    transform-origin: 0 50%;
+    pointer-events: none;
+}
+
+.armoryModBay.isFocused .armoryModBayName {
+    left: 5cqw;
+    bottom: 3cqh;
+    padding: 8px 24px 12px;
+    /* Leave room for the stats console even with "Balanced Streak". */
+    font-size: min(50px, 11cqh, 5.7cqw, (95cqw - 324px) / 8.4);
+    transform: rotate(-3deg);
+}
+
+/* ---- Sign and state tag ------------------------------------------------ */
+.armoryOpenBay .armoryModBayBar {
+    position: absolute;
+    z-index: 1;
+    inset: -4px;
+    border-radius: 20px;
+}
+
+.armoryOpenBay .isFocused .armoryModBayBar { inset: -20px -8px auto -12px; height: 44px; }
+
+.armoryModBayBar h2 {
+    position: absolute;
+    top: -14px;
+    left: -6px;
+    margin: 0;
+    padding: 4px 14px;
+    border: 3px solid var(--c);
+    border-radius: 8px;
+    background: var(--bay-ink);
+    color: var(--bay-cream);
+    font: 400 26px/1.15 "Shop Bold", Impact, sans-serif;
+    transform: rotate(-2deg);
+}
+
+.armoryModBayBar small {
+    position: absolute;
+    top: -8px;
+    right: -4px;
+    padding: 4px 10px;
+    border: 3px solid var(--bay-ink);
+    border-radius: 6px;
+    background: var(--c);
+    color: var(--bay-ink);
+    font: 400 16px/1.1 "Shop Bold", Impact, sans-serif;
+    transform: rotate(3deg);
+}
+
+.isFocused .armoryModBayBar :is(h2, small) { top: 0; }
+.armoryModBayBar small.isPreview { background: var(--bay-lime); }
+
+/* ---- Shelf ------------------------------------------------------------- */
+.armoryModBayTiles {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.armoryModBay:not(.isFocused) .armoryModBayTiles { display: none; }
+
+.armoryOpenBay .armoryModTile {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 0 4px;
+    border-radius: 12px;
+    color: var(--bay-cream);
+}
+
+/* The foot each part stands on. */
+.armoryOpenBay .armoryModTile::before {
+    content: "";
+    grid-area: 1 / 1;
+    align-self: end;
+    box-sizing: border-box;
+    width: min(100%, 132px);
+    height: 36%;
+    border: 3px solid #7a53a5;
+    border-radius: 50%;
+    background: #1c0a2f;
+    box-shadow: 0 5px #0d0419;
+}
+
+.armoryOpenBay .armoryModTile .gameArt {
+    grid-area: 1 / 1;
+    z-index: 1;
+    width: min(88%, 124px);
+    height: calc(100% - 10px);
+    min-height: 0;
+    object-fit: contain;
+    object-position: 50% 100%;
+    filter: drop-shadow(0 4px 3px #0009);
+    transition: translate .15s;
+}
+
+.armoryOpenBay .armoryModTile:hover .gameArt { translate: 0 -8px; }
+.armoryOpenBay .armoryModTile.isShown::before { border-color: var(--bay-lime); background: #24420a; box-shadow: 0 5px #6d9400, 0 0 20px #ccff1666; }
+.armoryOpenBay .armoryModTile.isLocked .gameArt { filter: grayscale(1) brightness(.42); }
+
+.armoryTileCaption {
+    max-width: 100%;
+    font: 400 clamp(16px, 1.5vw, 22px)/1.15 "Shop Bold", Impact, sans-serif;
+    text-align: center;
+}
+
+.armoryModTile.isShown .armoryTileCaption { color: var(--bay-lime); }
+.armoryModTile.isLocked .armoryTileCaption { color: #cdbbdc; }
+
+.armoryModTile em {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 2px 6px;
+    border: 2px solid var(--bay-ink);
+    border-radius: 6px;
+    background: var(--bay-lime);
+    color: var(--bay-ink);
+    font: 400 15px/1.1 "Shop Bold", Impact, sans-serif;
+}
+
+.armoryModTile.isLocked em { background: var(--bay-gold); }
+.armoryOpenBay .armoryModTile.isHighlighted { outline: 3px solid var(--bay-gold); outline-offset: 2px; }
+
+/* ---- Readout ----------------------------------------------------------- */
+.armoryConsole {
+    position: relative;
+    box-sizing: border-box;
+    padding: 8px;
+    border: 4px solid var(--bay-ink);
+    border-radius: 18px;
+    background: linear-gradient(color-mix(in srgb, var(--c) 70%, #fff), var(--c) 12%, var(--d));
+    box-shadow: 0 16px 24px #0009;
+    color: var(--bay-cream);
+    transform-origin: 50% 0;
+}
+
+.armoryConsole > * { padding-inline: 12px; background: radial-gradient(#22d3ff1c 1px, transparent 1.5px) 0 0 / 8px 8px, #0b0a24; }
+.armoryConsole > :first-child { padding-top: 8px; border-radius: 10px 10px 0 0; }
+.armoryConsole > :last-child { border-radius: 0 0 10px 10px; }
+
+.armoryBuildSummaryTitle small { display: block; color: #a8dcf0; font-size: 14px; }
+.armoryBuildSummaryTitle p { margin: 4px 0 0; font-size: clamp(15px, 1.3vw, 18px); line-height: 1.25; }
+.armoryBuildSummaryTitle p em { color: var(--bay-cost); font-style: normal; }
+
+/* The plate and the state tag already show these; screen readers still get them. */
+.armoryBuildSummaryTitle strong,
+.armorySummaryBadge {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.armoryOtherPreviews { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; }
+
+.armoryOpenBay .armoryOtherPreviewChip {
+    appearance: none;
+    min-height: 28px;
+    padding: 0 10px;
+    border: 2px solid var(--bay-lime);
+    border-radius: 6px;
+    background: none;
+    color: var(--bay-lime);
+    font: inherit;
+    cursor: pointer;
+}
+
+.armoryBuildSummaryStats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+    margin: 0;
+    padding-block: 8px;
+}
+
+.armoryBuildStat dt { color: #a8dcf0; font-size: 14px; line-height: 1.2; }
+.armoryBuildStat dd { margin: 0; font: 400 clamp(22px, 2vw, 30px)/1.1 "Shop Bold", Impact, sans-serif; }
+.armoryBuildStat dd b { font-weight: 400; white-space: nowrap; }
+.armoryBuildStat dd :is(i, span) { color: #8fa6c4; font-size: 16px; font-style: normal; white-space: nowrap; }
+.armoryBuildStat.is-gain b { color: var(--bay-lime); }
+.armoryBuildStat.is-cost b { color: var(--bay-cost); }
+
+.armoryConsoleLinks { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding-bottom: 4px; }
+.armoryBuildSummaryHint { margin: 0; font-size: 14px; line-height: 1.25; color: #cfc3e6; }
+
+.armoryOpenBay .armoryTextButton { min-height: 44px; padding: 0; font-size: 15px; color: var(--bay-cream); }
+.armoryOpenBay .armoryTextButton.isAccent { color: var(--bay-lime); }
+.armoryOpenBay .armoryTextButton:hover { text-decoration: underline; }
+
+/* ---- Big buttons ------------------------------------------------------- */
+.armoryOpenBay :is(.armoryActionButton, .armoryTryButton, .armoryTestButton, .armoryPlayLink) {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 12px;
+    border: 3px solid var(--bay-ink);
+    border-radius: 12px;
+    font: 400 20px/1.1 "Shop Bold", Impact, sans-serif;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.armoryOpenBay :is(.armoryActionButton, .armoryTestButton) {
+    background: linear-gradient(#e6ff80, var(--bay-lime) 30%, #a9dc00);
+    box-shadow: 0 6px #6d9400, 0 12px 16px #0008;
+    color: var(--bay-ink);
+}
+
+.armoryOpenBay :is(.armoryTryButton, .armoryPlayLink) {
+    border-color: var(--bay-cream);
+    background: var(--bay-ink);
+    color: var(--bay-cream);
+    transform: skewX(-7deg);
+}
+
+.armoryOpenBay.isPreviewing .armoryTestButton { border-color: #7a53a5; background: var(--bay-ink); box-shadow: none; color: var(--bay-cream); }
+.armoryOpenBay :is(.armoryActionButton, .armoryTryButton, .armoryTestButton, .armoryPlayLink):hover { filter: brightness(1.12); }
+.armoryOpenBay :is(.armoryActionButton, .armoryTestButton):active { translate: 0 4px; }
+.armoryOpenBay .armoryActionButton:disabled { background: #4a3560; box-shadow: 0 6px #24103a; color: #e4d6f2; cursor: default; filter: none; translate: none; }
+.armoryTestButton small { font-size: 15px; }
+
+/* ---- Power domes ------------------------------------------------------- */
+.armoryPowerChip { --p: #c78bff; }
+.armoryPowerChip[data-power="time_boost"] { --p: #7dff9a; }
+.armoryPowerChip[data-power="size_boost"] { --p: #ffb84a; }
+.armoryPowerChip[data-power="freeze_movement"] { --p: #6fe6ff; }
+.armoryPowerChip[data-power="magnet_center"] { --p: #ff6b7d; }
+.armoryPowerChip[data-power="guard_charge"] { --p: #8fb8ff; }
+.armoryPowerChip[data-power="second_wind"] { --p: #a5f3e0; }
+.armoryPowerChip[data-power="size_lock"] { --p: #ffe07a; }
+.armoryPowerChip[data-power="overclock"] { --p: #ff8f4a; }
+
+.armoryPowerStripKeys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+.armoryOpenBay .armoryPowerChip {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: center;
+    gap: 6px;
+    min-width: 0;
+    border-radius: 12px;
+    color: var(--bay-cream);
+}
+
+.armoryOpenBay .armoryPowerChip::before {
+    content: "";
+    grid-area: 1 / 1;
+    align-self: end;
+    box-sizing: border-box;
+    width: min(100%, 120px);
+    height: 50%;
+    border: 3px solid var(--bay-ink);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--p) 60%, #fff), var(--p) 45%, color-mix(in srgb, var(--p) 45%, #12061d));
+    box-shadow: 0 5px #0d0419;
+}
+
+.armoryOpenBay .armoryPowerChip .gameArt {
+    grid-area: 1 / 1;
+    z-index: 1;
+    width: min(86%, 104px);
+    height: calc(100% - 12px);
+    min-height: 0;
+    object-fit: contain;
+    object-position: 50% 100%;
+    filter: drop-shadow(0 4px 3px #0009);
+    transition: translate .15s;
+}
+
+.armoryOpenBay .armoryPowerChip:hover .gameArt { translate: 0 -8px; }
+
+.armoryPowerChip kbd {
+    position: absolute;
+    z-index: 2;
+    top: 24%;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 2px solid var(--bay-ink);
+    border-radius: 6px;
+    background: var(--bay-cream);
+    color: var(--bay-ink);
+    font: 400 17px/1 "Shop Bold", Impact, sans-serif;
+}
+
+.armoryPowerChip > span { font: 400 clamp(16px, 1.35vw, 20px)/1.1 "Shop Bold", Impact, sans-serif; text-align: center; }
+.armoryPowerChip > span small { display: block; margin-top: 2px; color: #cdbbdc; font: 400 13px/1.2 var(--font-ui); }
+.armoryPowerStripLabel { font: 400 20px/1 "Shop Bold", Impact, sans-serif; }
+
+/* ---- Flying copies and install burst (added to the body by script) ----- */
+:is(.armoryFlyingPart, .armoryBurstRing, .armoryBurstBit) { position: fixed; z-index: 60; pointer-events: none; }
+.armoryFlyingPart img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 12px 8px #0008); }
+.armoryBurstRing { box-sizing: border-box; border: 6px solid #fff6d2; border-radius: 50%; }
+.armoryBurstBit { border-radius: 3px; background: #ccff16; }
+.armoryBurstBit:nth-of-type(3n) { background: #fff6d2; }
+
+/* ---- Wide: the page fits the window ------------------------------------ */
+@media (min-width: 941px) and (min-height: 600px) {
+    .appShell .mainContent.armoryMain { display: flex; }
+    .appShell.isAuthenticated .armoryScene.armoryOpenBay {
+        --bench: clamp(188px, 29vh, 264px);
+        --actions: clamp(188px, 15vw, 216px);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) var(--bench);
+        overflow: hidden;
+        padding-bottom: 0;
+    }
+
+    /* The bench: a lit top edge, then its front face, right across the page. */
+    .armoryOpenBay::before {
+        content: "";
+        grid-area: 3 / 1;
+        margin-inline: calc(var(--page-gutter) * -1);
+        background:
+            linear-gradient(#9a68c9, #9a68c9) 0 56px / 100% 5px no-repeat,
+            linear-gradient(#5b3585, #6d439b 56px, #321650 56px, #12061d 96%);
+        box-shadow: 0 -8px 24px #0009;
+    }
+
+    .armoryScene.armoryOpenBay > .armoryBoardHeader { grid-area: 1 / 1; }
+    .armoryOpenBay > .armoryBoardMain { grid-area: 2 / 1 / 4 / 2; z-index: 1; display: grid; min-height: 0; }
+    .armoryOpenBay .armoryBoardMain > div { display: grid; min-width: 0; min-height: 0; }
+
+    .armoryOpenBay .armoryModBays {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) var(--bench);
+        gap: 0 16px;
+        min-height: 0;
+        padding-top: 40px;
+        transition: grid-template-columns .5s cubic-bezier(.3, 1.15, .4, 1);
+    }
+
+    .armoryModBays[data-focus="0"] { grid-template-columns: 2.9fr 1fr 1fr; }
+    .armoryModBays[data-focus="1"] { grid-template-columns: 1fr 2.9fr 1fr; }
+    .armoryModBays[data-focus="2"] { grid-template-columns: 1fr 1fr 2.9fr; }
+    .armoryOpenBay .armoryModBay { grid-row: 1; }
+    /* The readout shares the open bay's cell. Auto-placement skips that cell. */
+    .armoryModBay:nth-child(1) { grid-column: 1; }
+    .armoryModBay:nth-child(2) { grid-column: 2; }
+    .armoryModBay:nth-child(3) { grid-column: 3; }
+    .armoryModBay:not(.isFocused) .armoryModBayBar small { top: 26px; right: 6px; }
+
+    .armoryOpenBay .armoryModBayTiles {
+        position: absolute;
+        z-index: 3;
+        left: 0;
+        bottom: 12px;
+        width: 53%;
+        height: calc(var(--bench) - 28px);
+    }
+
+    .armoryOpenBay .armoryBuildSummary {
+        z-index: 3;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr);
+        grid-row: 1;
+        align-self: center;
+        justify-self: end;
+        width: clamp(250px, 38%, 312px);
+        max-height: calc(100% - 36px);
+        margin: 24px 20px 0 0;
+    }
+
+    [data-focus="0"] > .armoryBuildSummary { grid-column: 1; }
+    [data-focus="1"] > .armoryBuildSummary { grid-column: 2; }
+    [data-focus="2"] > .armoryBuildSummary { grid-column: 3; }
+
+    .armoryConsole { grid-area: 1 / 1; transform: rotate(1.5deg); overflow-y: auto; scrollbar-width: thin; }
+
+    .armoryBuildSummary::before {
+        content: "";
+        grid-area: 1 / 1;
+        justify-self: center;
+        width: 60%;
+        height: 40px;
+        transform: translateY(-85%);
+        padding: 0;
+        border: solid var(--bay-ink);
+        border-width: 0 7px;
+        background: none;
+    }
+
+    .armoryBuildSummaryActions {
+        position: absolute;
+        right: 0;
+        bottom: 72px;
+        display: grid;
+        gap: 8px;
+        width: var(--actions);
+    }
+
+    .armoryOpenBay .armoryActionButton { min-height: clamp(52px, 8vh, 72px); font-size: clamp(20px, 1.8vw, 26px); }
+    .armoryOpenBay .armoryTryButton { font-size: 17px; }
+
+    /* Only the controls take clicks, so the Install buttons beside them work. */
+    .armoryScene.armoryOpenBay > .armoryBoardFooter {
+        grid-area: 3 / 1;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--actions);
+        gap: 24px;
+        align-self: stretch;
+        justify-self: center;
+        box-sizing: border-box;
+        min-height: 0;
+        margin: 0 auto;
+        padding: 12px 0 12px 56%;
+        background: none;
+        border: 0;
+        box-shadow: none;
+        pointer-events: none;
+    }
+
+    .armoryBoardFooter > * > * { pointer-events: auto; }
+
+    .armoryOpenBay .armoryPowerStrip {
+        position: relative;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) 44px;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        min-height: 0;
+    }
+
+    .armoryOpenBay .armoryPowerStripKeys { grid-area: 1 / 1 / 2 / 3; height: 100%; }
+    .armoryOpenBay .armoryPowerStripLabel { grid-area: 2 / 1; }
+
+    .armoryOpenBay .armoryActions {
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: flex-start;
+        gap: 16px;
+        margin: 0;
+        padding: 0 0 8px;
+        background: none;
+    }
+
+    .armoryOpenBay .armoryTestButton { flex-wrap: wrap; min-height: clamp(64px, 9.4vh, 84px); font-size: 28px; }
+    .armoryOpenBay .armoryActions .armoryPlayLink { min-height: 52px; padding-inline: 12px; font-size: 24px; }
+
+    .armoryOpenBay.isPreviewing .armoryActions { flex-direction: row; align-items: flex-end; gap: 8px; padding-bottom: 0; }
+    .armoryOpenBay.isPreviewing .armoryActions > * { min-height: 44px; font-size: 17px; }
+    .armoryOpenBay.isPreviewing .armoryTestButton { flex: 1.5; gap: 0 4px; padding: 0 4px; }
+    .armoryOpenBay.isPreviewing .armoryTestButton small { font-size: 12px; }
+    .armoryOpenBay.isPreviewing .armoryActions .armoryPlayLink { flex: 1; padding-inline: 4px; }
+
+    /* The menu now hangs from the header. */
+    .armoryOpenBay .armoryMoreMenuPanel { top: calc(100% + 8px); bottom: auto; }
+}
+
+/* Shorter wide windows need a tighter readout. */
+@media (min-width: 941px) and (min-height: 600px) and (max-height: 800px) {
+    .armoryOpenBay .armoryBuildSummary { margin-top: 0; }
+    .armoryBuildSummaryTitle p { font-size: 15px; line-height: 1.2; }
+    .armoryBuildStat dd { font-size: 22px; }
+    .armoryBuildSummaryStats { gap: 2px 12px; padding-block: 4px; }
+    .armoryConsole { padding: 4px; }
+    .armoryConsole > * { padding-inline: 8px; }
+    .armoryConsoleLinks { gap: 4px; }
+    .armoryConsoleLinks .armoryTextButton { font-size: 13px; min-height: 34px; }
+    .armoryBuildStat dt { font-size: 13px; }
+    .armoryBuildStat dd :is(i, span) { font-size: 14px; }
+    .armoryPowerChip kbd { top: 0; width: 22px; height: 22px; font-size: 15px; }
+    .armoryPowerChip > span small { font-size: 12px; }
+}
+
+/* ---- Stacked: tablet, phone and very short windows --------------------- */
+@media (max-width: 940px), (max-height: 599px) {
+    .armoryOpenBay .armoryModBays { display: flex; flex-direction: column; gap: 24px; padding: 24px 8px 16px; }
+    .armoryModBay:nth-child(1) { order: 1; }
+    .armoryModBay:nth-child(2) { order: 3; }
+    .armoryModBay:nth-child(3) { order: 5; }
+    [data-focus="0"] > .armoryBuildSummary { order: 2; }
+    [data-focus="1"] > .armoryBuildSummary { order: 4; }
+    [data-focus="2"] > .armoryBuildSummary { order: 6; }
+
+    .armoryOpenBay .armoryBayFrame { height: 80px; }
+    .armoryOpenBay .isFocused .armoryBayFrame { height: clamp(220px, 58vw, 360px); }
+
+    .armoryModBay:not(.isFocused) .armoryBayShutter { height: 18px; box-sizing: border-box; }
+    .armoryModBay:not(.isFocused) .armoryModBayArt {
+        left: auto;
+        right: clamp(10px, 100cqw - 300px, 72px);
+        top: 5px;
+        width: 76px;
+        height: 68px;
+    }
+    .armoryModBay:not(.isFocused) .armoryModBayName {
+        left: 12px;
+        bottom: 10px;
+        padding: 4px 10px 8px;
+        font-size: min(18px, 6cqw);
+        transform: rotate(-2deg);
+    }
+
+    .armoryOpenBay .isFocused .armoryModBayArt { left: 14cqw; width: 72cqw; height: 88cqh; }
+    .armoryOpenBay .isFocused .armoryModBayName { left: 4cqw; font-size: min(40px, 8.6cqw); }
+
+    .armoryOpenBay .armoryModBayTiles { gap: 4px; margin-top: 16px; }
+    .armoryOpenBay .armoryModTile { grid-template-rows: clamp(60px, 17vw, 120px) auto; align-content: start; }
+
+    .armoryBuildSummaryActions { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 12px; margin-top: 12px; padding-bottom: 6px; }
+    .armoryOpenBay .armoryActionButton { min-height: 56px; }
+
+    .armoryScene.armoryOpenBay > .armoryBoardFooter { display: contents; }
+    .armoryOpenBay .armoryPowerStrip {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 8px 8px 16px;
+        border-top: 5px solid #9a68c9;
+        background: linear-gradient(#321650, var(--bay-ink));
+    }
+    .armoryOpenBay .armoryPowerStripKeys { grid-area: 2 / 1 / 3 / 3; }
+    .armoryOpenBay .armoryPowerChip { grid-template-rows: 88px auto; }
+
+    .armoryOpenBay .armoryActions { position: sticky; bottom: 0; z-index: 4; display: flex; gap: 12px; width: 100%; box-sizing: border-box; margin: 0; padding: 8px 8px 12px; background: linear-gradient(#321650, var(--bay-ink)); }
+    .armoryOpenBay .armoryActions > * { flex: 1; }
+    .armoryOpenBay .armoryBoardUtilities { flex: 1 1 100%; justify-content: flex-end; }
+}
+
+@media (max-width: 560px) {
+    .armoryTileCaption { font: 400 clamp(12px, 3.6vw, 16px)/1.15 "Shop Bold", Impact, sans-serif; }
+    .armoryModTile em { padding: 1px 4px; font-size: 12px; }
+    .armoryModBayBar h2 { font-size: 22px; }
+    .armoryModBayBar small { font-size: 14px; }
+    .armoryPowerChip > span { font-size: 16px; }
+    .armoryOpenBay .armoryBoardUtilities { justify-content: space-between; }
+    .armoryOpenBay .armoryBoardUtilities :is(.armoryTextButton, summary) { padding-inline: 6px; font-size: 14px; }
+    .armoryOpenBay .armoryTryButton { font-size: 17px; }
+}
+
+/* ---- Reduced motion ---------------------------------------------------- */
+html[data-motion-reduced="true"] .armoryOpenBay :is(.armoryModBays, .armoryBayFrame, .armoryBayShutter, .armoryModBayPart, .gameArt) { animation: none; transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .armoryOpenBay :is(.armoryModBays, .armoryBayFrame, .armoryBayShutter, .armoryModBayPart, .gameArt) { animation: none; transition: none; }
+}

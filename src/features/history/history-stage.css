@@ -1,0 +1,787 @@
+/* History is a replay stage: the selected round fills the arena and the round
+   log is a hand of cards in front of it. --u is one design pixel. */
+.historyHub {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: max(690px, 100dvh - 65px);
+  padding: var(--page-gutter) max(var(--page-gutter), (100% - var(--page-width)) / 2) 0;
+  overflow: clip;
+  font: 400 16px/1.1 var(--bold);
+}
+.historyHub :is(h1, h2, p, dl, dd, ol, ul) { margin: 0; padding: 0; }
+.historyHub :is(ol, ul) { list-style: none; }
+.historyHub h2 { font: inherit; text-shadow: none; }
+.historyHub button { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.historyHub :is(a, button):focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+.historyHub-srOnly, .historyHub-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.historyHub-head { position: relative; z-index: 3; }
+.historyHub-head :is(.historyHub-tabs, .historyHub-modes) { display: flex; gap: clamp(4px, .8vw, 14px); }
+.historyHub-tabs { padding-right: clamp(8px, 1.4vw, 24px); border-right: 3px solid #ffffff2e; }
+
+/* ---- Scene ---- */
+.historyHub-scene, .historyHub-scene > i { position: absolute; inset: 0; pointer-events: none; }
+.historyHub-scene { z-index: -1; overflow: clip; background: var(--ink); }
+.historyHub-arena {
+  inset: -3% -3% 0 !important;
+  background: url("/art/arena/stadium.webp") 50% 18% / cover no-repeat;
+  filter: grayscale(1) contrast(1.15) brightness(1.25);
+  translate: calc(var(--px, 0) * -10px) calc(var(--py, 0) * -5px);
+  transition: translate .5s ease-out;
+}
+.historyHub-tint { opacity: 0; transition: opacity .5s; background: linear-gradient(color-mix(in srgb, var(--wash) 78%, transparent), color-mix(in srgb, var(--dark) 88%, transparent) 78%, var(--dark)); }
+.historyHub-tint.isOn { opacity: 1; }
+.historyHub-rays {
+  inset: -60% -20% auto !important;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(#fff 0 4deg, transparent 4deg 12deg);
+  mask: radial-gradient(circle, #000 4%, transparent 62%);
+  opacity: .13;
+}
+.historyHub-dots {
+  background: radial-gradient(circle, #0009 2.2px, transparent 2.8px) 0 0 / 11px 11px;
+  mask: linear-gradient(to top left, #000, transparent 55%);
+}
+
+/* ---- Body ---- */
+.historyHub-body {
+  flex: 1 1 560px;
+  align-content: safe center;
+  container-type: size;
+}
+.historyHub-body > * { --u: min(100cqw / 1392, 100cqh / 742); --small: max(12px, 17 * var(--u)); }
+.historyHub-selectedWrap, .historyHub-trend { height: calc(484 * var(--u)); }
+.historyHub-selectedWrap, .historyHub-log, .historyHub-trend { width: calc(1392 * var(--u)); margin-inline: auto; }
+.historyHub-card { position: relative; height: 100%; }
+.historyHub-card > * { position: absolute; }
+
+/* Hero panel: the player bursts out of the top edge. */
+.historyHub-poster {
+  inset: calc(76 * var(--u)) auto auto calc(6 * var(--u));
+  width: calc(392 * var(--u));
+  height: calc(394 * var(--u));
+  rotate: -3deg;
+  border: calc(6 * var(--u)) solid var(--ink);
+  border-radius: calc(20 * var(--u));
+  background:
+    var(--halftone),
+    radial-gradient(circle at 50% 46%, #fff9 0, transparent 44%),
+    repeating-conic-gradient(from 3deg at 50% 52%, #ffffff30 0 7deg, transparent 7deg 18deg),
+    linear-gradient(165deg, var(--m), var(--wash) 78%);
+  box-shadow: 0 calc(20 * var(--u)) calc(36 * var(--u)) #000a, inset 0 0 0 calc(4 * var(--u)) #ffffff4d;
+}
+.historyHub-pilot {
+  left: calc(-10 * var(--u));
+  top: calc(4 * var(--u));
+  width: calc(424 * var(--u));
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(calc(9 * var(--u)) calc(10 * var(--u)) 0 #12061d73);
+  translate: calc(var(--px, 0) * 9px) calc(var(--py, 0) * 5px);
+  transition: translate .35s ease-out;
+}
+.historyHub-pilotName {
+  left: calc(-4 * var(--u));
+  top: calc(400 * var(--u));
+  width: calc(414 * var(--u));
+  padding: calc(9 * var(--u)) calc(34 * var(--u)) calc(11 * var(--u));
+  rotate: -3deg;
+  color: var(--ink);
+  font: 400 calc(38 * var(--u))/1.1 var(--marker);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--halftone), var(--pan);
+  clip-path: polygon(3% 0, 100% 8%, 97% 100%, 0 92%);
+}
+
+.historyHub-burst {
+  left: calc(392 * var(--u));
+  top: calc(40 * var(--u));
+  width: calc(530 * var(--u));
+  height: calc(318 * var(--u));
+  rotate: -5deg;
+  overflow: visible;
+  fill: color-mix(in srgb, var(--m) 82%, var(--ink));
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  filter: drop-shadow(0 calc(12 * var(--u)) 0 #12061d80);
+}
+.historyHub-mode {
+  z-index: 2;
+  left: calc(430 * var(--u));
+  top: calc(12 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+}
+.historyHub-mode .gameArt { width: calc(66 * var(--u)); height: auto; filter: drop-shadow(0 calc(4 * var(--u)) 0 var(--ink)); }
+.historyHub-modeName {
+  font: 400 calc(50 * var(--u))/1 var(--marker);
+  text-transform: uppercase;
+  color: var(--cream);
+  -webkit-text-stroke: calc(10 * var(--u)) var(--ink);
+  paint-order: stroke fill;
+  rotate: -3deg;
+}
+.historyHub-time, .historyHub-selectedTag, .historyHub-best {
+  padding: .32em .6em .36em;
+  color: var(--ink);
+  background: #ffe27a;
+  border: max(2px, 3 * var(--u)) solid var(--ink);
+  box-shadow: calc(4 * var(--u)) calc(4 * var(--u)) 0 var(--ink);
+  font: 400 var(--small)/1 var(--bold);
+  white-space: nowrap;
+}
+.historyHub-time { rotate: 2deg; margin-left: calc(6 * var(--u)); }
+.historyHub-best {
+  z-index: 3;
+  left: calc(742 * var(--u));
+  top: calc(262 * var(--u));
+  rotate: -7deg;
+  font: 400 calc(27 * var(--u))/1 var(--marker);
+  text-transform: uppercase;
+  background: var(--lime);
+}
+.historyHub-scoreLine {
+  z-index: 1;
+  left: calc(392 * var(--u));
+  top: calc(74 * var(--u));
+  width: calc(530 * var(--u));
+  height: calc(238 * var(--u));
+  display: grid;
+  place-items: center;
+}
+.historyHub-score {
+  position: relative;
+  display: inline-block;
+  color: var(--lime);
+  font: 400 calc(222 * var(--u))/1 var(--bold);
+  font-size: min(222 * var(--u), 880 * var(--u) / var(--len));
+  letter-spacing: -.02em;
+  rotate: -5deg;
+}
+.historyHub-score::before, .historyHub-score::after { content: attr(data-ink); position: absolute; left: 0; top: 0; }
+.historyHub-score::before { z-index: -1; translate: .015em .03em; -webkit-text-stroke: .13em var(--ink); stroke-linejoin: round; }
+.historyHub-score::after {
+  padding-right: .1em;
+  background: linear-gradient(#f4ffb0 12%, #ccff16 48%, #9ddb00 88%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.historyHub-scoreLine { isolation: isolate; }
+
+/* Reward ribbon and replay button sit under the score. */
+.historyHub-rewards {
+  z-index: 2;
+  left: calc(430 * var(--u));
+  top: calc(342 * var(--u));
+  width: calc(470 * var(--u));
+  height: calc(62 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(14 * var(--u));
+  padding: 0 calc(34 * var(--u)) 0 calc(104 * var(--u));
+  color: var(--ink);
+  font-size: calc(25 * var(--u));
+  white-space: nowrap;
+}
+.historyHub-rewards::before, .historyHub-details::before, .historyHub-stats > div::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(var(--ink), var(--ink)) padding-box;
+  clip-path: polygon(2% 0, 100% 0, 98% 100%, 0 100%);
+}
+.historyHub-rewards::after, .historyHub-details::after, .historyHub-stats > div::after {
+  content: "";
+  position: absolute;
+  inset: calc(5 * var(--u)) calc(6 * var(--u));
+  z-index: -1;
+  background: var(--halftone), var(--cream);
+  clip-path: polygon(2% 0, 100% 0, 98% 100%, 0 100%);
+}
+.historyHub-rewards, .historyHub-details, .historyHub-stats > div { isolation: isolate; }
+.historyHub-rewardEmblem {
+  position: absolute;
+  left: calc(-10 * var(--u));
+  top: 50%;
+  width: calc(108 * var(--u));
+  height: auto;
+  transform: translateY(-54%) rotate(-6deg);
+  filter: drop-shadow(0 calc(5 * var(--u)) 0 #12061d8c);
+}
+.historyHub-result { font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+.historyHub-result.isPositive { color: #1e7a1b; }
+.historyHub-result.isNegative { color: #c3123d; }
+.historyHub-loot { display: flex; align-items: center; gap: calc(16 * var(--u)); }
+.historyHub-coins { display: flex; align-items: center; gap: calc(5 * var(--u)); }
+.historyHub-coins .gameArt { width: calc(40 * var(--u)); height: auto; }
+.historyHub-xp { color: #5a21a8; }
+.historyHub-cta {
+  z-index: 2;
+  left: calc(430 * var(--u));
+  top: calc(416 * var(--u));
+  width: calc(460 * var(--u));
+  height: calc(58 * var(--u));
+  min-height: 44px;
+  color: var(--ink) !important;
+  text-decoration: none;
+  font: 400 calc(34 * var(--u))/1 var(--marker) !important;
+  text-transform: uppercase;
+}
+.historyHub-cta > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35em;
+  height: 100%;
+  border: calc(4 * var(--u)) solid var(--ink);
+  border-radius: calc(10 * var(--u));
+  background: linear-gradient(#e0ff48, #bcf800);
+  box-shadow: inset 0 calc(3 * var(--u)) 0 #ffffffa6, 0 calc(7 * var(--u)) 0 #78a300, 0 calc(9 * var(--u)) 0 calc(3 * var(--u)) var(--ink);
+  transform: skewX(-7deg);
+  transition: transform .12s, box-shadow .12s, filter .12s;
+}
+.historyHub-cta svg { transition: translate .2s var(--pop); }
+.historyHub-cta:hover > span { filter: brightness(1.07); }
+.historyHub-cta:hover svg { translate: 8px 0; }
+.historyHub-cta:active > span { transform: skewX(-7deg) translateY(calc(6 * var(--u))); box-shadow: inset 0 calc(3 * var(--u)) 0 #ffffffa6, 0 calc(1 * var(--u)) 0 #78a300, 0 calc(2 * var(--u)) 0 calc(3 * var(--u)) var(--ink); }
+
+/* Stats are objects on the right of the stage. */
+.historyHub-stats { inset: 0 0 auto auto; width: calc(456 * var(--u)); height: calc(330 * var(--u)); }
+.historyHub-stats > div { position: absolute; }
+.historyHub-stats dt { font-size: var(--small); }
+.historyHub-stats dd { font-size: calc(46 * var(--u)); line-height: 1; }
+.historyHub-dial {
+  right: calc(186 * var(--u));
+  top: calc(18 * var(--u));
+  width: calc(286 * var(--u));
+  filter: drop-shadow(calc(8 * var(--u)) calc(12 * var(--u)) 0 #12061d80);
+  translate: calc(var(--px, 0) * 6px) calc(var(--py, 0) * 4px);
+  transition: translate .4s ease-out;
+}
+.dialInk { fill: var(--ink); }
+.dialRim { fill: #341a4d; }
+.dialOuter { fill: #f0334f; stroke: var(--ink); stroke-width: 3; }
+.dialPale { fill: #fff3d8; }
+.dialCore { fill: #d3173c; stroke: var(--ink); stroke-width: 2; }
+.dialPip { fill: #7b5a92; transform-box: fill-box; transform-origin: center; }
+.dialPip.isHit { fill: var(--lime); }
+.historyHub-stats > [data-stat="accuracy"] {
+  z-index: 2;
+  right: calc(186 * var(--u));
+  top: calc(116 * var(--u));
+  width: calc(286 * var(--u));
+  text-align: center;
+  translate: calc(var(--px, 0) * 6px) calc(var(--py, 0) * 4px);
+  transition: translate .4s ease-out;
+}
+.historyHub-stats > [data-stat="accuracy"] dd { font: 400 calc(60 * var(--u))/1 var(--bold); -webkit-text-stroke: calc(10 * var(--u)) var(--ink); paint-order: stroke fill; }
+.historyHub-stats > [data-stat="accuracy"] dt { -webkit-text-stroke: calc(6 * var(--u)) var(--ink); paint-order: stroke fill; }
+.historyHub-stats > [data-stat="accuracy"]::before, .historyHub-stats > [data-stat="accuracy"]::after { content: none; }
+.historyHub-stats { z-index: 2; pointer-events: none; }
+.historyHub-stats > [data-stat="hits"] {
+  right: calc(238 * var(--u));
+  top: calc(272 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  padding: calc(9 * var(--u)) calc(26 * var(--u));
+  color: var(--ink);
+  rotate: -3deg;
+}
+.historyHub-stats > [data-stat="hits"] dd { font-size: calc(30 * var(--u)); }
+.historyHub-stats > :is([data-stat="streak"], [data-stat="reaction"]) {
+  right: 0;
+  width: calc(214 * var(--u));
+  height: calc(122 * var(--u));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 calc(26 * var(--u)) calc(15 * var(--u));
+  color: var(--ink);
+}
+.historyHub-stats > :is([data-stat="streak"], [data-stat="reaction"])::before { clip-path: polygon(7% 0, 100% 0, 95% 100%, 0 100%); }
+.historyHub-stats > :is([data-stat="streak"], [data-stat="reaction"])::after { background: var(--halftone), var(--pan); clip-path: polygon(7% 0, 100% 0, 95% 100%, 0 100%); }
+.historyHub-stats > [data-stat="streak"] { top: calc(30 * var(--u)); }
+.historyHub-stats > [data-stat="reaction"] { top: calc(180 * var(--u)); right: calc(8 * var(--u)); }
+.historyHub-stats > [data-stat="reaction"] dd { font-size: calc(36 * var(--u)); }
+.historyHub-chain {
+  z-index: 3;
+  right: calc(18 * var(--u));
+  top: calc(12 * var(--u));
+  display: flex;
+  rotate: -5deg;
+  filter: drop-shadow(0 calc(4 * var(--u)) 0 #12061d80);
+}
+.historyHub-chain i {
+  width: calc(32 * var(--u));
+  height: calc(24 * var(--u));
+  margin-left: calc(-11 * var(--u));
+  border: calc(6 * var(--u)) solid var(--gold);
+  border-radius: 99px;
+  outline: calc(2.5 * var(--u)) solid var(--ink);
+  box-shadow: inset 0 0 0 calc(2.5 * var(--u)) var(--ink);
+}
+.historyHub-chain i:nth-child(even) { height: calc(13 * var(--u)); margin-block: calc(5.5 * var(--u)); background: var(--gold); border-color: #ff9d2e; }
+.historyHub-stopwatch {
+  z-index: 3;
+  right: calc(-14 * var(--u));
+  top: calc(148 * var(--u));
+  width: calc(104 * var(--u));
+  rotate: 10deg;
+  filter: drop-shadow(0 calc(5 * var(--u)) 0 #12061d80);
+}
+
+.historyHub-details {
+  right: 0;
+  top: calc(344 * var(--u));
+  width: calc(456 * var(--u));
+  height: calc(128 * var(--u));
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 calc(22 * var(--u));
+  align-items: center;
+  padding: calc(14 * var(--u)) calc(34 * var(--u)) calc(12 * var(--u)) calc(34 * var(--u));
+  color: var(--ink);
+  font-size: var(--small);
+}
+.historyHub-details :is(span, small) { display: block; font: 400 var(--small)/1.15 var(--bold); color: #573f68; white-space: nowrap; }
+.historyHub-details strong { display: block; font: 400 calc(27 * var(--u))/1.15 var(--bold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.historyHub-kit { min-width: 0; position: relative; }
+.historyHub-kit ul { position: absolute; right: calc(-14 * var(--u)); top: calc(-46 * var(--u)); display: flex; }
+.historyHub-kit li { margin-left: calc(-6 * var(--u)); }
+.historyHub-kit a { display: block; transition: translate .2s var(--pop), scale .2s var(--pop); filter: drop-shadow(0 calc(4 * var(--u)) 0 #12061d80); }
+.historyHub-kit a:hover { translate: 0 -6px; scale: 1.12; }
+.historyHub-kit .gameArt { display: block; width: calc(58 * var(--u)); height: auto; }
+.historyHub-detailLinks { grid-column: 1 / -1; display: flex; gap: calc(20 * var(--u)); }
+.historyHub-detailLinks a { position: relative; color: #5a21a8; font: 400 max(13px, 20 * var(--u))/1 var(--bold); text-underline-offset: 3px; }
+.historyHub-detailLinks a::before { content: ""; position: absolute; inset: -13px -8px; }
+.historyHub-detailLinks a:hover { color: #c3123d; }
+
+/* ---- Round log: a hand of cards ---- */
+.historyHub-log {
+  position: relative;
+  z-index: 2;
+  height: calc(258 * var(--u));
+  display: grid;
+  grid-template: 1fr auto auto 1fr / calc(82 * var(--u)) 1fr calc(82 * var(--u));
+  align-items: center;
+  justify-items: center;
+}
+.historyHub-loghead { display: contents; }
+.historyHub-loghead h2 { grid-area: 3 / 1; font-size: var(--small); text-align: center; }
+.historyHub-range { grid-area: 3 / 3; font-size: var(--small); text-align: center; color: var(--cream); }
+.historyHub-prev { grid-area: 2 / 1; }
+.historyHub-next { grid-area: 2 / 3; }
+.historyHub :is(.historyHub-prev, .historyHub-next) {
+  display: grid;
+  place-items: center;
+  width: calc(64 * var(--u));
+  min-width: 44px;
+  height: calc(74 * var(--u));
+  min-height: 44px;
+  margin-bottom: calc(8 * var(--u));
+  color: var(--ink);
+  font-size: calc(34 * var(--u));
+  background: var(--lime);
+  border: calc(4 * var(--u)) solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  box-shadow: 0 calc(6 * var(--u)) 0 #78a300;
+  transition: translate .12s, box-shadow .12s;
+}
+.historyHub :is(.historyHub-prev, .historyHub-next):active { translate: 0 calc(5 * var(--u)); box-shadow: 0 1px 0 #78a300; }
+.historyHub :is(.historyHub-prev, .historyHub-next):disabled { background: #6c5a7d; box-shadow: 0 calc(6 * var(--u)) 0 #3b2a4b; cursor: default; }
+.historyHub .historyPaginationError {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  top: calc(-14 * var(--u));
+  padding: 8px 14px;
+  color: var(--ink);
+  background: #ffb3c1;
+  border: 3px solid var(--ink);
+}
+.historyHub-filterEmpty { grid-area: 1 / 2 / -1; font: 400 calc(38 * var(--u))/1 var(--marker); }
+.historyHub-rows {
+  grid-area: 1 / 2 / -1;
+  align-self: end;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: calc(8 * var(--u));
+  padding: 0 calc(10 * var(--u)) !important;
+}
+.historyHub-rows li { rotate: calc((var(--i) - 2.5) * 1.3deg); translate: 0 calc((var(--i) - 2.5) * (var(--i) - 2.5) * 2.4 * var(--u)); }
+.historyHub .historyHub-row {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(188 * var(--u));
+  margin-bottom: calc(18 * var(--u));
+  padding: 0;
+  text-align: left;
+  border: calc(5 * var(--u)) solid var(--ink);
+  border-radius: calc(18 * var(--u));
+  background: var(--halftone), linear-gradient(160deg, var(--m), var(--wash) 46%, var(--dark) 88%);
+  box-shadow: 0 calc(12 * var(--u)) calc(22 * var(--u)) #0009, inset 0 0 0 calc(3 * var(--u)) #ffffff4a;
+  transition: transform .24s var(--pop), box-shadow .2s;
+}
+.historyHub-rowArt { position: absolute; inset: calc(-62 * var(--u)) 0 calc(76 * var(--u)); clip-path: inset(-40px 0 0 0 round 0 0 14px 14px); }
+.historyHub-rowArt img {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: auto;
+  max-width: none;
+  height: calc(196 * var(--u));
+  transform: scaleX(-1);
+  transform-origin: 50% 100%;
+  transition: transform .3s var(--pop);
+}
+.historyHub-rowMode {
+  position: absolute;
+  z-index: 2;
+  left: calc(-9 * var(--u));
+  top: calc(-9 * var(--u));
+  display: flex;
+  align-items: center;
+  padding: calc(3 * var(--u)) calc(11 * var(--u)) calc(3 * var(--u)) calc(4 * var(--u));
+  gap: calc(3 * var(--u));
+  color: var(--ink);
+  background: var(--pan);
+  border: calc(3 * var(--u)) solid var(--ink);
+  rotate: -4deg;
+  font-size: var(--small);
+}
+.historyHub-rowMode .gameArt { width: calc(26 * var(--u)); height: auto; }
+.historyHub-rowPlate {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  height: calc(98 * var(--u));
+  padding: calc(18 * var(--u)) calc(14 * var(--u)) calc(17 * var(--u));
+  background: linear-gradient(var(--dark), var(--ink));
+  clip-path: polygon(0 16%, 100% 0, 100% 100%, 0 100%);
+  border-radius: 0 0 calc(12 * var(--u)) calc(12 * var(--u));
+}
+.historyHub-rowScore { font-size: calc(42 * var(--u)); font-weight: 400; line-height: .9; }
+.historyHub-rowRank { font-size: calc(21 * var(--u)); font-weight: 400; color: var(--cream); white-space: nowrap; }
+.historyHub-rowRank.isPositive { color: var(--lime); }
+.historyHub-rowRank.isNegative { color: #ff9db0; }
+.historyHub-rowTime { grid-column: 1 / -1; font-size: max(12px, 15 * var(--u)); color: #e6d9ee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.historyHub-bar { position: absolute; inset: auto calc(14 * var(--u)) calc(7 * var(--u)); height: calc(5 * var(--u)); background: #ffffff2b; border-radius: 9px; overflow: hidden; }
+.historyHub-bar i { display: block; height: 100%; background: var(--m); border-radius: 9px; }
+.historyHub .historyHub-row:is(:hover, :focus-visible) { transform: translateY(calc(-12 * var(--u))); }
+.historyHub-row:is(:hover, .isSelected) .historyHub-rowArt img { transform: scaleX(-1) scale(1.12) rotate(3deg); }
+.historyHub .historyHub-row.isSelected { transform: translateY(calc(-14 * var(--u))) scale(1.05); box-shadow: 0 calc(16 * var(--u)) calc(26 * var(--u)) #000b, inset 0 0 0 calc(5 * var(--u)) var(--lime); }
+.historyHub-row.isSelected .historyHub-rowPlate { inset: auto calc(5 * var(--u)) calc(5 * var(--u)); }
+.historyHub-rows li:has(.isSelected) { z-index: 2; }
+.historyHub-selectedTag { position: absolute; left: 100%; top: calc(-2 * var(--u)); margin-left: calc(-3 * var(--u)); font-style: normal; background: var(--lime); box-shadow: none; padding-block: calc(6 * var(--u)); }
+
+/* ---- Trends: rounds stand on pillars ---- */
+.historyHub[data-view="trends"] .historyHub-body { display: grid; grid-template: auto auto / auto auto; align-content: safe center; justify-content: center; }
+.historyHub[data-view="trends"] .historyHub-trend { width: calc(1020 * var(--u)); margin: 0; justify-self: end; }
+.historyHub[data-view="trends"] .historyHub-selectedWrap { width: calc(372 * var(--u)); }
+.historyHub[data-view="trends"] .historyHub-log { grid-column: 1 / -1; }
+.historyHub-trend { position: relative; display: flex; flex-direction: column; padding-bottom: calc(16 * var(--u)); }
+.historyHub-chart { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.historyHub-chart header { display: flex; align-items: center; gap: calc(20 * var(--u)); padding: 0 0 calc(46 * var(--u)) calc(8 * var(--u)); }
+.historyHub-chart h2 { font: 400 calc(44 * var(--u))/1 var(--marker); text-transform: uppercase; -webkit-text-stroke: calc(9 * var(--u)) var(--ink); paint-order: stroke fill; rotate: -2deg; }
+.historyHub-chart header span { padding: .35em .7em .4em; color: var(--ink); background: var(--lime); border: calc(3 * var(--u)) solid var(--ink); rotate: 1.5deg; font-size: max(13px, 20 * var(--u)); }
+.historyHub-chart header span.isNegative { background: #ffb3c1; }
+.historyHub-plot { position: relative; flex: 1; display: flex; min-height: 0; border-bottom: calc(8 * var(--u)) solid var(--ink); }
+.historyHub-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+.historyHub-plot polyline { fill: none; stroke: var(--lime); stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.historyHub-plot polyline.historyHub-lineInk { stroke: var(--ink); stroke-width: 14; }
+.historyHub .historyHub-point { position: relative; flex: 1 1 0; min-width: 0; padding: 0; }
+.historyHub-pillar {
+  position: absolute;
+  inset: var(--level) 20% 0 14%;
+  display: grid;
+  place-items: center;
+  border: calc(4 * var(--u)) solid var(--ink);
+  border-bottom: 0;
+  background: var(--halftone), linear-gradient(var(--m), var(--wash) 55%, var(--dark));
+  box-shadow: inset 0 0 0 calc(3 * var(--u)) #ffffff40;
+  transition: filter .2s;
+}
+.historyHub-pillar::after {
+  content: "";
+  position: absolute;
+  top: calc(-4 * var(--u));
+  bottom: 0;
+  left: calc(100% + 4 * var(--u));
+  width: calc(20 * var(--u));
+  transform: skewY(-32deg);
+  transform-origin: 0 0;
+  background: linear-gradient(color-mix(in srgb, var(--m) 55%, var(--ink)), var(--ink));
+}
+.historyHub-pillar::before {
+  content: "";
+  position: absolute;
+  left: calc(-4 * var(--u));
+  bottom: 100%;
+  width: calc(100% + 8 * var(--u));
+  height: calc(12.5 * var(--u));
+  transform: skewX(-58deg);
+  transform-origin: 0 100%;
+  background: color-mix(in srgb, var(--m) 60%, #fff);
+}
+.historyHub-pillar .gameArt { width: min(54 * var(--u), 70%); height: auto; max-height: calc(100% - 46 * var(--u)); object-fit: contain; margin-bottom: calc(14 * var(--u)); }
+.historyHub-point:hover .historyHub-pillar { filter: brightness(1.18); }
+.historyHub-point[aria-pressed="true"] .historyHub-pillar { box-shadow: inset 0 0 0 calc(5 * var(--u)) var(--lime); }
+.historyHub-point > i {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: var(--level);
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  margin: calc(-11 * var(--u));
+  border: calc(4 * var(--u)) solid var(--ink);
+  border-radius: 50%;
+  background: var(--lime);
+}
+.historyHub-point > span {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: calc(100% - var(--level) + 17 * var(--u));
+  transform: translateX(-50%);
+  font-size: max(14px, 28 * var(--u));
+  -webkit-text-stroke: calc(8 * var(--u)) var(--ink);
+  paint-order: stroke fill;
+}
+.historyHub-point[aria-pressed="true"] > span { color: var(--lime); }
+.historyHub-point > small {
+  position: absolute;
+  z-index: 3;
+  left: 47%;
+  bottom: calc(8 * var(--u));
+  transform: translateX(-50%);
+  font: 400 max(12px, 17 * var(--u))/1 var(--bold);
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
+}
+.historyHub-rider {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(100% - var(--level) + 44 * var(--u));
+  width: calc(116 * var(--u));
+  height: auto;
+  margin-left: calc(-58 * var(--u));
+  filter: drop-shadow(calc(4 * var(--u)) calc(5 * var(--u)) 0 #12061d80);
+}
+.historyHub-trendStrip { position: absolute; z-index: 1; left: calc(12 * var(--u)); top: calc(64 * var(--u)); display: flex; align-items: center; gap: calc(26 * var(--u)); font-size: max(13px, 20 * var(--u)); }
+.historyHub-trendStats { display: flex; gap: calc(30 * var(--u)); }
+.historyHub-trendStat { display: flex; align-items: baseline; gap: .4em; }
+.historyHub-trendStatValue { font: 400 calc(34 * var(--u))/1 var(--bold); color: var(--gold); }
+.historyHub-trendStatValue.isTrendPositive { color: var(--lime); }
+.historyHub-trendStatValue.isTrendNegative { color: #ff9db0; }
+.historyHub-trendLabel { padding: .35em .7em; color: var(--ink); background: var(--pan, #ffe27a); rotate: -2deg; }
+
+/* Receipt: the selected round printed on paper. */
+.historyHub-card.isReceipt {
+  width: calc(326 * var(--u));
+  height: calc(452 * var(--u));
+  margin: calc(6 * var(--u)) 0 0 auto;
+  padding: calc(24 * var(--u)) calc(28 * var(--u)) calc(30 * var(--u));
+  rotate: 2deg;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  filter: drop-shadow(calc(8 * var(--u)) calc(14 * var(--u)) 0 #12061d80);
+}
+.isReceipt::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--halftone), linear-gradient(var(--pan) calc(82 * var(--u)), var(--cream) 0);
+  --t: calc(13 * var(--u));
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--t)) 51% repeat-x, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / calc(2 * var(--t)) 51% repeat-x;
+}
+.isReceipt > * { position: static; width: auto; height: auto; }
+.isReceipt .historyHub-mode { gap: calc(7 * var(--u)); height: calc(48 * var(--u)); }
+.isReceipt .historyHub-mode .gameArt { width: calc(46 * var(--u)); }
+.isReceipt .historyHub-modeName { color: var(--ink); -webkit-text-stroke: 0; font-size: calc(29 * var(--u)); rotate: 0deg; }
+.isReceipt .historyHub-time { margin-left: auto; padding: 0; border: 0; box-shadow: none; background: none; rotate: 0deg; font-size: max(12px, 14 * var(--u)); }
+.isReceipt .historyHub-best { position: absolute; left: auto; right: calc(-14 * var(--u)); top: calc(84 * var(--u)); font-size: calc(20 * var(--u)); rotate: 5deg; }
+.isReceipt .historyHub-scoreLine { margin: calc(20 * var(--u)) 0 calc(4 * var(--u)); place-items: center start; }
+.isReceipt .historyHub-score { font-size: min(96 * var(--u), 430 * var(--u) / var(--len)); rotate: 0deg; color: var(--ink); }
+.isReceipt .historyHub-score::before, .isReceipt .historyHub-score::after { content: none; }
+.isReceipt .historyHub-stats { display: grid; }
+.isReceipt .historyHub-stats > div[data-stat] { position: static; width: auto; height: auto; padding: calc(6 * var(--u)) 0; display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; rotate: 0deg; translate: none; border-bottom: 2px dashed #12061d55; }
+.isReceipt .historyHub-stats > div[data-stat]::before, .isReceipt .historyHub-stats > div[data-stat]::after { content: none; }
+.isReceipt .historyHub-stats > div[data-stat] dt { font-size: max(13px, 18 * var(--u)); -webkit-text-stroke: 0; }
+.isReceipt .historyHub-stats > div[data-stat] dd { font-size: calc(26 * var(--u)); -webkit-text-stroke: 0; color: var(--ink); }
+.isReceipt .historyHub-rewards { padding: calc(9 * var(--u)) 0; font-size: calc(20 * var(--u)); gap: calc(8 * var(--u)); }
+.isReceipt .historyHub-rewards::before, .isReceipt .historyHub-rewards::after, .isReceipt .historyHub-rewardEmblem { content: none; display: none; }
+.isReceipt .historyHub-loot { gap: calc(9 * var(--u)); }
+.isReceipt .historyHub-coins .gameArt { width: calc(24 * var(--u)); }
+.isReceipt .historyHub-cta { margin-top: auto; height: calc(50 * var(--u)); font-size: calc(26 * var(--u)) !important; }
+
+/* ---- Empty ---- */
+.historyHub-empty {
+  --u: clamp(.55px, 100vw / 1392, 1.1px);
+  position: relative;
+  flex: 1;
+  min-height: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 26px;
+  padding: 0 0 8vh 54%;
+}
+.historyHub-emptyHost { position: absolute; left: calc(-1 * var(--page-gutter)); bottom: 0; width: min(62%, 105vh); translate: calc(var(--px, 0) * 10px) 0; transition: translate .4s ease-out; }
+.historyHub-emptyCard {
+  position: absolute;
+  left: min(40%, 68vh);
+  bottom: min(27%, 30vh);
+  display: grid;
+  place-items: center;
+  width: clamp(90px, 11vw, 170px);
+  aspect-ratio: .74;
+  rotate: 8deg;
+  color: var(--ink);
+  font: 400 clamp(60px, 8vw, 130px)/1 var(--marker);
+  background: var(--halftone), var(--cream);
+  border: 6px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 0 16px 0 #12061d80;
+}
+.historyHub .historyHub-empty h2 { font: 400 clamp(44px, 6.4vw, 96px)/.95 var(--marker); text-transform: uppercase; rotate: -3deg; -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill; color: var(--lime); }
+.historyHub-empty .historyHub-cta { position: relative; left: auto; top: auto; width: 340px; max-width: 100%; height: 66px; font-size: 30px !important; }
+.historyHub-tracked { display: flex; flex-wrap: wrap; gap: 10px; max-width: 560px; font-size: 17px; }
+.historyHub-tracked p { width: 100%; }
+.historyHub-tracked span { padding: 7px 12px 8px; color: var(--ink); background: var(--halftone), #8fe6f2; clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%); }
+
+/* ---- One column: phones and portrait tablets ---- */
+@media (max-width: 820px), (orientation: portrait) and (max-width: 1100px) {
+  .historyHub { height: auto; min-height: 100%; padding-bottom: calc(28px + var(--mobile-dock-height, 0px) + env(safe-area-inset-bottom)); }
+  .historyHub-tabs { border: 0; padding: 0; }
+  .historyHub-modes { width: 100%; justify-content: space-between; }
+  .historyHub-rays { inset: 0 -70% auto !important; }
+  .historyHub-body { container-type: inline-size; min-height: 0; flex: none; }
+  .historyHub-body > * { --u: calc(100cqw / 600); --small: max(12px, 20 * var(--u)); }
+  .historyHub[data-view="trends"] .historyHub-body { display: block; }
+  .historyHub-body > :is(.historyHub-selectedWrap, .historyHub-trend, .historyHub-log),
+  .historyHub[data-view="trends"] .historyHub-body > :is(.historyHub-selectedWrap, .historyHub-trend) { width: 100%; height: auto; }
+  .historyHub-card:not(.isReceipt) { height: calc(1098 * var(--u)); }
+
+  .historyHub-poster { left: calc(4 * var(--u)); top: calc(96 * var(--u)); width: calc(300 * var(--u)); height: calc(306 * var(--u)); }
+  .historyHub-pilot { left: calc(-22 * var(--u)); top: calc(16 * var(--u)); width: calc(350 * var(--u)); }
+  .historyHub-pilotName { width: calc(318 * var(--u)); top: calc(344 * var(--u)); font-size: calc(32 * var(--u)); }
+  .historyHub-burst { left: calc(262 * var(--u)); top: calc(108 * var(--u)); width: calc(350 * var(--u)); height: calc(250 * var(--u)); }
+  .historyHub-card:not(.isReceipt) .historyHub-mode { left: auto; right: calc(4 * var(--u)); top: calc(4 * var(--u)); }
+  .historyHub-card:not(.isReceipt) .historyHub-time { position: absolute; right: 0; top: calc(74 * var(--u)); }
+  .historyHub-card:not(.isReceipt) .historyHub-scoreLine { left: calc(262 * var(--u)); top: calc(112 * var(--u)); width: calc(340 * var(--u)); }
+  .historyHub-card:not(.isReceipt) .historyHub-score { font-size: min(172 * var(--u), 610 * var(--u) / var(--len)); }
+  .historyHub-card:not(.isReceipt) .historyHub-best { left: auto; right: calc(6 * var(--u)); top: calc(328 * var(--u)); font-size: calc(30 * var(--u)); }
+  .historyHub-card:not(.isReceipt) .historyHub-rewards { left: 0; top: calc(438 * var(--u)); width: 100%; height: calc(82 * var(--u)); padding-left: calc(140 * var(--u)); font-size: calc(30 * var(--u)); }
+  .historyHub-card:not(.isReceipt) .historyHub-rewardEmblem { left: calc(6 * var(--u)); width: calc(130 * var(--u)); }
+  .historyHub-card:not(.isReceipt) .historyHub-cta { left: 0; top: calc(536 * var(--u)); width: 100%; height: calc(82 * var(--u)); font-size: calc(44 * var(--u)) !important; }
+  .historyHub-card:not(.isReceipt) .historyHub-stats { top: calc(638 * var(--u)); width: 100%; height: calc(320 * var(--u)); }
+  .historyHub-dial { right: auto; left: calc(4 * var(--u)); top: calc(648 * var(--u)); }
+  .historyHub-stats > [data-stat="accuracy"] { right: auto; left: calc(4 * var(--u)); top: calc(108 * var(--u)); }
+  .historyHub-stats > [data-stat="hits"] { right: auto; left: calc(50 * var(--u)); top: calc(262 * var(--u)); }
+  .historyHub-stats > :is([data-stat="streak"], [data-stat="reaction"]) { width: calc(276 * var(--u)); }
+  .historyHub-chain { top: calc(652 * var(--u)); }
+  .historyHub-stopwatch { top: calc(786 * var(--u)); right: calc(2 * var(--u)); }
+  .historyHub-details { left: 0; top: calc(948 * var(--u)); width: 100%; height: calc(138 * var(--u)); }
+  .historyHub-details strong { font-size: calc(30 * var(--u)); }
+  .historyHub-kit ul { top: calc(-40 * var(--u)); }
+  .historyHub-detailLinks a { font-size: max(14px, 24 * var(--u)); }
+
+  .historyHub-log { display: block; margin-top: 26px; }
+  .historyHub-loghead { display: flex; align-items: center; gap: 10px; }
+  .historyHub-loghead h2 { font: 400 26px/1 var(--marker); text-transform: uppercase; }
+  .historyHub-range { margin-left: auto; font-size: 15px; }
+  .historyHub :is(.historyHub-prev, .historyHub-next) { width: 48px; height: 46px; margin: 0; font-size: 22px; border-width: 3px; border-radius: 9px; box-shadow: 0 4px 0 #78a300; }
+  .historyHub-log .historyPaginationError { position: static; margin-top: 12px; }
+  .historyHub-rows { --u: calc(100cqw / 426); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(58 * var(--u)) calc(12 * var(--u)); padding: calc(88 * var(--u)) 0 0 !important; }
+  .historyHub-rows li { translate: none; rotate: calc((mod(var(--i), 2) - .5) * 1.6deg); }
+  .historyHub .historyHub-row.isSelected { transform: scale(1.02); }
+  .historyHub-filterEmpty { font-size: 26px; }
+
+  .historyHub-chart header { flex-wrap: wrap; padding-bottom: 10px; }
+  .historyHub-chart header span { font-size: clamp(14px, 2.6cqw, 20px); }
+  .historyHub-plot { flex: none; height: clamp(290px, 62cqw, 460px); }
+  .historyHub-pillar { inset-inline: 10% 18%; }
+  .historyHub-pillar::after { width: calc(12 * var(--u)); }
+  .historyHub-pillar::before { height: calc(7.5 * var(--u)); }
+  .historyHub-point > span { font-size: clamp(13px, 30 * var(--u), 24px); }
+  .historyHub-point > small { font-size: clamp(11px, 20 * var(--u), 16px); }
+  .historyHub-trendStrip { position: static; padding-top: 12px; flex-wrap: wrap; gap: 10px 18px; font-size: clamp(14px, 2.6cqw, 20px); }
+  .historyHub-trendStats { gap: 6px 18px; flex-wrap: wrap; }
+  .historyHub-trendStatValue { font-size: 1.6em; }
+  .historyHub-card.isReceipt { --u: min(100cqw / 390, 1.4px); width: calc(350 * var(--u)); height: auto; margin: 26px auto 8px; gap: 4px; }
+  .historyHub-card.isReceipt .historyHub-cta { margin-top: 12px; }
+
+  .historyHub-empty { justify-content: flex-start; align-items: center; padding: 20px 0 30px; text-align: center; }
+  .historyHub-emptyHost { position: static; order: 4; width: 118%; margin: -10px 0 -30px -26%; }
+  .historyHub-emptyCard { display: none; }
+  .historyHub-tracked { justify-content: center; }
+}
+
+/* ---- Motion ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .historyHub-rays { animation: stageSpin 160s linear infinite; }
+  .historyHub-poster { animation: stageFromLeft .34s var(--slide) backwards; }
+  .historyHub-pilot { animation: historyPilot .42s .08s var(--pop) backwards; }
+  .historyHub-pilotName { animation: stageFromLeft .34s .14s var(--slide) backwards; }
+  .historyHub-burst { animation: stagePop .3s .1s var(--pop) backwards; }
+  .historyHub-scoreLine { animation: stageSlam .32s .18s cubic-bezier(.3, .9, .4, 1) backwards; }
+  .historyHub-mode { animation: stageRise .3s .12s var(--slide) backwards; }
+  .historyHub-best { animation: stageSlam .28s .44s var(--slide) backwards; }
+  .historyHub-rewards, .historyHub-card > .historyHub-cta { animation: stageRise .32s .24s var(--slide) backwards; }
+  .historyHub-card > .historyHub-cta { animation-delay: .3s; }
+  .historyHub-dial { animation: historyDial .5s .12s var(--slide) backwards; }
+  .dialPip { animation: stagePop .2s calc(.26s + var(--i) * 13ms) var(--pop) backwards; }
+  .historyHub-stats > [data-stat="accuracy"] { animation: stagePop .3s .3s var(--pop) backwards; }
+  .historyHub-stats > [data-stat="hits"] { animation: stagePop .26s .42s var(--pop) backwards; }
+  .historyHub-stats > :is([data-stat="streak"], [data-stat="reaction"]) { animation: stageFromRight .34s .2s var(--slide) backwards; }
+  .historyHub-stats > [data-stat="reaction"] { animation-delay: .27s; }
+  .historyHub-chain i { animation: stagePop .22s calc(.36s + var(--i) * 40ms) var(--pop) backwards; }
+  .historyHub-stopwatch { animation: stagePop .3s .46s var(--pop) backwards; }
+  .historyHub-details { animation: stageFromRight .34s .34s var(--slide) backwards; }
+  .historyHub-rows li { animation: historyDeal .38s calc(var(--i) * 45ms) var(--slide) backwards; }
+  .historyHub-pillar { animation: historyPillar .5s calc(var(--i) * 45ms) var(--slide) backwards; }
+  .historyHub-point > :is(i, span) { animation: stageFade .2s calc(.36s + var(--i) * 45ms) backwards; }
+  .historyHub-plot svg { animation: historyDraw .7s .28s var(--slide) backwards; }
+  .historyHub-rider { animation: historyLand .4s var(--pop) backwards; }
+  .isReceipt { animation: historyPrint .4s var(--slide) backwards; }
+  .isReceipt > *, .isReceipt .historyHub-stats > div[data-stat], .isReceipt > .historyHub-cta { animation: none; }
+  .historyHub-trendStat { animation: stageRise .3s .5s var(--slide) backwards; }
+  .historyHub-emptyHost { animation: stageFromLeft .5s var(--slide) backwards; }
+  .historyHub-emptyCard { animation: stagePop .36s .3s var(--pop) backwards; }
+  .historyHub-empty h2 { animation: stageSlam .34s .16s var(--slide) backwards; }
+  .historyHub-tracked span { animation: stagePop .24s calc(.4s + var(--i) * 35ms) var(--pop) backwards; }
+}
+@keyframes stageFade { from { opacity: 0; } }
+@keyframes historyPilot { from { opacity: 0; transform: translateY(70px) scale(.86); } }
+@keyframes historyDial { from { opacity: 0; transform: rotate(-120deg) scale(.6); } }
+@keyframes historyDeal { from { opacity: 0; translate: 0 180px; rotate: 9deg; } }
+@keyframes historyPillar { from { clip-path: inset(100% -40px 0); } to { clip-path: inset(-40px -40px 0); } }
+@keyframes historyDraw { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px); } }
+@keyframes historyLand { from { opacity: 0; translate: 0 -70px; } }
+@keyframes historyPrint { from { clip-path: inset(0 -40px 100%); translate: 0 -24px; } to { clip-path: inset(-40px); } }
