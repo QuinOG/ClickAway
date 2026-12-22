@@ -27,10 +27,6 @@
 .shopCommandSurface,
 .shopItemCard,
 .leaderboardPodium,
-.historyTrajectory,
-.historyHighlightCard,
-.helpMissionMap,
-.helpBlock,
 .uiDialogSurface {
     border-style: solid !important;
     border-width: 12px !important;
@@ -44,7 +40,7 @@
     box-shadow: 0 14px 30px rgb(0 0 0 / 42%) !important;
 }
 /* nested panels inside a framed panel get a plain inked inset instead */
-:is(.helpBlock, .card, .cardWide) :is(.helpBlock, .card) {
+:is(.card, .cardWide) :is(.card) {
     border-width: 2px !important;
     border-image: none !important;
     border-color: #040912 !important;
@@ -75,20 +71,6 @@
     font-family: var(--ca-font-display);
     font-weight: 400;
     text-shadow: 0 2px 0 #040912;
-}
-.historySectionTitle {
-    display: inline-flex;
-    align-items: center;
-    width: fit-content;
-    padding: 6px 30px 7px 18px;
-    color: #1a0f02 !important;
-    text-shadow: 0 1px 0 rgb(255 255 255 / 45%) !important;
-    text-transform: uppercase;
-    font-size: 16px !important;
-    letter-spacing: 0.06em;
-    background: linear-gradient(180deg, #ffe08a, #f2a93a);
-    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
-    filter: drop-shadow(0 3px 0 #040912);
 }
 
 /* ---- 4a. Ladder plaques ------------------------------------------------ */
@@ -245,64 +227,6 @@
 @keyframes gfFloat { 50% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .authTitleMark { animation: none; } }
 
-/* ---- Round 2: Help as an illustrated manual ---------------------------- */
-.helpMissionGlyph {
-    width: 54px !important; height: 54px !important;
-    border-radius: 50% !important;
-    border: 2px solid #040912 !important;
-    background: radial-gradient(circle at 50% 30%, #3a5a86, #0e1a2c 72%) !important;
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 20%), 0 0 0 3px #c98a24, 0 0 0 5px #040912 !important;
-    color: #ffd25c !important;
-    font-size: 28px;
-}
-.helpMissionGlyph svg { width: 28px; height: 28px; filter: drop-shadow(0 2px 0 #040912); }
-.helpSubhead { margin: 22px 0 10px; font-size: 18px; color: #ffd25c; }
-.helpRuleCards, .helpModeCards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 6px 0 4px; }
-.helpRuleCard, .helpModeCard, .helpPowerupCard {
-    position: relative;
-    border: 2px solid #040912;
-    border-radius: 12px;
-    background: linear-gradient(180deg, #1c2e49, #0e1828);
-    box-shadow: inset 0 1px 0 rgb(160 200 245 / 16%), inset 0 -4px 0 rgb(0 0 0 / 28%), 0 6px 0 -1px rgb(0 0 0 / 35%);
-}
-.helpRuleCard { padding: 0 18px 16px; overflow: hidden; }
-.helpRuleArt {
-    margin: 0 -18px 10px;
-    height: 128px;
-    display: grid; place-items: center;
-    border-bottom: 2px solid #040912;
-    background: radial-gradient(ellipse at 50% 100%, rgb(80 200 255 / 22%), transparent 70%), linear-gradient(180deg, #0b1424, #13233a);
-}
-.helpRuleCard[data-tone="combo"] .helpRuleArt { background: radial-gradient(ellipse at 50% 100%, rgb(255 190 70 / 25%), transparent 70%), linear-gradient(180deg, #0b1424, #13233a); }
-.helpRuleCard[data-tone="miss"] .helpRuleArt { background: radial-gradient(ellipse at 50% 100%, rgb(255 80 110 / 22%), transparent 70%), linear-gradient(180deg, #0b1424, #13233a); }
-.helpRuleArt svg { width: 200px; height: 120px; }
-.helpRuleCard h3, .helpModeCard h3 { margin: 0 0 4px; font-size: 22px; text-transform: uppercase; color: #fff; }
-.helpRuleCard p, .helpModeCard p, .helpPowerupCard p { margin: 0; font-size: 14px; line-height: 1.45; color: #b9cbe2; }
-.helpModeCard { padding: 16px 18px; border-top: 6px solid var(--mode, #4fd8ff); }
-.helpModeCard[data-mode="practice"] { --mode: #3ee59a; }
-.helpModeCard[data-mode="casual"] { --mode: #4fb8ff; }
-.helpModeCard[data-mode="ranked"] { --mode: #ffc94a; }
-.helpModeCard h3 { color: var(--mode); }
-.helpModeStats { display: flex; gap: 10px; margin: 8px 0; }
-.helpModeStats span { flex: 1; display: grid; justify-items: center; padding: 6px; border: 2px solid #040912; border-radius: 8px; background: #08111e; box-shadow: inset 0 3px 6px rgb(0 0 0 / 45%); }
-.helpModeStats b { font-family: var(--ca-font-display); font-weight: 400; font-size: 30px; color: #fff; }
-.helpModeStats small { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8fb3dd; }
-.helpModeStakes { display: inline-block; margin-bottom: 6px; padding: 2px 10px; border-radius: 4px; background: var(--mode); color: #061220; font-family: var(--ca-font-display); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
-.helpPowerupCards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.helpPowerupCard { display: flex; gap: 14px; align-items: flex-start; padding: 14px; }
-.helpPowerupCard h3 { margin: 0 0 2px; font-size: 16px; color: #fff; }
-.helpPowerupEmblem {
-    flex: 0 0 52px; height: 52px; display: grid; place-items: center;
-    border-radius: 50%; border: 2px solid #040912;
-    background: radial-gradient(circle at 50% 30%, #3a5a86, #0e1a2c 72%);
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 20%), 0 0 0 3px #c98a24, 0 0 0 5px #040912;
-    color: #ffd25c;
-}
-.helpPowerupEmblem svg { width: 28px; height: 28px; }
-.helpPowerupMeta { display: inline-block; margin-top: 6px; font-size: 12px; color: #ffd25c; font-weight: 700; }
-@media (max-width: 900px) {
-    .helpRuleCards, .helpModeCards, .helpPowerupCards { grid-template-columns: 1fr; }
-}
 
 /* ---- Round 2: Results is a ceremony ------------------------------------ */
 
@@ -310,49 +234,6 @@
 @keyframes gfStamp { from { transform: rotate(-30deg) scale(2.4); opacity: 0; } to { transform: rotate(-6deg) scale(1); opacity: 1; } }
 @property --gf-ray { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes gfRays { to { --gf-ray: 360deg; } }
-
-/* ---- Round 2: History climb track replaces the axis chart -------------- */
-.historyClimb {
-    list-style: none; margin: 0; padding: 0 8px;
-    display: flex; align-items: flex-end; gap: 10px;
-    height: 190px;
-    flex: 1;
-    border-bottom: 4px solid #040912;
-    background: linear-gradient(0deg, rgb(63 200 240 / 10%), transparent 40%);
-}
-.historyClimbEmpty { margin: auto; color: #8fb3dd; }
-.historyClimbStep { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; --tone: #4fb8ff; }
-.historyClimbStep.isRanked { --tone: #ffc94a; }
-.historyClimbStep.isPractice { --tone: #3ee59a; }
-.historyClimbMedal {
-    position: relative;
-    min-width: 58px; padding: 6px 8px;
-    text-align: center;
-    font-family: var(--ca-font-display); font-size: 16px; color: #fff;
-    border: 2px solid #040912; border-radius: 999px;
-    background: radial-gradient(circle at 50% 30%, #2f4a70, #0e1a2c 75%);
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 18%), 0 0 0 2px var(--tone), 0 3px 0 2px #040912;
-}
-.historyClimbPillar {
-    width: 70%;
-    height: calc(var(--climb) - 46px);
-    min-height: 10px;
-    border: 2px solid #040912; border-bottom: 0;
-    border-radius: 6px 6px 0 0;
-    background: linear-gradient(90deg, rgb(0 0 0 / 30%), transparent 30%, rgb(255 255 255 / 10%) 50%, transparent 70%), linear-gradient(180deg, var(--tone), color-mix(in srgb, var(--tone) 35%, #0b1424));
-    opacity: 0.55;
-}
-.historyClimbLabel { order: 3; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8fb3dd; margin-bottom: -24px; }
-.historyClimb { margin-bottom: 22px; }
-.historyClimbStep.isLatest .historyClimbPillar, .historyClimbStep.isBest .historyClimbPillar { opacity: 1; box-shadow: 0 0 22px color-mix(in srgb, var(--tone) 45%, transparent); }
-.historyClimbStep.isBest .historyClimbMedal { background: radial-gradient(circle at 50% 30%, #fff1b0, #e8941c 75%); color: #2a1500; box-shadow: inset 0 2px 0 rgb(255 255 255 / 55%), 0 0 0 2px #040912, 0 0 20px rgb(255 190 70 / 55%); }
-.historyClimbCrown {
-    position: absolute; left: 50%; top: -18px; width: 26px; height: 16px; translate: -50% 0;
-    background: #ffd25c;
-    clip-path: polygon(0 100%, 0 20%, 25% 60%, 50% 0, 75% 60%, 100% 20%, 100% 100%);
-    filter: drop-shadow(0 2px 0 #040912);
-}
-.historyClimbStep.isLatest .historyClimbLabel { color: #fff; }
 
 /* ---- Round 2: Ladder controls are carved tab plates --------------------- */
 .leaderboardBoardTabs { gap: 0 !important; border-bottom: 4px solid #040912; }
@@ -491,39 +372,7 @@
 /* ---- Brackets are no longer everywhere: drop the cyan inner notches, and
    repeated items get a plain inked bevel instead of the gold-cornered frame. */
 .leaderboardPodium::after,
-.historyTrajectory::after,
 .shopCommandSurface::after { display: none !important; }
-.historyHighlightCard, .helpBlock {
-    border-image: none !important;
-    border-width: 2px !important;
-    border-color: #040912 !important;
-    border-radius: 12px !important;
-}
-/* result chip becomes a rubber stamp */
-.historyRankBadge {
-    transform: rotate(-7deg);
-    border: 3px solid currentColor !important;
-    border-radius: 6px !important;
-    background: transparent !important;
-    font-family: var(--ca-font-display) !important;
-    font-weight: 400 !important;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    box-shadow: none !important;
-    opacity: 0.92;
-}
-.historyHighlightCard {
-    background:
-        radial-gradient(ellipse at 100% 0, rgb(255 201 74 / 16%), transparent 55%),
-        linear-gradient(180deg, #1c2e49, #0e1828) !important;
-    box-shadow: inset 0 0 0 2px rgb(255 201 74 / 35%), inset 0 -4px 0 rgb(0 0 0 / 30%), 0 5px 0 #040912 !important;
-}
-.historyHighlightValue {
-    font-family: var(--ca-font-display) !important; font-weight: 400 !important; font-size: 40px !important;
-    background: linear-gradient(180deg, #fff6d6, #ffd25c 50%, #e89a24);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-    text-shadow: none !important; filter: drop-shadow(0 3px 0 #040912);
-}
 
 /* ---- Settings: a ribbon title, carved close, saturated gold Apply ------- */
 .uiDialogTitle:where(:not(.duelModal *)) {
@@ -607,122 +456,7 @@
 .arena.isFinalSeconds .arenaStreakMark, .arena:has(.clickFeedback.milestone) .arenaStreakMark { opacity: 0 !important; }
 .arena .arenaHeatGlow { opacity: max(0.35, var(--heat-strength)); }
 
-/* ---- Help: one illustrated round strip + numbered chapters ------------- */
-.helpRoundStrip {
-    list-style: none;
-    margin: 8px 0 18px;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 30px;
-}
-.helpRoundPanel {
-    position: relative;
-    padding: 0 0 16px;
-    border: 3px solid #040912;
-    border-radius: 14px;
-    background: linear-gradient(180deg, #1c2e49, #0e1828);
-    box-shadow: inset 0 2px 0 rgb(160 200 245 / 18%), 0 6px 0 #040912, 0 14px 22px rgb(0 0 0 / 35%);
-    text-align: center;
-    rotate: -1deg;
-}
-.helpRoundPanel:nth-child(even) { rotate: 1deg; }
-.helpRoundPanel:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    right: -27px; top: 74px;
-    width: 22px; height: 28px;
-    background: #ffd25c;
-    clip-path: polygon(0 0, 100% 50%, 0 100%, 30% 50%);
-    filter: drop-shadow(0 2px 0 #040912);
-}
-.helpRoundArt {
-    height: 150px;
-    display: grid;
-    place-items: center;
-    border-radius: 11px 11px 0 0;
-    border-bottom: 3px solid #040912;
-    background:
-        radial-gradient(ellipse at 50% 110%, rgb(var(--panel-glow, 79 184 255) / 30%), transparent 70%),
-        repeating-linear-gradient(135deg, rgb(255 255 255 / 2.5%) 0 6px, transparent 6px 12px),
-        linear-gradient(180deg, #0a1322, #15263f);
-}
-.helpRoundPanel[data-step="count"] { --panel-glow: 79 216 255; }
-.helpRoundPanel[data-step="chase"] { --panel-glow: 217 75 255; }
-.helpRoundPanel[data-step="cash"] { --panel-glow: 255 190 70; }
-.helpRoundArt svg { width: 200px; height: 120px; }
-.helpRoundNumber {
-    position: absolute;
-    left: -12px; top: -14px;
-    width: 42px; height: 42px;
-    display: grid; place-items: center;
-    border-radius: 50%;
-    border: 3px solid #040912;
-    background: radial-gradient(circle at 50% 30%, #fff1b0, #ffc94a 55%, #d8891c);
-    color: #2a1500;
-    font: 400 22px var(--ca-font-display);
-    box-shadow: 0 3px 0 #040912;
-    z-index: 1;
-}
-.helpRoundPanel h3 { margin: 14px 12px 4px; font: 400 21px var(--ca-font-display); text-transform: uppercase; color: #fff; }
-.helpRoundPanel p { margin: 0 14px; font-size: 14px; line-height: 1.45; color: #b9cbe2; }
-
-/* chapters: each topic group opens with a numbered gold plate */
-.helpDoc { counter-reset: gfChapter; }
-.helpTopicGroup { counter-increment: gfChapter; }
-.helpGroupHeader { align-items: center; gap: 14px !important; margin: 34px 0 14px !important; }
-.helpGroupHeader::before {
-    content: "CH." counter(gfChapter);
-    flex: none;
-    padding: 6px 12px 7px;
-    border: 2px solid #040912;
-    border-radius: 8px;
-    background: linear-gradient(180deg, #fff1b0, #ffd04a 50%, #e8941c);
-    color: #2a1500;
-    font: 400 15px var(--ca-font-display);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 60%), 0 3px 0 #040912;
-}
-.helpGroupHeader::after { height: 3px !important; background: linear-gradient(90deg, #c98a24, rgb(201 138 36 / 0)) !important; }
-.helpGroupTitle {
-    padding-left: 0 !important;
-    border-left: 0 !important;
-    font: 400 26px var(--ca-font-display) !important;
-    letter-spacing: 0.02em !important;
-    color: #fff !important;
-    text-shadow: 0 3px 0 #040912;
-}
-
 /* field guide: chapter bookmarks instead of six small tiles */
-.helpMissionGrid { gap: 14px !important; }
-.helpMissionCard {
-    min-height: 0 !important;
-    padding: 16px 12px 30px !important;
-    justify-items: center !important;
-    text-align: center;
-    border: 2px solid #040912 !important;
-    border-radius: 0 !important;
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 18px), 0 100%) !important;
-    background: linear-gradient(180deg, var(--tab, #2a6fb8), color-mix(in srgb, var(--tab, #2a6fb8) 45%, #0b1424)) !important;
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 25%) !important;
-}
-.helpMissionCard:nth-child(1) { --tab: #2b8a5a; }
-.helpMissionCard:nth-child(2) { --tab: #8a3fb0; }
-.helpMissionCard:nth-child(3) { --tab: #2a6fb8; }
-.helpMissionCard:nth-child(4) { --tab: #b8741c; }
-.helpMissionCard:nth-child(5) { --tab: #a83246; }
-.helpMissionCard:nth-child(6) { --tab: #2a7f8f; }
-.helpMissionIndex { position: absolute; top: 6px; right: 8px; color: rgb(255 255 255 / 55%) !important; }
-.helpMissionCard strong { font: 400 15px var(--ca-font-display) !important; color: #fff !important; text-shadow: 0 2px 0 #040912; }
-.helpMissionCard small { color: rgb(255 255 255 / 75%) !important; }
-.helpMissionCard > svg { display: none; }
-@media (max-width: 900px) {
-    .helpRoundStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .helpRoundPanel:nth-child(2)::after { display: none; }
-}
-@media (max-width: 560px) {
-    .helpRoundStrip { grid-template-columns: 1fr; }
-    .helpRoundPanel::after { display: none; }
-}
 .arena .arenaFloor { top: 20% !important; bottom: -2% !important; height: auto !important; transform: perspective(600px) rotateX(35deg) !important; }
 
 /* ======================= Round 6 ======================================== */
@@ -1253,65 +987,6 @@
     background: radial-gradient(ellipse, rgb(0 0 0 / 55%), transparent 70%);
 }
 
-/* ---- C. History: the trajectory is a broadcast LED scoreboard ---------- */
-.historyTrajectory .historyClimb {
-    position: relative;
-    height: 220px;
-    padding: 34px 26px 0;
-    gap: 18px;
-    border: 4px solid #040912 !important;
-    border-radius: 8px;
-    background:
-        repeating-linear-gradient(0deg, transparent 0 43px, rgb(120 170 230 / 10%) 43px 44px),
-        radial-gradient(circle, rgb(120 170 230 / 9%) 1px, transparent 1.6px) 0 0 / 6px 6px,
-        linear-gradient(180deg, #03070d, #08111d) !important;
-    box-shadow: inset 0 0 0 3px #1d2a40, inset 0 0 30px rgb(0 0 0 / 80%), 0 0 0 3px #2c3c58, 0 0 0 5px #040912, 0 6px 0 5px #040912;
-    margin: 8px 6px 34px !important;
-}
-.historyTrajectory .historyClimb::before {
-    content: "SCORE TREND";
-    position: absolute; top: 8px; left: 12px;
-    color: #ffb84a; font-family: var(--ca-font-display); font-size: 11px; letter-spacing: 0.24em;
-    text-shadow: 0 0 6px rgb(255 160 50 / 70%);
-}
-.historyTrajectory .historyClimb::after {
-    content: "● LIVE";
-    position: absolute; top: 8px; right: 12px;
-    color: #ff5a4a; font-family: var(--ca-font-display); font-size: 11px; letter-spacing: 0.18em;
-    text-shadow: 0 0 6px rgb(255 80 60 / 80%);
-}
-.historyTrajectory .historyClimbPillar {
-    width: 44%;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: repeating-linear-gradient(0deg, var(--tone) 0 9px, transparent 9px 13px) !important;
-    opacity: 0.45;
-    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tone) 70%, transparent));
-}
-.historyTrajectory .historyClimbStep.isLatest .historyClimbPillar,
-.historyTrajectory .historyClimbStep.isBest .historyClimbPillar { opacity: 1; box-shadow: none !important; }
-.historyTrajectory .historyClimbMedal {
-    min-width: 64px;
-    padding: 4px 8px;
-    border: 2px solid #1d2a40 !important;
-    border-radius: 3px !important;
-    color: var(--tone) !important;
-    background: #020509 !important;
-    box-shadow: inset 0 0 8px rgb(0 0 0 / 90%), 0 0 0 2px #040912 !important;
-    font-size: 18px;
-    letter-spacing: 0.06em;
-    text-shadow: 0 0 8px color-mix(in srgb, var(--tone) 80%, transparent);
-}
-.historyTrajectory .historyClimbStep.isBest .historyClimbMedal { border-color: #ffd25c !important; color: #ffe08a !important; }
-.historyTrajectory .historyClimbLabel {
-    margin-bottom: -28px;
-    color: #ffb84a;
-    font-family: var(--ca-font-display);
-    font-weight: 400;
-    text-shadow: 0 0 5px rgb(255 160 50 / 60%);
-}
-.historyTrajectory .historyClimbStep.isLatest .historyClimbLabel { color: #fff; }
-
 /* ---- D. Play lobby: a dispatch console with mode cartridges ------------ */
 .arenaLobby .arenaLobbyKicker {
     display: inline-block;
@@ -1323,43 +998,8 @@
     background: linear-gradient(180deg, #ffe9a0, #e9a93a 60%, #a8792a);
     clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%);
 }
-
-/* ---- E. Help: each chapter is a bound field-manual page ---------------- */
-.helpDoc .helpTopicGroup {
-    position: relative;
-    margin-top: 34px;
-    padding: 6px 30px 34px 62px;
-    border: 2px solid #040912;
-    border-radius: 4px 12px 12px 4px;
-    background:
-        repeating-linear-gradient(180deg, transparent 0 31px, rgb(150 190 240 / 5%) 31px 32px),
-        linear-gradient(90deg, rgb(0 0 0 / 45%) 0 44px, rgb(255 255 255 / 5%) 44px 46px, transparent 46px),
-        linear-gradient(180deg, #17243a, #111c2f);
-    box-shadow: 5px 5px 0 -1px #1d2a42, 5px 5px 0 1px #040912, 10px 10px 0 -1px #16223a, 10px 10px 0 1px #040912, 0 14px 24px rgb(0 0 0 / 45%);
-}
-/* binder rings down the spine */
-.helpDoc .helpTopicGroup::after {
-    content: "";
-    position: absolute;
-    left: 12px; top: 22px; bottom: 22px; width: 22px;
-    background: radial-gradient(circle at 11px 11px, #040912 0 5px, #c9d4e4 5.5px 8px, #5a6a84 8.5px 10px, transparent 10.5px) 0 0 / 22px 92px repeat-y;
-    pointer-events: none;
-}
-/* huge chapter numeral printed on the page */
-.helpDoc .helpTopicGroup::before {
-    content: counter(gfChapter);
-    position: absolute;
-    right: 22px; top: -8px;
-    font: 400 150px/1 var(--ca-font-display);
-    color: rgb(255 210 92 / 9%);
-    -webkit-text-stroke: 2px rgb(255 210 92 / 16%);
-    pointer-events: none;
-}
-.helpDoc .helpTopicGroup .helpGroupHeader { margin-top: 20px !important; }
 /* page number in the corner */
-.helpDoc .helpTopicGroup > :last-child { position: relative; z-index: 1; }
 .leaderboardTopRow { align-items: start !important; }
-.helpDoc .helpTopicGroup .rankTierGrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)) !important; gap: var(--ca-space-2) !important; }
 
 /* ======================= Round 9 (run 2, round 3) ======================= */
 /* ---- A. Shop items are boxed products: material frame by rarity, a
@@ -1458,64 +1098,6 @@
 }
 .shopGrid { padding-top: 14px; }
 
-/* ---- History: bars stay inside the bezel; the side column is a placard - */
-.historyTrajectory .historyClimb { padding-bottom: 30px !important; overflow: hidden; }
-.historyTrajectory .historyClimbPillar { height: calc(var(--climb) - 78px) !important; }
-.historyTrajectory .historyClimbLabel {
-    position: absolute;
-    bottom: -24px;
-    margin: 0 !important;
-}
-.historyTrajectory .historyClimbStep { position: relative; }
-.historyTrajectory .historyTrajectoryCopy {
-    align-self: center;
-    padding: 14px 18px 16px;
-    border: 3px solid #040912;
-    border-radius: 8px;
-    background:
-        radial-gradient(circle at 8px 8px, #c9d4e4 1.5px, transparent 2.5px),
-        radial-gradient(circle at calc(100% - 8px) 8px, #c9d4e4 1.5px, transparent 2.5px),
-        radial-gradient(circle at 8px calc(100% - 8px), #c9d4e4 1.5px, transparent 2.5px),
-        radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #c9d4e4 1.5px, transparent 2.5px),
-        linear-gradient(180deg, #2c3c58, #18243a);
-    box-shadow: inset 0 0 0 2px #a8792a, inset 0 3px 0 rgb(255 255 255 / 14%), 0 4px 0 #040912;
-}
-.historyTrajectory .historyTrajectoryCopy h2 { font-family: var(--ca-font-display); color: #fff; text-shadow: 0 2px 0 #040912; }
-.historyTrajectory .historyTrajectoryDelta {
-    display: inline-flex;
-    margin-top: 6px;
-    padding: 4px 10px;
-    border: 2px solid #040912;
-    border-radius: 4px;
-    background: #020509;
-    font-family: var(--ca-font-display);
-    font-size: 22px;
-    text-shadow: 0 0 8px currentColor;
-}
-/* filter chips become mode-coloured tokens */
-.historyTrajectoryLegend.isFilter button {
-    --tok: 79 184 255;
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 5px 12px 5px 6px !important;
-    border: 2px solid #040912 !important;
-    border-radius: 999px !important;
-    color: #c9d4e4 !important;
-    background: linear-gradient(180deg, #23324c, #141f33) !important;
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 12%), 0 3px 0 #040912 !important;
-    font-family: var(--ca-font-display);
-}
-.historyTrajectoryLegend.isFilter button[data-mode="practice"] { --tok: 62 229 154; }
-.historyTrajectoryLegend.isFilter button[data-mode="ranked"] { --tok: 255 201 74; }
-.historyTrajectoryLegend.isFilter button i {
-    width: 18px; height: 18px; border: 2px solid #040912 !important; border-radius: 50% !important; transform: none !important;
-    background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 70%), rgb(var(--tok)) 45%, rgb(var(--tok) / 60%)) !important;
-}
-.historyTrajectoryLegend.isFilter button.isActive {
-    color: #040912 !important;
-    background: linear-gradient(180deg, rgb(var(--tok)), rgb(var(--tok) / 70%)) !important;
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 45%), 0 3px 0 #040912, 0 0 14px rgb(var(--tok) / 45%) !important;
-}
-
 /* ---- C. Login: the stadium behind, the form as a competitor pass ------- */
 .authStadium {
     position: fixed;
@@ -1575,39 +1157,6 @@
     transform: rotate(-14deg);
     opacity: 0.9;
 }
-
-/* ---- B. Help: manual pages are printed paper; art panels are dark plates  */
-.helpDoc .helpTopicGroup {
-    color: #2a1c0e;
-    background:
-        repeating-linear-gradient(180deg, transparent 0 31px, rgb(120 80 30 / 13%) 31px 32px),
-        linear-gradient(90deg, #1a2234 0 44px, #040912 44px 46px, rgb(120 80 30 / 25%) 46px 52px, transparent 52px),
-        radial-gradient(ellipse at 30% 20%, #fbf2da, #efdfb8 70%, #e2cc9a) !important;
-    box-shadow: 5px 5px 0 -1px #d9c493, 5px 5px 0 1px #040912, 10px 10px 0 -1px #c9b27c, 10px 10px 0 1px #040912, 0 14px 24px rgb(0 0 0 / 45%) !important;
-}
-.helpDoc .helpTopicGroup::before { color: rgb(150 90 20 / 14%) !important; -webkit-text-stroke: 2px rgb(110 60 10 / 22%) !important; }
-.helpDoc .helpTopicGroup .helpGroupTitle { color: #2a1c0e !important; text-shadow: none !important; }
-.helpDoc .helpTopicGroup .helpGroupHeader::after { background: linear-gradient(90deg, #7a4a12, rgb(122 74 18 / 0)) !important; }
-.helpDoc .helpTopicGroup .helpSubhead { color: #8a4a10 !important; font-family: var(--ca-font-display); font-weight: 400; }
-/* text-heavy power cards are printed straight onto the page */
-.helpDoc .helpTopicGroup .helpPowerupCard {
-    border: 2px solid #2a1c0e !important;
-    border-radius: 6px !important;
-    background: rgb(255 250 235 / 55%) !important;
-    box-shadow: 3px 3px 0 rgb(42 28 14 / 22%) !important;
-}
-.helpDoc .helpTopicGroup .helpPowerupCard,
-.helpDoc .helpTopicGroup .helpPowerupCard :is(h3, h4, p, strong, span, b, small):not(.helpPowerupEmblem *) { color: #2a1c0e !important; text-shadow: none !important; }
-.helpDoc .helpTopicGroup .helpPowerupCard .helpPowerupMeta { color: #9a4a08 !important; font-weight: 800; }
-.helpDoc .helpTopicGroup .helpPowerupEmblem { box-shadow: 0 0 0 2px #2a1c0e !important; }
-.helpDoc .helpTopicGroup .rankTierCard {
-    border: 2px solid #040912 !important;
-    background: linear-gradient(180deg, #1d2c46, #101a2c) !important;
-    box-shadow: 3px 3px 0 rgb(42 28 14 / 30%) !important;
-    opacity: 1 !important;
-}
-.helpDoc .helpTopicGroup .rankTierCard :is(p, span) { color: #e8eef8 !important; }
-.helpDoc .helpTopicGroup .rankTierCard .rankTierLabel { color: #ffd25c !important; }
 
 /* ======================= Round 10 (run 2, round 4) ====================== */
 /* ---- A. Settings: an arena control console ----------------------------- */
@@ -1789,48 +1338,12 @@
 }
 .shopGrid .shopItemCard::after { box-shadow: 0 4px 0 #040912, 0 -2px 10px rgb(0 0 0 / 60%) !important; }
 
-/* ---- E. History: highlights are engraved brass plaques ----------------- */
-.historyHighlightCard {
-    border: 3px solid #040912 !important;
-    border-radius: 6px !important;
-    background:
-        repeating-linear-gradient(90deg, rgb(255 255 255 / 0%) 0 3px, rgb(255 255 255 / 6%) 3px 4px),
-        linear-gradient(180deg, #e9c46a 0%, #c99a3a 45%, #a8792a 100%) !important;
-    box-shadow: inset 0 0 0 3px #7a5418, inset 0 0 0 5px rgb(255 240 190 / 55%), inset 0 -6px 10px rgb(0 0 0 / 25%), 0 5px 0 #040912 !important;
-}
-.historyHighlightCard * { color: #2a1600 !important; text-shadow: 0 1px 0 rgb(255 240 200 / 55%) !important; -webkit-text-fill-color: #2a1600 !important; background-clip: border-box !important; }
-.historyHighlightCard .historyHighlightStat {
-    border: 2px solid #5a3c12 !important;
-    background: rgb(90 60 18 / 18%) !important;
-    box-shadow: inset 0 2px 3px rgb(0 0 0 / 25%) !important;
-}
-.historyPage .secondaryButton, .historyLoadMore, button.historyLoadOlder {
-    font-family: var(--ca-font-display);
-}
-
-/* ---- F. Help: the field-guide index is the manual's contents page ------ */
-.helpDoc .helpMissionMap {
-    border-image: none !important;
-    border: 2px solid #040912 !important;
-    border-radius: 4px 12px 12px 4px !important;
-    background:
-        repeating-linear-gradient(180deg, transparent 0 31px, rgb(120 80 30 / 13%) 31px 32px),
-        radial-gradient(ellipse at 30% 20%, #fbf2da, #efdfb8 70%, #e2cc9a) !important;
-    box-shadow: 5px 5px 0 -1px #d9c493, 5px 5px 0 1px #040912, 0 12px 20px rgb(0 0 0 / 40%) !important;
-}
-.helpDoc .helpMissionMap :is(h2, h3, p, span):not(.helpMissionCard *) { color: #2a1c0e !important; text-shadow: none !important; }
-.helpDoc .helpMissionMap .helpMissionMapHeader h2::before { content: "Contents · "; color: #8a4a10; }
-/* dark art plates are mounted on the page with a cream border and a shadow */
-.helpDoc .helpTopicGroup :is(.helpRoundPanel, .helpRuleCard, .helpModeCard, .rankTierCard) {
-    box-shadow: 0 0 0 3px #fbf2da, 0 0 0 5px #2a1c0e, 6px 7px 0 4px rgb(42 28 14 / 28%) !important;
-}
 .feedbackSettingsSheet .feedbackToggleSetting { padding: 6px 10px !important; }
 .feedbackSettingsSheet .feedbackRangeSetting { padding: 6px 10px 14px !important; }
 .feedbackSettingsSheet .feedbackSettingsSection { gap: 8px !important; }
 .feedbackSettingsSheet .feedbackSettingsSection:first-of-type .uiAction { min-height: 84px; }
 .feedbackSettingsSheet .feedbackToggleControl > span { height: 36px !important; }
 .feedbackSettingsSheet .feedbackToggleControl > span::after { height: 28px !important; }
-.historyHighlightCard *:not(.historyHighlightStat) { background: none !important; filter: none !important; }
 
 /* ======================= Round 11 (run 2, round 5) ====================== */
 :root {
@@ -1851,97 +1364,6 @@
 @media (max-width: 560px) {
     .authPanel.authPass .authPassSeal { display: none; }
 }
-
-/* ---- D. History: plaques with a bevel and an emblem; trend is a plot ---- */
-.historyHighlightCard {
-    position: relative;
-    padding-left: 104px !important;
-    background:
-        var(--gf-brushed),
-        linear-gradient(180deg, #f3d382 0%, #d9a843 40%, #b07f2c 75%, #8a5e1c 100%) !important;
-    background-size: 600px 200px, auto !important;
-    box-shadow:
-        inset 3px 3px 0 rgb(255 245 205 / 85%),
-        inset -3px -3px 0 rgb(80 50 10 / 75%),
-        inset 0 0 0 6px #9a6a22,
-        inset 0 0 0 8px #5a3a0e,
-        inset 0 0 0 9px rgb(255 235 180 / 60%),
-        0 6px 0 #040912 !important;
-}
-.historyHighlightCard::before {
-    content: "★";
-    position: absolute; left: 22px; top: 50%; translate: 0 -50%;
-    width: 64px; height: 64px;
-    display: grid; place-items: center;
-    border: 3px solid #5a3a0e;
-    border-radius: 50%;
-    background: radial-gradient(circle at 40% 30%, #fff1c0, #e2b04a 55%, #9a6a22);
-    box-shadow: inset 0 3px 0 rgb(255 255 255 / 60%), inset 0 -4px 0 rgb(80 50 10 / 50%), 0 3px 0 #5a3a0e;
-    color: #6a440e;
-    font-size: 34px;
-    line-height: 1;
-    text-shadow: 0 1px 0 rgb(255 245 205 / 80%), 0 -1px 0 rgb(60 35 5 / 60%);
-}
-.historyHighlightCard + .historyHighlightCard::before,
-.historyHighlightCard:nth-child(2)::before { content: "▲"; font-size: 28px; }
-.historyHighlightCard * {
-    color: #3a2306 !important;
-    -webkit-text-fill-color: #3a2306 !important;
-    text-shadow: 0 1px 0 rgb(255 245 205 / 85%), 0 -1px 0 rgb(60 35 5 / 55%) !important;
-}
-
-.historyTrajectory .historyClimb {
-    height: 250px !important;
-    padding: 70px 26px 30px !important;
-    gap: 0 !important;
-    background:
-        linear-gradient(180deg, transparent calc(100% - 32px), #3a5a86 calc(100% - 32px) calc(100% - 30px), transparent calc(100% - 30px)),
-        repeating-linear-gradient(180deg, transparent 0 29px, rgb(120 170 230 / 16%) 29px 30px),
-        repeating-linear-gradient(90deg, transparent 0 59px, rgb(120 170 230 / 8%) 59px 60px),
-        linear-gradient(180deg, #03070d, #08111d) !important;
-}
-.historyTrajectory .historyClimbLine {
-    position: absolute;
-    top: 70px; bottom: 30px; left: 26px; right: 26px;
-    list-style: none;
-    pointer-events: none;
-}
-.historyTrajectory .historyClimbLine svg { width: 100%; height: 100%; overflow: visible; display: block; }
-.historyTrajectory .historyClimbLine polyline {
-    fill: none;
-    stroke: var(--line-tone, #ffc94a);
-    stroke-width: 3;
-    stroke-linejoin: round;
-    vector-effect: non-scaling-stroke;
-    filter: drop-shadow(0 0 4px rgb(255 200 80 / 70%));
-}
-.historyTrajectory .historyClimbLine polygon { fill: var(--line-tone, #ffc94a); opacity: 0.14; }
-.historyTrajectory .historyClimbStep { position: relative; }
-.historyTrajectory .historyClimbStep::before {
-    content: "";
-    position: absolute; left: 50%; bottom: 0;
-    height: var(--climb);
-    border-left: 2px dashed color-mix(in srgb, var(--tone) 40%, transparent);
-}
-.historyTrajectory .historyClimbPillar {
-    position: absolute !important;
-    left: 50%; bottom: var(--climb);
-    width: 16px !important; height: 16px !important;
-    translate: -50% 50%;
-    border: 3px solid #040912 !important;
-    border-radius: 50% !important;
-    background: var(--tone) !important;
-    opacity: 1 !important;
-    box-shadow: 0 0 0 2px var(--tone), 0 0 12px var(--tone) !important;
-    filter: none !important;
-    z-index: 2;
-}
-.historyTrajectory .historyClimbMedal {
-    position: absolute !important;
-    left: 50%; bottom: calc(var(--climb) + 16px);
-    translate: -50% 0;
-    z-index: 2;
-}
 /* fit: the readout and cartridge tray stay above the fold */
 .armorySwapReport { padding: 12px 14px 6px !important; }
 .armorySwapReport .armorySwapReportRow { padding-block: 3px !important; min-height: 0 !important; }
@@ -1949,8 +1371,6 @@
 .armoryPartsGallery .armoryPartsShelf .armoryPartCard { padding-top: 6px !important; padding-bottom: 18px !important; min-height: 0 !important; gap: 4px !important; }
 .armoryPartsShelf .armoryPartCard::after { bottom: 3px; height: 9px; }
 .authPanel.authPass .authPassSeal { left: calc(50% + 26px) !important; }
-.historyHighlightCard{ background-size: 1500px 200px, auto !important; }
-.historyTrajectory .historyClimbStep .historyClimbPillar { width: 16px !important; height: 16px !important; }
 .armoryPartsGallery { row-gap: 10px !important; gap: 10px !important; }
 .armoryPartsGallery > .armoryPartsShelf { margin-top: 0 !important; }
 
@@ -1958,75 +1378,6 @@
 :root {
     /* illustrated planks: two staggered rows, butt joints, a few grain strokes and a knot */
     --gf-planks: url('/art/textures/planks.svg');
-}
-
-/* ---- D. History: placard, filters and score axis live in the chart bezel */
-.historyTrajectory {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto !important;
-    position: relative;
-}
-.historyTrajectory > * { grid-area: 1 / 1 !important; }
-.historyTrajectory .historyClimb {
-    height: 348px !important;
-    padding: 142px 34px 30px 84px !important;
-    margin: 6px 4px 12px !important;
-    background:
-        linear-gradient(180deg, transparent calc(100% - 32px), #3a5a86 calc(100% - 32px) calc(100% - 30px), transparent calc(100% - 30px)),
-        linear-gradient(90deg, transparent 0 74px, rgb(120 170 230 / 30%) 74px 76px, transparent 76px),
-        linear-gradient(180deg, #0d1828 0 96px, #2c3c58 96px 98px, #040912 98px 100px, transparent 100px),
-        repeating-linear-gradient(90deg, transparent 0 59px, rgb(120 170 230 / 7%) 59px 60px),
-        linear-gradient(180deg, #03070d, #08111d) !important;
-}
-.historyTrajectory .historyClimb::before,
-.historyTrajectory .historyClimb::after { display: none !important; }
-.historyTrajectory .historyClimbLine { top: 142px !important; bottom: 30px !important; left: 84px !important; right: 34px !important; }
-.historyTrajectory .historyClimbAxis {
-    position: absolute;
-    top: 142px; bottom: 30px; left: 0; right: 34px;
-    list-style: none;
-    pointer-events: none;
-}
-.historyTrajectory .historyClimbAxis span {
-    position: absolute;
-    left: 0; width: 66px;
-    bottom: var(--axis);
-    translate: 0 50%;
-    text-align: right;
-    color: #8fb0d8;
-    font: 400 13px var(--ca-font-display);
-}
-.historyTrajectory .historyClimbAxis span::after {
-    content: "";
-    position: absolute; top: 50%; left: 76px;
-    width: 2000px;
-    border-top: 1px dashed rgb(120 170 230 / 28%);
-}
-.historyTrajectory .historyTrajectoryCopy {
-    align-self: start; justify-self: start;
-    z-index: 3;
-    display: flex !important; align-items: center; gap: 14px;
-    margin: 30px 0 0 26px !important;
-    padding: 8px 14px 8px 16px !important;
-}
-.historyTrajectory .historyTrajectoryCopy .commandHeaderEyebrow { display: none !important; }
-.historyTrajectory .historyTrajectoryCopy h2 { margin: 0 !important; font-size: 22px !important; white-space: nowrap; }
-.historyTrajectory .historyTrajectoryDelta { margin: 0 !important; }
-.historyTrajectory .historyTrajectoryLegend {
-    align-self: start; justify-self: end;
-    z-index: 3;
-    margin: 30px 30px 0 0 !important;
-    padding: 5px !important;
-    border: 2px solid #040912;
-    border-radius: 999px;
-    background: #040912;
-    box-shadow: inset 0 2px 5px rgb(0 0 0 / 70%), 0 1px 0 rgb(255 255 255 / 12%);
-}
-/* quieter plaques: no grain behind the small engraved text */
-.historyHighlightCard {
-    background: linear-gradient(180deg, #f3d382 0%, #e2b252 35%, #c38f36 70%, #9a6a22 100%) !important;
-    background-size: auto !important;
 }
 
 /* The rig shares the target's centre and scales with its face. */
@@ -2481,45 +1832,6 @@
 @media (max-width: 1000px) { .rankCeremony .rankCeremonyCannon { display: none; } }
 @media (max-width: 600px) { .rankCeremony .rankCeremonyPrevious { left: -30px; } .rankCeremony .rankCeremonyPrevious img { width: 48px; height: 48px; } .rankCeremony .gameOverPromotionTitle { font-size: clamp(27px, 7vw, 40px); } }
 /* Field Guide quick answers */
-#faq .helpBlock { border: 0 !important; border-image: none !important; background: none !important; box-shadow: none !important; padding: 0 !important; }
-#faq .faqList { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; counter-reset: faq; }
-#faq .faqItem {
-  position: relative;
-  counter-increment: faq;
-  margin: 0 !important;
-  padding: 16px 14px 16px 54px !important;
-}
-#faq .faqItem::before {
-  content: "Q" counter(faq);
-  position: absolute;
-  left: 12px;
-  top: 16px;
-  color: var(--cs-accent);
-  font: 18px/1.2 var(--cs-marker);
-  transform: rotate(-6deg);
-}
-#faq .faqQuestion { margin: 0 !important; color: var(--cs-ivory); font: 19px/1.2 var(--cs-bold); }
-#faq .faqAnswer { margin: 0 !important; color: var(--cs-muted); font-size: 14px; line-height: 1.5; }
-@media (max-width: 720px) { #faq .faqList { grid-template-columns: 1fr; } }
-
-/* Round 17: History load-more as a brass plate; recent averages as an LED strip */
-.historyPagination { display: flex; justify-content: center; }
-.historyPagination > .secondaryButton {
-  min-width: 320px; padding: 12px 28px !important; border: 2px solid #3b2a14 !important; border-radius: 6px !important;
-  color: #2a1600 !important; font-family: var(--ca-font-display); letter-spacing: .04em; text-transform: uppercase;
-  background:
-    radial-gradient(circle at 12px 50%, #fff8dc 0 1.5px, #8a5c16 2px 3px, transparent 3.5px),
-    radial-gradient(circle at calc(100% - 12px) 50%, #fff8dc 0 1.5px, #8a5c16 2px 3px, transparent 3.5px),
-    linear-gradient(180deg, #f6d27a, #d9a441 55%, #a8792a) !important;
-  box-shadow: inset 0 2px 0 rgb(255 255 255 / 45%), 0 4px 0 #3b2a14 !important;
-}
-.historyTrendStrip {
-  border: 2px solid #050912 !important; border-radius: 6px !important;
-  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 3%) 0 2px, transparent 2px 4px), linear-gradient(180deg, #050b14, #0a1424) !important;
-  box-shadow: inset 0 3px 8px #000, 0 1px 0 #53647a !important;
-}
-.historyTrendStrip strong, .historyTrendStrip b { color: #ffcf55 !important; text-shadow: 0 0 6px rgb(255 190 70 / 55%); font-family: var(--ca-font-display); }
-.historyTrendStrip .historyTrendStatValue { color: #ffcf55 !important; text-shadow: 0 0 6px rgb(255 190 70 / 55%); font-family: var(--ca-font-display); }
 
 /* Round 17: Armory riveted steel bezels on the stat cells and swap report (content and layout unchanged) */
 
@@ -2537,7 +1849,6 @@
 .feedbackSettingsSheet .feedbackRangeSetting input[type='range']::-webkit-slider-thumb { border: 2px solid #101721 !important; border-radius: 5px !important; box-shadow: inset 0 2px #fff9, 0 3px 3px #000b !important; }
 .feedbackSettingsSheet .feedbackSettingsActions .uiAction:not([type='submit']) { border: 2px solid #101722 !important; border-radius: 5px !important; color: #e6edf5 !important; background: linear-gradient(#68778a, #354255 55%, #263142) !important; box-shadow: inset 0 2px #ffffff55, 0 4px 0 #0b111b !important; font-family: var(--ca-font-display); }
 .feedbackSettingsSheet .feedbackSettingsStatus { border-top: 1px solid #68788a; padding-top: 8px; font-family: var(--ca-font-display); letter-spacing: .04em; }
-.historyTrajectory .historyClimb { height: 300px !important; }
 
 /* Round 19: Unlock wall module bays */
 .unlockWallRebuild .armoryUnlockWallItem { padding: 12px 3px 6px !important; gap: 3px !important; }
@@ -2555,28 +1866,6 @@
 .unlockWallRebuild .armoryUnlockWallItem.tone-utility { --wall-glow: #8be8b080; }
 .unlockWallRebuild .armoryUnlockWallItem.tone-power { --wall-glow: #ffd36b80; }
 
-/* Round 19: History scoreboard (trajectory and highlights share one row above the log) */
-@media (min-width: 1100px) {
-  .historyContent {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-    column-gap: 16px; row-gap: 18px !important;
-    align-items: stretch;
-  }
-  .historyContent > * { grid-column: 1 / -1; min-width: 0; }
-  .historyContent > .historyTrajectory { grid-column: 1; grid-row: 1; margin: 0 !important; }
-  .historyContent > .historyHighlightsSection { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: auto 1fr; gap: 8px; }
-  .historyContent > .historyHighlightsSection .historyHighlightsGrid { grid-template-columns: 1fr !important; gap: 10px !important; }
-  .historyContent > .historyHighlightsSection .historyHighlightCard { padding-block: 10px !important; }
-  .historyContent .historyTrajectoryLegend button { padding-inline: 8px !important; }
-}
-@media (min-width: 1100px) {
-  .historyContent { row-gap: 10px !important; }
-  .historyContent .historyTrajectoryCopy h2 { font-size: 16px !important; }
-  .historyContent .historyTrajectoryDelta { font-size: 15px !important; padding-inline: 8px !important; }
-  .historyContent .historyTrajectoryLegend { gap: 4px !important; }
-  .historyContent .historyTrajectoryLegend button { font-size: 10px !important; padding-inline: 6px !important; }
-}
 /* Round 20: Armory telemetry instruments */
 .armoryWorkspace > .armoryInstruments { padding: 8px 5px !important; gap: 4px !important; }
 .armoryWorkspace > .armoryInstruments .armoryInstrument + .armoryInstrument::after { display: none !important; }
@@ -2776,49 +2065,6 @@
 
 /* Round 24: Results - one CLEAN RUN medal citation (duplicate clean badges removed) */
 
-/* Round 24: Help field-guide spreads */
-.helpDoc .helpTopicGroup :is(.helpRoundStrip, .helpRuleCards, .helpPowerupCards) {
-  counter-reset: guide-step;
-  gap: 0;
-  padding: 18px;
-  border: 2px solid #583c20;
-  border-radius: 3px;
-  background: repeating-linear-gradient(0deg, transparent 0 30px, #9a78421c 31px 32px), linear-gradient(105deg, #efdfb8, #fff3d4 48%, #e8d3a5);
-  box-shadow: 4px 5px 0 #a98554, 5px 6px 0 #382515;
-}
-.helpDoc .helpTopicGroup :is(.helpRoundPanel, .helpRuleCard, .helpPowerupCard) {
-  counter-increment: guide-step;
-  position: relative;
-  min-width: 0;
-  padding: 42px 16px 16px;
-  border: 0 !important;
-  border-right: 1px dashed #a98c60 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  rotate: none !important;
-}
-.helpDoc .helpTopicGroup :is(.helpRoundPanel, .helpRuleCard, .helpPowerupCard):last-child { border-right: 0 !important; }
-.helpDoc .helpTopicGroup :is(.helpRoundPanel, .helpRuleCard, .helpPowerupCard)::before {
-  content: counter(guide-step, decimal-leading-zero);
-  position: absolute; top: 4px; left: 16px;
-  color: #945021; font: 800 15px var(--ca-font-display); letter-spacing: .1em;
-  border-bottom: 2px solid #b77a3f;
-}
-.helpDoc .helpTopicGroup .helpRoundPanel::after { display: none; }
-.helpDoc .helpTopicGroup :is(.helpRoundArt, .helpRuleArt) {
-  height: 120px; margin: 0 0 8px; padding: 0;
-  background: transparent !important; border: 0 !important; box-shadow: none !important;
-}
-.helpDoc .helpTopicGroup :is(.helpRoundPanel, .helpRuleCard, .helpPowerupCard) :is(h3, p, span):not(.helpPowerupEmblem *) { color: #382514 !important; text-shadow: none !important; }
-.helpDoc .helpTopicGroup .helpRoundPanel h3 { margin: 8px 0 4px; }
-.helpDoc .helpTopicGroup .helpRoundPanel p { margin: 0; }
-.helpDoc .helpTopicGroup .helpRoundNumber { display: none; }
-.helpDoc .helpTopicGroup .helpPowerupCard { align-items: center; }
-@media (max-width: 700px) {
-  .helpDoc .helpTopicGroup :is(.helpRoundPanel, .helpRuleCard, .helpPowerupCard) { border-right: 0 !important; border-bottom: 1px dashed #a98c60 !important; }
-  .helpDoc .helpTopicGroup :is(.helpRoundPanel, .helpRuleCard, .helpPowerupCard):last-child { border-bottom: 0 !important; }
-}
 
 /* Round 24: Settings - volume faders as integrated hardware tracks (no surrounding cards) */
 .feedbackSettingsSheet .feedbackRangeSetting { padding: 10px 2px 22px !important; border: 0 !important; border-bottom: 1px solid #536074 !important; border-radius: 0 !important; box-shadow: none !important;
@@ -2985,17 +2231,6 @@
 .mobileMoreSheet.mobileMorePlaqueBoard .mobileMoreTile-help .mobileMoreCategory { color: #b8d4ff; }
 .mobileMoreSheet.mobileMorePlaqueBoard .mobileMoreTile-help::before { left: 50%; top: 6px; transform: translateX(-50%); }
 .mobileMoreSheet.mobileMorePlaqueBoard .mobileMoreTile-help::after { display: none; }
-
-/* Round 29: History single match-record instrument face */
-.historyTrajectory .historyClimb {
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  margin: 0 !important;
-  height: 300px !important;
-  background: repeating-linear-gradient(90deg, transparent 0 59px, rgb(120 170 230 / 7%) 59px 60px), linear-gradient(180deg, #0d1828, #08111d) !important;
-}
-.historyTrajectory .historyClimb { height: 100% !important; box-sizing: border-box; }
 /* Round 30: Rank-up - the previous rank is a real lower step of the staircase */
 @media (min-width: 601px) {
   .rankCeremony .rankCeremonyPrevious { left: -128px; bottom: -2px; gap: 6px; font-size: 12px; }
@@ -3092,16 +2327,6 @@
 @media (max-width: 720px) {
   .authPanel.authPass { grid-template-rows: auto; }
 }
-.helpDoc.card { padding: 32px !important; }
-.helpDoc > .commandHeader { margin: 0 0 16px !important; }
-.helpDoc > .helpTopicGroup { margin-top: 32px !important; padding: 8px 32px 32px 64px !important; }
-.helpTopicGroup > * { margin-bottom: 0 !important; }
-.helpTopicGroup > * + * { margin-top: 24px !important; }
-.helpTopicGroup > .helpGroupHeader + * { margin-top: 0 !important; }
-.helpTopicGroup > .helpSubhead + * { margin-top: 0 !important; }
-.helpTopicGroup > .helpGroupHeader { margin: 24px 0 16px !important; }
-.helpTopicGroup > .helpSubhead { margin: 24px 0 8px !important; }
-.helpDoc .helpTopicGroup > .helpGroupHeader { margin: 24px 0 16px !important; }
 /* Round 39: Shop on the 8px rhythm */
 .shopCard { width: min(1140px, 100%); }
 .shopInventoryDeck { gap: 32px; }
@@ -3120,24 +2345,6 @@
 .leaderboardPodiumDeck { gap: 16px; }
 .leaderboardPodium .podiumFigure { justify-items: center; text-align: center; padding-inline: 8px; gap: 4px; }
 .leaderboardTopRow { gap: 16px; }
-/* Round 40: History on the 8px rhythm */
-.historyContent { row-gap: 32px !important; column-gap: 16px !important; }
-.historyHighlightsSection, .historyLogSection { gap: 16px !important; }
-.historyHighlightsGrid, .historyContent > .historyHighlightsSection .historyHighlightsGrid { gap: 16px !important; }
-.historyContent .historyHighlightCard { padding: 16px 16px 16px 104px !important; }
-.historyHighlightCard > * { margin: 0 !important; }
-.historyHighlightCard > * + * { margin-top: 8px !important; }
-.historyHighlightCard > .historyHighlightStats { margin-top: 16px !important; gap: 8px; }
-.historyRoundDeck { gap: 16px !important; }
-.historyPagination { margin-top: 16px; }
-.historyTrendStrip { padding: 16px; gap: 16px; }
-.historyTrajectory { padding: 16px !important; gap: 8px 24px; }
-.historyContent > .historyHighlightsSection .historyHighlightCard { padding-block: 16px !important; }
-
-/* Round 43: History - trajectory points spread across the whole plot */
-.historyTrajectory .historyClimb { padding-right: 0 !important; }
-.historyTrajectory .historyClimbLine { right: 0 !important; }
-.historyTrajectory .historyClimbAxis { right: 0; }
 
 /* Round 44: Settings - save status inline in the footer row, one 48px button height */
 .feedbackSettingsSheet .feedbackSettingsActions > .feedbackSettingsStatus { border-top: 0 !important; padding: 0 !important; margin: 0 0 0 8px !important; align-self: center; white-space: nowrap; }
@@ -3150,11 +2357,6 @@
 /* Round 45: Shop hero - title and loadout list as one group */
 .shopCommandSurface .shopCommandDetails { gap: 16px; align-content: center; }
 .shopItemCard.shopItemCard-selected:not(:hover) { transform: none; }
-
-/* Round 45: Help - power key titles share a top line in each row */
-.helpDoc .helpPowerupCards .helpPowerupCard { align-items: flex-start !important; }
-.helpDoc .helpPowerupCards .helpPowerupCard > .helpPowerupEmblem { margin-top: 0 !important; align-self: flex-start !important; }
-.faqList .faqItem { align-content: start; row-gap: 8px; }
 
 /* Round 46: Spec sheet - Performance profile as a bare section like the others */
 .armorySpecSheet .armorySpecSheetPanel.armorySpecProfile { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
@@ -3216,12 +2418,6 @@
 }
 
 /* Round 50: Results - the unlocked part sits in the socket of an illustrated workshop rig (generated image) */
-
-/* Round 50: Help - power keys shown as larger illustrated pictures (generated art) */
-.helpDoc .helpPowerupCards .helpPowerupCard > .helpPowerupEmblem:has(.helpPowerupArt) { width: 66px !important; height: 66px !important; flex: none; border: 0 !important; background: none !important; box-shadow: none !important; }
-.helpPowerupEmblem .helpPowerupArt { width: 66px; height: 66px; display: block; filter: drop-shadow(0 3px 2px rgb(40 22 4 / 35%)); }
-.helpPowerupMeta .helpPowerupMetaLevel { white-space: nowrap; }
-.helpDoc .helpPowerupCards .helpPowerupCard:has(.helpPowerupArt) { gap: 10px !important; }
 
 /* Art pass: Play lobby stand is a generated image; its brass clamps hold the ring at mid-height */
 @media (min-width: 901px) {
@@ -3295,10 +2491,6 @@
 .ladderPlate .leaderboardEntryHoverWrap:is(:hover, :focus-within) .leaderboardEntryHoverCard .ladderPlayerHoverCard .profileHoverAvatar { overflow: hidden !important; place-items: end center !important; }
 .ladderPlate .leaderboardEntryHoverWrap:is(:hover, :focus-within) .leaderboardEntryHoverCard .ladderPlayerHoverCard .profileHoverAvatar::before { width: 150px !important; height: 150px !important; bottom: 14px !important; }
 .ladderPlate .leaderboardEntryHoverWrap:is(:hover, :focus-within) .leaderboardEntryHoverCard .ladderPlayerHoverCard .profileHoverAvatar > .playerPortrait { width: 160px !important; height: 160px !important; margin-bottom: -6px !important; }
-/* History highlights: no medal beside numbers that already say it */
-.historyHighlightCard::before, .historyHighlightCard + .historyHighlightCard::before, .historyHighlightCard:nth-child(2)::before { content: none !important; }
-/* History highlights: medal column removed, so no reserved left padding */
-.historyContent > .historyHighlightsSection .historyHighlightCard { padding-left: 26px !important; }
 /* Shop: card colour already says the rarity, so its label row goes (kept for screen readers); tighter rows */
 .shopGrid .shopItemCard .shopItemHeader { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip-path: inset(50%) !important; }
 .shopGrid { row-gap: 30px !important; }
@@ -3314,7 +2506,6 @@
 }
 /* Touch screens: small controls get a comfortable tap height. */
 @media (pointer: coarse) {
-    .helpArmoryLink,
     .armoryCart .armoryCartCompare,
     .armoryMachineHeader .armoryMachineNameButton,
     .armoryUnlockWallTab  { min-height: 36px; }
@@ -3441,16 +2632,6 @@
         gap: 4px;
     }
 }
-
-/* Supporting details use crisp ink; headings keep their engraved finish. */
-.historyHighlightCard :is(.historyHighlightMeta, .historyHighlightStat) {
-    color: #160d02 !important;
-    -webkit-text-fill-color: #160d02 !important;
-    text-shadow: none !important;
-    font-size: 12px;
-}
-.historyHighlightCard .historyHighlightMeta { font-size: 13px; }
-.historyHighlightCard .historyHighlightStat { background: rgb(90 60 18 / 8%) !important; }
 /* Keep legacy player names readable within their identity surfaces. */
 .shellIdentityPopover.shellIdentityPass .shellPassName,
 .profileHoverIdentityName,

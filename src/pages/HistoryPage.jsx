@@ -19,7 +19,10 @@ import { fetchHistoryPage } from "../services/clickAwayHttpApiClient.js"
 import { formatPercent } from "../utils/gameMath.js"
 import { normalizeHistoryEntry, formatPlayedAtLabel } from "../utils/historyUtils.js"
 import { getModeLabelFromHistoryEntry, isRankedModeEntry } from "../utils/gameModeLabelsAndRankedFilters.js"
-import "../styles/supporting/supporting-pages.css"
+import { AccuracyDial, ScoreBurst, StreakChain } from "../features/history/HistoryStageArt.jsx"
+import { usePointerDepth } from "../hooks/usePointerDepth.js"
+import "../styles/stage-page.css"
+import "../features/history/history-stage.css"
 
 function formatRankDelta(rankDelta = 0) {
   const normalizedDelta = Number.isFinite(Number(rankDelta)) ? Number(rankDelta) : 0
@@ -88,7 +91,7 @@ function getRoundMarkers(round = {}, historySnapshot = {}) {
   return markers.slice(0, 1)
 }
 
-function HistoryTrajectory({ rounds, selectedRound, onSelect }) {
+function HistoryTrajectory({ rounds, selectedRound, onSelect, playerName, pilotPortrait }) {
   // Keep the selected run in the eight-round window, even deep in the archive.
   const index = rounds.indexOf(selectedRound)
   const start = Math.floor(Math.max(0, index) / 8) * 8
@@ -100,7 +103,7 @@ function HistoryTrajectory({ rounds, selectedRound, onSelect }) {
   const change = scores.at(-1) - scores[0]
   const points = scores.map((score, i) => ({
     x: (i + 0.5) * 100 / scores.length,
-    y: max === min ? 50 : 83 - (score - min) * 60 / (max - min),
+    y: max === min ? 60 : 82 - (score - min) * 42 / (max - min),
   }))
   const line = points.map(({ x, y }) => [x, y].join(",")).join(" ")
   return (
@@ -112,23 +115,20 @@ function HistoryTrajectory({ rounds, selectedRound, onSelect }) {
         </span>
       </header>
       <div className="historyHub-plot">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="historyArea" x2="0" y2="1">
-              <stop stopColor="#00dcff" stopOpacity=".38" />
-              <stop offset="1" stopColor="#00dcff" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <polygon points={[points[0].x + ",100", line, points.at(-1).x + ",100"].join(" ")} fill="url(#historyArea)" />
-          <polyline points={line} stroke="#00dcff" strokeWidth="3" fill="none" vectorEffect="non-scaling-stroke" />
+        <svg key={plottedRounds.map(round => round.id).join()} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <polyline className="historyHub-lineInk" points={line} />
+          <polyline points={line} />
         </svg>
         {plottedRounds.map((round, i) => (
           <button key={round.id} type="button" className="historyHub-point"
+            data-mode={getModeTone(round)}
             aria-label={[getModeLabelFromHistoryEntry(round), getPlayedAtLabel(round), formatNumber(round.score) + " points"].join(", ")}
             aria-pressed={round.id === selectedRound?.id}
-            style={{ "--level": points[i].y + "%" }}
+            style={{ "--level": points[i].y + "%", "--i": i }}
             onClick={() => onSelect(round.id)}
           >
+            <b className="historyHub-pillar" aria-hidden="true"><ModeEmblem tone={getModeTone(round)} size={44} /></b>
+            {round.id === selectedRound?.id ? <PlayerPortrait className="historyHub-rider" name={playerName} portrait={pilotPortrait} size={128} /> : null}
             <span>{formatNumber(round.score)}</span>
             <i />
             <small>{start === 0 && i === plottedRounds.length - 1 ? "Latest" : "#" + (rounds.length - start - plottedRounds.length + i + 1)}</small>
@@ -150,8 +150,12 @@ function isPracticeRound(round) {
   return round.progressionMode === "practice" || (!round.progressionMode && round.modeId === "easy")
 }
 
-const ROUNDS_PAGE_SIZE = 6
-const TRENDS_PAGE_SIZE = 3
+const PAGE_SIZE = 6
+const MODE_ART = {
+  casual: "/art/lobby/raccoon.webp",
+  ranked: "/art/lobby/knight.webp",
+  practice: "/art/lobby/raven.webp",
+}
 const HISTORY_VIEWS = [
   { id: "rounds", label: "Rounds" },
   { id: "trends", label: "Trends" },
@@ -183,6 +187,7 @@ export default function HistoryPage({
   const historyGeneration = useRef(0)
   const pendingPage = useRef(null)
   const selectedCardRef = useRef(null)
+  const sceneRef = usePointerDepth()
   const [extraHistoryRows, setExtraHistoryRows] = useState([])
   const [historyPage, setHistoryPage] = useState(1)
   const [hasMoreHistory, setHasMoreHistory] = useState(false)
@@ -289,11 +294,10 @@ export default function HistoryPage({
     () => filteredRows === historyRows ? historySnapshot : buildHistorySnapshot(filteredRows),
     [filteredRows, historyRows, historySnapshot]
   )
-  const pageSize = view === "trends" ? TRENDS_PAGE_SIZE : ROUNDS_PAGE_SIZE
   const selectedRound = filteredRows.find((round) => round.id === selectedRoundId) ?? filteredRows[0] ?? null
   const selectedIndex = selectedRound ? filteredRows.indexOf(selectedRound) : 0
-  const visibleStart = Math.floor(selectedIndex / pageSize) * pageSize
-  const visibleRows = filteredRows.slice(visibleStart, visibleStart + pageSize)
+  const visibleStart = Math.floor(selectedIndex / PAGE_SIZE) * PAGE_SIZE
+  const visibleRows = filteredRows.slice(visibleStart, visibleStart + PAGE_SIZE)
   const visibleEnd = visibleStart + visibleRows.length
   const hasOlderLoaded = visibleEnd < filteredRows.length
   const canFetchOlder = !hasOlderLoaded && canLoadMoreHistory
@@ -311,7 +315,7 @@ export default function HistoryPage({
 
   async function handleOlder() {
     if (hasOlderLoaded) {
-      goToPage(visibleStart + pageSize)
+      goToPage(visibleStart + PAGE_SIZE)
       return
     }
     if (!canFetchOlder) return
@@ -329,8 +333,8 @@ export default function HistoryPage({
     const rect = cardElement.getBoundingClientRect?.()
     if (rect && rect.top >= 0 && rect.bottom <= window.innerHeight) return
     const prefersReducedMotion = typeof window !== "undefined"
-      && typeof window.matchMedia === "function"
-      && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      && (document.documentElement.dataset.motionReduced === "true"
+        || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
     cardElement.scrollIntoView({
       behavior: prefersReducedMotion ? "auto" : "smooth",
       block: "nearest",
@@ -362,93 +366,117 @@ export default function HistoryPage({
     .map((moduleId) => getPassiveModuleById(moduleId))
     .filter(Boolean)
 
+  const selectedHits = Number(selectedRound?.hits) || 0
+  const selectedMisses = Number(selectedRound?.misses) || 0
+  const selectedScore = formatNumber(selectedRound?.score)
+
   const selectedCard = selectedRound ? (
-    <div className="historyHub-selectedWrap" ref={selectedCardRef}>
+    <div className="historyHub-selectedWrap" ref={selectedCardRef} aria-live="polite">
       <section
+        key={`${view}-${selectedRound.id}`}
         className={`historyHub-card ${view === "trends" ? "isReceipt" : ""}`.trim()}
         data-mode={selectedTone}
         aria-label="Selected round"
-        aria-live="polite"
       >
-        <div className="historyHub-poster" aria-hidden="true" />
-        <PlayerPortrait className="historyHub-pilot" name={playerName} portrait={pilotPortrait} size={320} />
+        {view === "rounds" ? (
+          <>
+            <div className="historyHub-poster" aria-hidden="true" />
+            <PlayerPortrait className="historyHub-pilot" name={playerName} portrait={pilotPortrait} size={384} />
+            <p className="historyHub-pilotName">{playerName}</p>
+            <ScoreBurst />
+          </>
+        ) : null}
         <p className="historyHub-mode">
-          <ModeEmblem tone={selectedTone} size={40} />
+          <ModeEmblem tone={selectedTone} size={64} />
           <span className="historyHub-modeName">{selectedModeLabel}</span>
           <small className="historyHub-time">{getPlayedAtLabel(selectedRound)}</small>
         </p>
         {selectedStamp ? <span className="historyHub-best">{selectedStamp}</span> : null}
-        <p className="historyHub-scoreLine">
-          <strong className="historyHub-score">{formatNumber(selectedRound.score)}</strong>
+        <p className="historyHub-scoreLine" style={{ "--len": Math.max(3, selectedScore.length) }}>
+          <strong className="historyHub-score" data-ink={selectedScore}>{selectedScore}</strong>
           <span className="historyHub-srOnly"> score</span>
         </p>
         <dl className="historyHub-stats">
-          <div><dt>Accuracy</dt><dd>{formatPercent(selectedRound.accuracyPercent)}</dd></div>
-          <div><dt>Hits</dt><dd>{formatNumber(selectedRound.hits)}/{formatNumber(Number(selectedRound.hits || 0) + Number(selectedRound.misses || 0))}</dd></div>
-          <div><dt>Best streak</dt><dd>{formatNumber(selectedRound.bestStreak)}×</dd></div>
-          <div><dt>Best reaction</dt><dd>{formatReactionTime(selectedRound.bestReactionMs)}</dd></div>
+          <div data-stat="accuracy">
+            <dt>Accuracy</dt>
+            <dd>{formatPercent(selectedRound.accuracyPercent)}</dd>
+          </div>
+          <div data-stat="hits">
+            <dt>Hits</dt>
+            <dd>{formatNumber(selectedHits)}/{formatNumber(selectedHits + selectedMisses)}</dd>
+          </div>
+          <div data-stat="streak">
+            <dt>Best streak</dt>
+            <dd>{formatNumber(selectedRound.bestStreak)}×</dd>
+          </div>
+          <div data-stat="reaction">
+            <dt>Best reaction</dt>
+            <dd>{formatReactionTime(selectedRound.bestReactionMs)}</dd>
+          </div>
         </dl>
+        {view === "rounds" ? (
+          <>
+            <AccuracyDial hits={selectedHits} misses={selectedMisses} />
+            <StreakChain streak={Number(selectedRound.bestStreak) || 0} />
+            <img className="historyHub-stopwatch" src="/art/powers/time.png" alt="" aria-hidden="true" draggable="false" />
+          </>
+        ) : null}
         <div className="historyHub-rewards">
           {selectedTone === "ranked" && currentRank ? (
-            <CrestIcon tone={currentRank} size={72} className="historyHub-rewardEmblem" />
+            <CrestIcon tone={currentRank} size={112} className="historyHub-rewardEmblem" />
           ) : (
-            <ModeEmblem tone={selectedTone} size={72} className="historyHub-rewardEmblem" />
+            <ModeEmblem tone={selectedTone} size={112} className="historyHub-rewardEmblem" />
           )}
           <strong className={`historyHub-result ${getRankResultToneClassName(selectedRound)}`}>
-            {isRankedModeEntry(selectedRound) ? getRankResultText(selectedRound) : selectedModeLabel}
+            {isRankedModeEntry(selectedRound) ? getRankResultText(selectedRound) : isPracticeRound(selectedRound) ? "Warm-up" : "Payout"}
           </strong>
           {isPracticeRound(selectedRound) ? (
             <span className="historyHub-noRewards">No rewards</span>
           ) : (
             <span className="historyHub-loot">
-              <span className="historyHub-coins"><CoinIcon size={18} /> +{formatNumber(selectedRound.coinsEarned)}<span className="historyHub-srOnly"> coins</span></span>
+              <span className="historyHub-coins"><CoinIcon size={40} /> +{formatNumber(selectedRound.coinsEarned)}<span className="historyHub-srOnly"> coins</span></span>
               <span className="historyHub-xp">+{formatNumber(selectedRound.xpEarned ?? 0)} XP</span>
             </span>
           )}
-          {view === "trends" ? (
-            <button type="button" className="historyHub-cta" onClick={() => setView("rounds")}>
-              View round <ArrowRight weight="bold" aria-hidden="true" />
-            </button>
-          ) : (
-            <button type="button" className="historyHub-cta" onClick={() => handleReplay(selectedRound)}>
-              Play {selectedModeLabel} <ArrowRight weight="bold" aria-hidden="true" />
-            </button>
-          )}
         </div>
+        {view === "trends" ? (
+          <button type="button" className="historyHub-cta" onClick={() => setView("rounds")}>
+            <span>View round <ArrowRight weight="bold" aria-hidden="true" /></span>
+          </button>
+        ) : (
+          <button type="button" className="historyHub-cta" onClick={() => handleReplay(selectedRound)}>
+            <span>Play {selectedModeLabel} <ArrowRight weight="bold" aria-hidden="true" /></span>
+          </button>
+        )}
+        {view === "rounds" ? (
+          <div className="historyHub-details" aria-label="Round details" role="group">
+            <p className="historyHub-pace">
+              <span>Avg reaction</span>
+              <strong>{formatReactionTime(selectedRound.avgReactionMs)}</strong>
+              {selectedRound.durationMs != null && <small>Time played {formatRoundTime(selectedRound)}</small>}
+            </p>
+            <div className="historyHub-kit">
+              <span>Loadout</span>
+              <strong>{selectedLoadout?.loadoutName || "Standard"}</strong>
+              {selectedLoadoutModules.length > 0 ? (
+                <ul aria-label="Round loadout parts">
+                  {selectedLoadoutModules.map((module) => (
+                    <li key={module.id} title={module.label}>
+                      <Link to={`/armory?part=${encodeURIComponent(module.id)}`} aria-label={`Inspect ${module.label} in Armory`}>
+                        <PartEmblem partId={module.id} slotId={module.slotId} size={64} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+            <p className="historyHub-detailLinks">
+              <Link to="/armory">Armory</Link>
+              <Link to="/profile">Profile</Link>
+            </p>
+          </div>
+        ) : null}
       </section>
-      {view !== "trends" ? (
-        <div className="historyHub-details" aria-label="Round details">
-          <div className="historyHub-detailItem">
-            <span className="historyHub-detailLabel">Avg reaction</span>
-            <strong className="historyHub-detailValue">{formatReactionTime(selectedRound.avgReactionMs)}</strong>
-            {selectedRound.durationMs != null && <small>Time played {formatRoundTime(selectedRound)}</small>}
-          </div>
-          <div className="historyHub-detailItem historyHub-detailLoadout">
-            <span className="historyHub-detailLabel">Loadout</span>
-            <strong className="historyHub-detailValue">{selectedLoadout?.loadoutName || "Standard"}</strong>
-            {selectedLoadoutModules.length > 0 ? (
-              <ul className="historyHub-detailModules" aria-label="Round loadout parts">
-                {selectedLoadoutModules.map((module) => (
-                  <li key={module.id} title={module.label}>
-                    <Link to={`/armory?part=${encodeURIComponent(module.id)}`} aria-label={`Inspect ${module.label} in Armory`}>
-                      <PartEmblem partId={module.id} slotId={module.slotId} size={32} />
-                      <span className="historyHub-srOnly">{module.label}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-          <div className="historyHub-detailLinks">
-            <Link className="historyHub-detailLink" to="/armory">
-              Armory <span aria-hidden="true">{"›"}</span>
-            </Link>
-            <Link className="historyHub-detailLink" to="/profile">
-              Profile <span aria-hidden="true">{"›"}</span>
-            </Link>
-          </div>
-        </div>
-      ) : null}
     </div>
   ) : null
 
@@ -464,7 +492,7 @@ export default function HistoryPage({
           className="historyHub-prev"
           aria-label="Newer page"
           disabled={visibleStart === 0}
-          onClick={() => goToPage(visibleStart - pageSize)}
+          onClick={() => goToPage(visibleStart - PAGE_SIZE)}
         >
           <CaretLeft weight="bold" aria-hidden="true" />
         </button>
@@ -481,23 +509,19 @@ export default function HistoryPage({
       {historyLoadError ? (
         <p className="historyPaginationError" role="alert">{historyLoadError}</p>
       ) : null}
-      <div className="historyHub-columns" aria-hidden="true">
-        <span>Mode</span><span>Played</span><span>Score</span><span>Rank</span>
-      </div>
       {filteredRows.length === 0 ? (
         <p className="historyHub-filterEmpty" role="status">
           No {modeFilter} rounds loaded yet.
         </p>
       ) : (
-        <ol className="historyHub-rows">
-          {visibleRows.map((round) => {
+        <ol className="historyHub-rows" key={`${modeFilter}-${visibleStart}`}>
+          {visibleRows.map((round, index) => {
             const tone = getModeTone(round)
             const modeLabel = getModeLabelFromHistoryEntry(round)
             const playedAt = getPlayedAtLabel(round)
-            const rankText = isRankedModeEntry(round) ? getRankResultText(round) : "—"
             const isSelected = selectedRound?.id === round.id
             return (
-              <li key={round.id}>
+              <li key={round.id} style={{ "--i": index }}>
                 <button
                   type="button"
                   className={`historyHub-row ${isSelected ? "isSelected" : ""}`.trim()}
@@ -507,19 +531,24 @@ export default function HistoryPage({
                   aria-label={`${playedAt}, ${formatNumber(round.score)} score, ${formatPercent(round.accuracyPercent)} accuracy, ${formatNumber(round.hits)} hits, ${formatNumber(round.misses)} misses, ${isRankedModeEntry(round) ? getRankResultText(round) : "no rank change"}`}
                   onClick={() => handleSelectRound(round.id, { revealCard: true })}
                 >
+                  <span className="historyHub-rowArt" aria-hidden="true"><img src={MODE_ART[tone]} alt="" draggable="false" /></span>
                   <span className="historyHub-rowMode" id={`historyHub-row-mode-${round.id}`}>
                     <ModeEmblem tone={tone} size={32} />
                     <span>{modeLabel}</span>
                     {isSelected ? <em className="historyHub-selectedTag">Viewing</em> : null}
                   </span>
-                  <time className="historyHub-rowTime" dateTime={round.playedAtIso || undefined}>{playedAt}</time>
-                  <span className="historyHub-rowScoreCell">
+                  <span className="historyHub-rowPlate">
                     <strong className="historyHub-rowScore">{formatNumber(round.score)}</strong>
+                    {isRankedModeEntry(round) ? (
+                      <b className={`historyHub-rowRank ${getRankResultToneClassName(round)}`}>
+                        {round.rankResultKind === "placement" ? `${formatRankDelta(round.rankDelta)} pts` : getRankResultText(round)}
+                      </b>
+                    ) : null}
+                    <time className="historyHub-rowTime" dateTime={round.playedAtIso || undefined}>{playedAt}</time>
                     <span className="historyHub-bar" aria-hidden="true">
                       <i style={{ width: `${Math.max(0, Math.min(100, ((Number(round.score) || 0) / topScore) * 100))}%` }} />
                     </span>
                   </span>
-                  <b className={`historyHub-rowRank ${getRankResultToneClassName(round)}`}>{rankText}</b>
                 </button>
               </li>
             )
@@ -530,8 +559,16 @@ export default function HistoryPage({
   )
 
   return (
-    <div className="pageCenter historyPageScene">
-      <div className="historyHub" data-view={view}>
+    <div className="pageCenter historyPageScene stagePage">
+      <div className="historyHub" data-view={view} data-mode={selectedTone} ref={sceneRef}>
+        <div className="historyHub-scene" aria-hidden="true">
+          <i className="historyHub-arena" />
+          {Object.keys(MODE_ART).map((tone) => (
+            <i key={tone} className={`historyHub-tint ${tone === selectedTone ? "isOn" : ""}`.trim()} data-mode={tone} />
+          ))}
+          <i className="historyHub-rays" />
+          <i className="historyHub-dots" />
+        </div>
         <PageHeader title="History" className="historyHub-head">
           {hasHistory ? (
             <>
@@ -570,29 +607,25 @@ export default function HistoryPage({
         </PageHeader>
 
         {!hasHistory ? (
-          <section className="historyEmptyState" role="status" aria-live="polite">
-            <h2 className="historyEmptyTitle">No rounds yet</h2>
-            <div className="historyEmptyActions">
-              <Link className="primaryButton" to="/game">
-                Play a Round
-              </Link>
-            </div>
-            <div className="historyPreviewWrap" aria-label="History fields preview">
-              <p className="historyPreviewTitle">What gets tracked</p>
-              <div className="historyPreviewGrid">
-                {HISTORY_PREVIEW_FIELDS.map((field) => (
-                  <span key={field} className="historyPreviewChip">
-                    {field}
-                  </span>
-                ))}
-              </div>
+          <section className="historyHub-empty" role="status" aria-live="polite">
+            <img className="historyHub-emptyHost" src="/art/lobby/raccoon.webp" alt="" aria-hidden="true" draggable="false" />
+            <span className="historyHub-emptyCard" aria-hidden="true">?</span>
+            <h2>No rounds yet</h2>
+            <Link className="historyHub-cta" to="/game">
+              <span>Play a Round <ArrowRight weight="bold" aria-hidden="true" /></span>
+            </Link>
+            <div className="historyHub-tracked" aria-label="History fields preview" role="group">
+              <p>What gets tracked</p>
+              {HISTORY_PREVIEW_FIELDS.map((field, index) => (
+                <span key={field} style={{ "--i": index }}>{field}</span>
+              ))}
             </div>
           </section>
         ) : (
           <div className="historyHub-body">
             {view === "trends" ? (
               <section className="historyHub-trend" aria-label="Trends">
-                <HistoryTrajectory rounds={filteredRows} selectedRound={selectedRound} onSelect={setSelectedRoundId} />
+                <HistoryTrajectory rounds={filteredRows} selectedRound={selectedRound} onSelect={setSelectedRoundId} playerName={playerName} pilotPortrait={pilotPortrait} />
                 {trend.recentSampleSize >= 3 ? (
                   <div className="historyHub-trendStrip" aria-label="Recent performance trend">
                     <p className="historyHub-trendLabel">

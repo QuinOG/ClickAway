@@ -211,7 +211,6 @@
     box-shadow: 0 8px 24px rgba(54, 134, 247, 0.42), 0 0 10px rgba(74, 148, 255, 0.14);
 }
 
-/* Help page styles live in src/styles/components/help.css */
 
 .leaderboardTable {
     border-collapse: separate;

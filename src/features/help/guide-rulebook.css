@@ -1,0 +1,91 @@
+/* The full rules live in closed books. Opening one unfolds a cream page. */
+.helpRulebook { margin-top: clamp(44px, 5vw, 76px); min-width: 0; color: var(--ink); }
+.helpRulebook > summary {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 60px;
+  margin-left: 24px;
+  padding: 8px 26px 10px 74px;
+  color: var(--ink);
+  font: 400 clamp(20px, 2.1vw, 28px)/1.1 var(--marker);
+  list-style: none;
+  cursor: pointer;
+  border: 5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--halftone), var(--cream);
+  box-shadow: 0 7px 0 var(--ink);
+  transition: translate .15s, box-shadow .15s;
+}
+.helpRulebook > summary::-webkit-details-marker { display: none; }
+.helpRulebook > summary > img { position: absolute; left: -26px; bottom: -8px; width: 88px; height: auto; filter: drop-shadow(4px 5px 0 #12061d80); transition: transform .3s var(--pop); }
+.helpRulebook > summary:hover { translate: 0 -3px; box-shadow: 0 10px 0 var(--ink); }
+.helpRulebook > summary:hover > img { transform: rotate(-7deg) scale(1.08); }
+.helpRulebook[open] > summary { background: var(--halftone), var(--gold); }
+.helpRulebookBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 34px;
+  margin-top: -22px;
+  padding: 58px clamp(20px, 4vw, 56px) 40px;
+  font-size: 17px;
+  line-height: 1.45;
+  border: 6px solid var(--ink);
+  border-radius: 12px;
+  background: linear-gradient(90deg, transparent 47%, #12061d17 50%, transparent 53%), repeating-linear-gradient(#fff8de 0 5px, #fdf2cb 5px 6px);
+  box-shadow: 0 6px 0 #e2cf97, 0 12px 0 var(--ink), 0 24px 0 #12061d66;
+  transform-origin: 50% 0;
+}
+.helpRulebookBody .helpGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px clamp(36px, 6vw, 88px); }
+.helpRulebookBody .helpGrid:has(> :only-child, th:nth-child(5)) { grid-template-columns: minmax(0, 1fr); }
+.helpBlock { min-width: 0; }
+.helpBlock .cardH2 { margin: 0 0 12px; padding-bottom: 5px; color: var(--ink); font: 400 clamp(22px, 2vw, 28px)/1.1 var(--marker); text-shadow: none; border-bottom: 5px solid var(--ink); }
+.helpBlock .muted, .quickStartLead { margin: 0 0 12px; color: #4d3a5e; }
+
+.helpList { margin: 0; padding: 0; list-style: none; }
+.helpList li { position: relative; padding: 7px 0 7px 28px; }
+.helpList li::before { content: ""; position: absolute; left: 0; top: 12px; width: 14px; height: 14px; border: 3px solid var(--ink); border-radius: 50%; background: radial-gradient(circle, #fff8de 0 28%, #e5173f 34%); }
+
+.helpTableSection { container: guide-table / inline-size; }
+.helpCellLabel { display: none; }
+.helpBlock .helpTable { width: 100%; margin: 0; color: var(--ink); font-size: 16px; line-height: 1.35; border: 0; border-collapse: collapse; border-radius: 0; background: none; box-shadow: none; }
+.helpTable thead, .helpTable tbody tr, .helpTable tbody tr:is(:nth-child(even), :hover) { background: none; }
+.helpBlock .helpTable :is(th, td) { padding: 9px 14px 9px 0; color: var(--ink); text-align: left; vertical-align: top; border: 0; border-bottom: 2px solid #12061d2e; }
+.helpBlock .helpTable th { color: #a3123c; font: 400 15px/1.2 var(--bold); letter-spacing: 0; text-transform: none; }
+.helpBlock .helpTable td:first-child { font-size: 18px; }
+@container guide-table (max-width: 520px) {
+  .helpTable:has(th:nth-child(3)) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .helpTable:has(th:nth-child(3)) :is(tbody, tr) { display: block; }
+  .helpBlock .helpTable:has(th:nth-child(3)) td { display: grid; grid-template-columns: 9em minmax(0, 1fr); padding: 5px 0; overflow-wrap: anywhere; border-bottom: 1px solid #12061d1f; }
+  .helpBlock .helpTable:has(th:nth-child(3)) td:first-child { display: block; padding-top: 14px; font: 400 21px/1.2 var(--marker); border-bottom: 3px solid var(--ink); }
+  .helpTable:has(th:nth-child(3)) td:not(:first-child) .helpCellLabel { display: block; color: #a3123c; }
+}
+
+.quickStartSummaryGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 24px; }
+.quickStartCard { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-content: start; }
+.quickStartCardEyebrow, .helpFlowIndex { grid-row: 1 / 3; width: 1.5em; height: 1.5em; margin: 0; color: var(--cream); font: 400 26px/1.45 var(--marker); text-align: center; border-radius: 50%; background: var(--ink); }
+.guideChapters :is(.quickStartCardTitle, .helpFlowTitle) { color: var(--ink); font: 400 20px/1.2 var(--marker); text-shadow: none; }
+.quickStartCardBody { grid-column: 2; }
+.helpFlowList { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px 30px; }
+.helpFlowStep { display: flex; gap: 12px; }
+.helpFlowIndex { flex: none; color: var(--ink); background: var(--gold); }
+
+.helpArmoryLinks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.helpArmoryLink { padding: 9px 16px 10px; color: var(--ink); text-decoration: none; border: 3px solid var(--ink); border-radius: 9px; background: var(--lime); box-shadow: 0 4px 0 var(--ink); transition: translate .15s; }
+.helpArmoryLink:hover { translate: 0 -2px; }
+
+@media (max-width: 1000px) {
+  .helpRulebookBody { background: repeating-linear-gradient(#fff8de 0 5px, #fdf2cb 5px 6px); }
+  .helpRulebookBody .helpGrid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .helpRulebookBody { gap: 28px; padding: 46px 14px 26px; font-size: 16px; border-width: 4px; }
+  .helpRulebook > summary { border-width: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .helpRulebook[open] > .helpRulebookBody { animation: guideUnfold .42s var(--slide); }
+}
+@keyframes guideUnfold { from { opacity: 0; transform: perspective(1200px) rotateX(-38deg); } }
