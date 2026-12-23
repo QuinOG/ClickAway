@@ -25,7 +25,7 @@ try {
     const video = page.video()
     const start = Date.now()
     await page.goto(ctx.baseUrl + "/guest")
-    await page.getByRole("button", { name: "Tap target to start" }).click()
+    await page.getByRole("button", { name: "Play now" }).click()
     const target = page.locator(".arena .bigCircleButton").first()
     await target.waitFor()
     while (!await target.isEnabled()) {

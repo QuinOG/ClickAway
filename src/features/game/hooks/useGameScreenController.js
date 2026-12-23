@@ -1775,6 +1775,7 @@ export function useGameScreenController({
       onCancel: cancelPendingRoundStart,
     } : null,
     gameOverOverlayProps: {
+      sessionStats,
       roundTiming,
       newAchievementIds: unlockedAchievementIds.filter(id => !roundStartAchievements.includes(id)),
       suggestedDrill: warmupSuggestion?.label,

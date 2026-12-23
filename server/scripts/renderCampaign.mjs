@@ -69,7 +69,7 @@ try {
     <div class="stripe"></div>
     <div style="position:absolute;left:15px;width:510px;top:84px">
       ${logo}
-      <strong style="margin:54px 0 42px;font-size:94px">CAN YOU HIT<br><i>15 IN A ROW?</i></strong>
+      <strong style="margin:54px 0 42px;font-size:84px">TWO TRIES.<br><i>BEAT MY SCORE</i></strong>
       <div class="tag" style="font-size:42px">PLAY FREE &nbsp; / &nbsp; 30 SEC</div>
     </div>
     <div style="position:absolute;left:552px;top:51px;width:588px;height:524px;transform:rotate(3deg);
@@ -77,6 +77,8 @@ try {
       <img src="${arena}" style="height:100%;position:absolute;left:50%;transform:translateX(-50%)">
     </div>`)
 } finally { await browser.close() }
+
+if (process.argv.includes("--preview-only")) process.exit(0)
 
 // A quiet pulse and a higher note at each streak milestone. No third-party music.
 function sound(seconds, hits) {

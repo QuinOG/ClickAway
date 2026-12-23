@@ -63,7 +63,9 @@ function SessionLoadingScreen() {
 }
 
 export default function App() {
-  const { state } = useLocation()
+  const { state, search } = useLocation()
+  const challengeParams = new URLSearchParams(search)
+  const hasScoreChallenge = challengeParams.has("score") || challengeParams.get("daily") === "1"
   const { preferences } = useFeedbackPreferences()
   const [gamePhase, setGamePhase] = useState(ROUND_PHASE.READY)
   const {
@@ -258,10 +260,12 @@ export default function App() {
 
         <Route
           path={APP_ROUTE.GUEST}
-          element={isAuthed ? <Navigate to={APP_ROUTE.PLAY} replace /> : (
+          element={isAuthed && !hasScoreChallenge ? <Navigate to={APP_ROUTE.PLAY} replace /> : (
             <GamePage
+              key={search}
+              scoreChallenge
               onPhaseChange={setGamePhase}
-              onGuestStart={handleGuestStart}
+              onGuestStart={isAuthed ? undefined : handleGuestStart}
               onRoundComplete={handleRoundComplete}
               selectedModeId="normal"
               playerRecentRounds={roundHistory}

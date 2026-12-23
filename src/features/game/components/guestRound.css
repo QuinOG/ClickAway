@@ -89,3 +89,20 @@
 .guestResults small { color: #e9dbf3; }
 .guestResults .guestPrimary { margin: 6px 0 0; }
 .guestResults .guestSave { color: #ccff16; }
+.guestContent h1 em { font-style: normal; color: #ccff16; }
+.guestContent > a { color: #62edff; font-size: 15px; }
+.guestContent p strong { color: #ccff16; }
+.guestPrompt { color: #62edff; }
+.guestResults { gap: clamp(5px, 1vh, 11px); }
+.guestResults h1 { font-size: clamp(30px, min(9vw, 7vh), 58px); }
+.guestResults .guestShare { border: 1px solid #62edff70; border-radius: 10px; min-height: 42px; }
+.guestResults .guestLinks { gap: 5px 10px; }
+.guestShare:hover { background: #62edff20; }
+@media (max-height: 740px) {
+  .guestBrand { margin-bottom: 0; }
+  .guestStart { margin: 6px 0; gap: 13px; }
+  .guestDisplay { width: clamp(76px, 20vh, 140px); }
+  .guestRound a { padding-block: 6px; }
+  .guestResults dl { padding-block: 6px; }
+  .guestResults .guestLinks { font-size: 13px; }
+}

@@ -135,12 +135,17 @@ test.describe("Real browser-to-Express journey", () => {
     await expect(page.locator(".guestScore")).toHaveText(String(progress.roundHistory[0].score))
     await expect(page.getByRole("link", { name: "Create account to save progress" })).toBeInViewport()
     await expect(page.getByText("Best streak 2 of 15")).toBeVisible()
-    await page.getByRole("button", { name: "Share my streak" }).click()
+    const download = page.waitForEvent("download")
+    await page.getByRole("button", { name: "Save scorecard" }).click()
+    const card = await download
+    expect(card.suggestedFilename()).toBe("ClickAway-" + progress.roundHistory[0].score + ".png")
+    expect(await card.failure()).toBeNull()
+    await page.getByRole("button", { name: "Challenge a friend" }).click()
     await expect(page.getByText("Copied!")).toBeVisible()
     const shared = await page.evaluate(() => window.copied.split(" ").at(-1))
-    expect(shared).toBe(appUrl + "/guest?utm_source=share&goal=3")
+    expect(shared).toBe(appUrl + "/guest?utm_source=share&score=" + progress.roundHistory[0].score)
     await page.goto(shared)
-    await expect(page.getByText("Hit 3 in a row")).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Beat " + progress.roundHistory[0].score })).toBeVisible()
     await page.reload()
     await page.getByRole("link", { name: "Save guest progress" }).click()
     await expect(page.getByText(/Keep your guest scores/)).toBeVisible()
@@ -157,6 +162,33 @@ test.describe("Real browser-to-Express journey", () => {
     expect(session.progress.coins).toBe(progress.coins)
     await expect.poll(async () => (await ctx.sql("SELECT event FROM launch_counts WHERE source = 'invite' ORDER BY event")).map(row => row.event))
       .toEqual(["finish", "first_day_finish", "goal_missed", "share", "signup", "start", "visit"])
+    await page.goto(shared)
+    await expect(page.getByRole("heading", { name: "Beat " + progress.roundHistory[0].score })).toBeVisible()
+    await page.getByRole("link", { name: /Daily challenge/ }).click()
+    await expect(page.getByText(/Same goal for everyone/)).toBeVisible()
+    await page.getByRole("link", { name: "Back to lobby" }).click()
+    await expect(page).toHaveURL(/\/game$/)
+  })
+
+  test("desktop guest can take a second try and see the better score", async ({ page }) => {
+    await page.goto(appUrl + "/guest?utm_source=reddit")
+    await expect(page.getByRole("heading", { name: "Beat 645" })).toBeVisible()
+    await page.getByRole("link", { name: /Daily challenge/ }).click()
+    await expect(page.getByText(/Same goal for everyone/)).toBeVisible()
+    await page.getByRole("link", { name: /Try the 645/ }).click()
+    const scores = []
+    for (const name of ["Play now", "Take second try"]) {
+      await page.getByRole("button", { name }).click()
+      const target = page.locator(".arena .bigCircleButton").first()
+      await expect(target).toBeEnabled()
+      const complete = page.waitForResponse(r => r.url().endsWith("/api/round/complete"), { timeout: 50000 })
+      await target.click({ delay: 120 })
+      const result = await complete
+      expect(result.status()).toBe(200)
+      scores.push((await result.json()).progress.roundHistory[0].score)
+      await expect(page.locator(".guestPrompt")).toContainText("Bullseyes score double")
+    }
+    await expect(page.getByText(/Best of two/)).toContainText("Best of two · " + Math.max(...scores))
   })
 
   test("opt out, reports, duel settings and a recovery code work on a small screen", async ({ page }) => {
@@ -165,7 +197,7 @@ test.describe("Real browser-to-Express journey", () => {
     const tracking = page.getByRole("checkbox", { name: /anonymous/ })
     await tracking.uncheck()
     await page.goto(appUrl + "/guest?utm_source=creator&goal=1000")
-    await expect(page.getByText("Hit the target")).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Beat 645" })).toBeVisible()
     expect(await page.evaluate(() => localStorage.getItem("clickaway.launch.v1"))).toBeNull()
     const username = "support_" + process.pid
     const password = "SyntheticPassword123!"
